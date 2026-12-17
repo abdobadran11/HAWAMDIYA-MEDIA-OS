@@ -6,6 +6,7 @@ import * as F from '@/core/finance';
 import * as G from '@/core/gear';
 import * as AR from '@/core/archive';
 import * as CN from '@/core/content';
+import { parseMediaLink } from '@/core/links';
 import * as R from '@/core/report';
 import * as L from '@/core/links';
 import { normalizeArabic, searchDocs } from '@/core/arabic';
@@ -244,5 +245,27 @@ describe('arabic search', () => {
     expect(searchDocs(docs, 'التغطيه').map((d) => d.id)).toEqual(['1', '2']);
     expect(searchDocs(docs, 'تغطية ميدانية').map((d) => d.id)).toEqual(['2']);
     expect(searchDocs(docs, '')).toEqual([]);
+  });
+});
+
+describe('Facebook page links (source references, never embeds)', () => {
+  const urls = [
+    'https://www.facebook.com/61593211148892/',
+    'https://www.facebook.com/profile.php?id=61593211148892&rdid=x&share_url=y',
+    'https://www.facebook.com/people/%D8%AD%D8%B2%D8%A8/61593211148892/',
+  ];
+  it.each(urls)('page link %s resolves to the same page id and is not embeddable', (u) => {
+    const r = parseMediaLink(u);
+    expect(r.ok && r.kind).toBe('facebook_page');
+    if (r.ok) { expect(r.id).toBe('61593211148892'); expect(r.embeddable).toBe(false); expect(r.embedUrl).toBeUndefined(); expect(r.url).toBe('https://www.facebook.com/profile.php?id=61593211148892'); }
+  });
+  it('a /share/<token>/ page share is a reference; post/video shares keep their embeds', () => {
+    const page = parseMediaLink('https://www.facebook.com/share/154GzHTCdiW/');
+    expect(page.ok && page.kind).toBe('facebook_page');
+    expect(parseMediaLink('https://www.facebook.com/share/p/AbCdEf123/')).toMatchObject({ ok: true, kind: 'facebook_post', embeddable: true });
+    expect(parseMediaLink('https://www.facebook.com/share/r/AbCdEf123/')).toMatchObject({ ok: true, kind: 'facebook_reel' });
+  });
+  it('other unknown facebook paths are still rejected', () => {
+    expect(parseMediaLink('https://www.facebook.com/somepage/').ok).toBe(false);
   });
 });
