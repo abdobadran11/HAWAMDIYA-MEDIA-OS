@@ -1,26 +1,101 @@
-name: Deploy Pages (stable)
+name: Deploy Preview (Pages)
+# Publishes the PREVIEW build (synthetic data only, no production connection) under /preview/,
+# next to the existing placeholder site at the Pages root.
+# The STABLE app is NEVER deployed from here: it needs the owner's approval (docs/DEPLOYMENT.md).
+#
+# Triggers
+#  - workflow_run: automatically after CI succeeds on `develop` (deploys exactly the commit CI tested).
+#    NOTE: GitHub only honours `workflow_run` for workflow files on the DEFAULT branch (main).
+#  - workflow_dispatch: manual run. Choose which ref to build (default: develop).
+#  - push to main touching site/: re-publishes the placeholder root, keeping the latest Preview.
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to build the Preview from (branch, tag or SHA)
+        required: false
+        default: develop
   push:
     branches: [main]
-  workflow_dispatch:
+    paths: ['site/**', '.github/workflows/pages.yml']
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Preview is always built from the integration branch (or the tested CI commit), never from main.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.ref || 'develop' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Build preview (relative base so it works under /preview/)
+        working-directory: app
+        run: |
+          npm ci
+          npm run build:preview
+      - name: Assemble site
+        run: |
+          mkdir -p _site/preview
+          cp -r site/. _site/
+          cp -r app/dist/. _site/preview/
+          touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.ref || 'develop' }}
+      - name: HTTP smoke test
+        env:
+          URL: ${{ needs.deploy.outputs.page_url }}preview/
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /tmp/index.html -w '%{http_code}' "$URL" || true)
+            [ "$code" = "200" ] && break; sleep 10
+          done
+          test "$code" = "200"
+          grep -q 'id="root"' /tmp/index.html
+          for f in sw.js manifest.webmanifest brand/logo.jpg; do
+            c=$(curl -s -o /dev/null -w '%{http_code}' "${URL}${f}"); echo "$f -> $c"; test "$c" = "200"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Browser smoke test (navigation, demo login) on the deployed URL
+        working-directory: app
+        env:
+          E2E_BASE_URL: ${{ needs.deploy.outputs.page_url }}preview/
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --project=desktop --project=mobile --trace off
