@@ -49,7 +49,7 @@ export function validateBanner(b: Pick<Banner, 'kind' | 'title' | 'text' | 'imag
   if (b.title.length > MAX.title || b.text.length > MAX.text) return 'النص أطول من المسموح';
   if (/<[a-z!/][^>]*>|javascript:|data:text\/html/i.test(`${b.title} ${b.text}`)) return 'لا يُسمح بوسوم HTML أو روابط برمجية في النص';
   if (b.kind === 'image' && !b.image) return 'اختر صورة للبنر';
-  if (b.image && !/^(brand|icons)\/[A-Za-z0-9._/-]+\.(jpg|jpeg|png|webp|svg)$/.test(b.image) && !/^https:\/\/[^\s"'<>]+$/.test(b.image)) return 'مسار الصورة غير مسموح';
+  if (b.image && !/^(brand|icons)\/(?!.*\.\.)[A-Za-z0-9._/-]{1,120}\.(jpg|jpeg|png|webp|svg)$/.test(b.image) && !/^https:\/\/[a-z0-9]{20}\.supabase\.co\/storage\/v1\/object\/public\/[A-Za-z0-9._/-]{1,200}\.(jpg|jpeg|png|webp)$/.test(b.image)) return 'مسار الصورة غير مسموح (صور الهوية أو مخزن المشروع فقط)';
   if (b.kind === 'video') { const p = parseMediaLink(b.mediaUrl ?? ''); if (!p.ok) return `رابط الفيديو: ${p.error}`; if (!p.embeddable) return 'يلزم رابط فيديو قابل للتضمين الرسمي'; }
   if (b.durationMs < 2000 || b.durationMs > 30000) return 'مدة العرض بين 2 و30 ثانية';
   if (b.startAt && b.endAt && b.endAt <= b.startAt) return 'نهاية العرض يجب أن تكون بعد بدايته';

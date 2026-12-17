@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { UpdateBanner } from '@/ui/UpdateBanner';
+import { DataNotice } from '@/ui/DataNotice';
 import { AppProvider } from '@/app/context';
 import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
 import { Login, NotFound } from '@/pages/Auth';
@@ -39,6 +40,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
     <AppProvider instance={instance}>
       <HashRouter useTransitions={false}>
         <UpdateBanner />
+        <DataNotice />
         <ErrorBoundary>
         <Routes>
           <Route element={<PublicLayout />}>

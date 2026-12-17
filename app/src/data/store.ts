@@ -2,7 +2,7 @@ import type { Account, AuditEntry, ID, Notification, NotifCategory } from '@/cor
 import { can, type Permission } from '@/core/roles';
 import type { DB } from './db';
 import { buildSeed } from './seed';
-import { loadAndMigrate, pruneOldSnapshots, storageKey } from './migrate';
+import { loadAndMigrate, pruneSuperseded, restoreFromBackup, storageKey, writeVerified, type LocalDataState } from './localMigrate';
 import { diffDocs, DOC_KEYS, type DataGateway } from './gateway';
 
 export const APP_MODE: 'preview' | 'stable' = typeof __APP_MODE__ === 'undefined' ? 'preview' : __APP_MODE__;
@@ -19,6 +19,10 @@ export class Store {
   private _session: SessionState = { userId: null, pending2fa: null };
   private listeners = new Set<() => void>();
   private persist: boolean;
+  /** State of the browser snapshot (migrated / refused / write failed) for the UI. */
+  localData: LocalDataState = { status: 'fresh', message: '' };
+  private pendingPrune: number | null = null;
+  private seedNow: Date;
   private gateway?: DataGateway;
   private synced: DB;
   private queue: Promise<void> = Promise.resolve();
@@ -30,8 +34,8 @@ export class Store {
     this.gateway = opts.gateway;
     // internal data is never written to browser storage when a real backend is attached
     this.persist = (opts.persist ?? false) && !opts.gateway;
-    const seedNow = opts.now ?? new Date();
-    this._db = opts.db ?? this.load(seedNow) ?? buildSeed(seedNow);
+    this.seedNow = opts.now ?? new Date();
+    this._db = opts.db ?? this.load() ?? buildSeed(this.seedNow);
     this.synced = this._db;
     if (this.persist) {
       try {
@@ -41,9 +45,39 @@ export class Store {
     }
   }
 
-  private load(now: Date): DB | null {
+  private load(): DB | null {
     if (!this.persist) return null;
-    try { return loadAndMigrate(localStorage, () => buildSeed(now))?.db ?? null; } catch { return null; }
+    try {
+      const r = loadAndMigrate(localStorage, () => buildSeed(this.seedNow));
+      this.localData = r.state; this.pendingPrune = r.db ? r.supersedes : null;
+      return r.db;
+    } catch (e) { this.localData = { status: 'refused', reason: 'corrupt', message: `تعذّر قراءة التخزين المحلي: ${(e as Error).message}` }; return null; }
+  }
+
+  /** Write the snapshot; old snapshots are pruned only after the first write that was read back and validated. */
+  private save() {
+    try {
+      if (this.pendingPrune !== null) {
+        writeVerified(localStorage, this._db, buildSeed(this.seedNow));
+        pruneSuperseded(localStorage, this.pendingPrune); this.pendingPrune = null;
+      } else localStorage.setItem(storageKey(), JSON.stringify(this._db));
+      if (this.localData.status === 'write_failed') this.localData = { status: 'ok', message: '' };
+    } catch (e) {
+      // keep every older snapshot; tell the user instead of failing silently
+      this.localData = { status: 'write_failed', message: `تعذّر حفظ بياناتك على هذا الجهاز (${(e as Error).message || 'التخزين ممتلئ'}). لم يُحذف أي نسخة سابقة.` };
+    }
+  }
+
+  /** Explicit user action: bring back the pre-migration backup (or the quarantined corrupt copy). Never partial. */
+  restoreBackup(): { ok: boolean; message: string } {
+    if (!this.persist) return { ok: false, message: 'غير متاح' };
+    const out = restoreFromBackup(localStorage, buildSeed(this.seedNow));
+    if (!out.ok) return { ok: false, message: out.detail };
+    this._db = out.db; this.pendingPrune = null;
+    this.localData = { status: 'ok', message: '' };
+    this._session = { userId: null, pending2fa: null };
+    this.emit(false);
+    return { ok: true, message: 'استُعيدت النسخة الاحتياطية' };
   }
 
   get db(): DB { return this._db; }
@@ -86,7 +120,7 @@ export class Store {
   private emit(sync = true) {
     if (sync) this.sync();
     this.rev++;
-    if (this.persist) { try { localStorage.setItem(storageKey(), JSON.stringify(this._db)); pruneOldSnapshots(localStorage); } catch { /* quota */ } }
+    if (this.persist) this.save();
     this.listeners.forEach((l) => l());
   }
 
@@ -133,6 +167,7 @@ export class Store {
 
   resetDemo(now = new Date()) {
     this._db = buildSeed(now);
+    this.localData = { status: 'ok', message: '' };
     this._session = { userId: null, pending2fa: null };
     if (this.persist) { try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ } }
     this.emit();
