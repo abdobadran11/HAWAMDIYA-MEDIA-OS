@@ -241,3 +241,27 @@ describe('v7 → v8 (richer content metadata)', () => {
     expect(st.localData.status).toBe('migrated');
   });
 });
+
+describe('v8 → v9 (legal documents and consent log)', () => {
+  it('adds the unapproved legal drafts and an empty consent log; tasks, drafts, banners and the user’s own work are untouched', () => {
+    const base = seed() as unknown as Mut & { site: { banners: unknown[] } };
+    const { legalDocs: _l, consents: _c, ...rest } = base as Record<string, unknown>; void _l; void _c;
+    const banner = { id: 'bn_user', kind: 'text', title: 'بنر المستخدم', text: '', durationMs: 6000, transition: 'fade', showOn: 'all', active: true, status: 'draft', revisions: [] };
+    localStorage.setItem('hmos.preview.db.v8', JSON.stringify({ ...rest, version: 8, site: { ...base.site, banners: [banner] }, tasks: [...base.tasks, { ...base.tasks[0], id: 'tk_v8_user', title: 'مهمة المستخدم' }] }));
+    const st = new Store({ persist: true, now: NOW });
+    expect(st.db.version).toBe(DB_VERSION);
+    expect(st.db.legalDocs.filter((d) => !d.demo).every((d) => d.status === 'draft')).toBe(true);
+    expect(st.db.legalDocs.some((d) => d.demo && d.status === 'approved')).toBe(true);
+    expect(st.db.consents).toEqual([]);
+    expect(st.db.tasks.some((t) => t.id === 'tk_v8_user')).toBe(true);
+    expect(st.db.site.banners.map((b) => b.id)).toContain('bn_user');
+    expect(st.localData.status).toBe('migrated');
+  });
+  it('an existing consent log or legal collection in a snapshot is never replaced by the seed', () => {
+    const base = seed() as unknown as Record<string, unknown>;
+    const mine = [{ id: 'cs1', userId: 'u_cw', docId: 'legal_demo', version: 1, kind: 'accepted', at: '2026-12-01T00:00:00Z' }];
+    localStorage.setItem('hmos.preview.db.v8', JSON.stringify({ ...base, version: 8, consents: mine }));
+    const st = new Store({ persist: true, now: NOW });
+    expect(st.db.consents).toEqual(mine);
+  });
+});
