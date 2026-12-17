@@ -25,5 +25,12 @@ for (const theme of ['dark', 'light'] as const) {
       await loginAs(page, 'u_mh');
       for (const p of APP) { await page.goto(p); await page.waitForLoadState('networkidle'); await page.waitForTimeout(300); await audit(page, `${theme} ${p}`); }
     });
+    for (const who of ['u_sg', 'u_sb']) {
+      test(`لوحة القيادة (${who})`, async ({ page }) => {
+        await loginAs(page, who);
+        await page.goto('/#/app'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(300);
+        await audit(page, `${theme} dashboard ${who}`);
+      });
+    }
   });
 }

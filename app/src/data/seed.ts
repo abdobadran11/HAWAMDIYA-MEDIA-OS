@@ -7,6 +7,7 @@ import { parseMediaLink } from '@/core/links';
 import type { RoleKey } from '@/core/roles';
 import type { DB } from './db';
 import { DB_VERSION } from './db';
+import { extendDemoData } from './seedExtra';
 
 /**
  * 100% synthetic Preview data. No real people, no real contacts, no real figures.
@@ -242,9 +243,9 @@ export function buildSeed(now: Date): DB {
     { id: 'n_seed2', userId: 'u_cw', category: 'task' as const, priority: 'normal' as const, title: 'تكليف جديد', body: 'إعداد أسئلة الحلقة التجريبية', link: '/app/tasks', at: day(-5), read: false, requiresAck: true },
   ];
 
-  return {
+  return extendDemoData({
     version: DB_VERSION, seededAt: iso, accounts, passwords, joinRequests: [{ id: 'jr_1', name: 'متقدم تجريبي', email: 'applicant@demo.invalid', wantedRole: 'عضو فريق', note: 'طلب انضمام تجريبي', at: day(-1), status: 'pending' }],
     sessions: [], roleChanges: [], approvals, plans, decisions, tasks, content, kb: kbs, episodes, guests, calendar, messages, templates, notifications, budget, expenses, gear, archive,
     training, skillRequests: [], evaluations: [], audit: [{ id: 'au0', at: iso, actor: 'system', action: 'seed', entity: 'db', entityId: 'demo', detail: 'تهيئة بيانات Preview الصناعية' }],
-  };
+  }, now);
 }

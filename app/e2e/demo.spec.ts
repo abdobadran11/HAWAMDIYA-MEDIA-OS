@@ -6,7 +6,7 @@ test.describe('Preview demo centre', () => {
     await page.goto('/#/app/demo');
     await expect(page.getByRole('heading', { name: 'مركز العرض التجريبي' })).toBeVisible();
     const before = await page.getByText(/الصلاحيات الفعلية للحساب الحالي \(\d+ من \d+\)/).innerText();
-    await page.getByRole('listitem').filter({ hasText: 'متدرب' }).getByRole('button', { name: 'تبديل' }).click();
+    await page.getByRole('listitem').filter({ has: page.locator('b', { hasText: /^متدرب$/ }) }).getByRole('button', { name: 'تبديل' }).click();
     const after = await page.getByText(/الصلاحيات الفعلية للحساب الحالي \(\d+ من \d+\)/).innerText();
     expect(after).not.toBe(before);
     const n = (t: string) => Number(/\((\d+) من/.exec(t)![1]);
