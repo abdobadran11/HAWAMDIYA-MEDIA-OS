@@ -26,7 +26,7 @@ Update this file at the end of every working session.
 - Owner decision: repo is **public** (free GitHub Pages). Do not commit anything internal: no backups, no data exports, no secrets.
 - `reference/v1/` holds the V1 code and assets, read-only reference (source: `abdobadran11/hawamdiya-media`, which must not be modified).
   - V1 `intro.mp4` in that repo is broken (2 bytes); the real 2.5 MB video was recovered from git history (commit 4ec22f1).
-  - V1 `logo.webp` is really a 148x148 JPEG, so it is saved as `logo.jpg`. A higher-resolution logo and the cover image are still needed.
+  - V1 `logo.webp` is really a 148x148 JPEG, so it is saved as `logo.jpg`. Higher-resolution logo and cover were later supplied: see `assets/brand/`.
   - V1 uses tables `users, secretariats, episodes, expenses, complaints` and loads Supabase, Tailwind CDN and Cairo from CDNs.
 - Pages: `main` deploys `site/` (stable). Preview/stable split is an open decision (Pages allows one site per repo).
 - Supabase schema review: do NOT run it in public Actions logs/artifacts (public repo = world-readable). Run it from the Claude Code Web session with the token held as a private environment secret.
@@ -40,3 +40,7 @@ Update this file at the end of every working session.
 - Do not block on missing logo/cover or missing Supabase access: build against an isolated synthetic dataset meanwhile and use V1 assets as placeholders.
 - Full development runs in Claude Code Web (cloud), not on the owner's machine.
 - Old repo `hawamdiya-media` is read-only reference.
+
+## Assets received (2026-12-17)
+- Logo (1254x1254) and cover (2056x765) added in `assets/brand/`. Still missing: transparent-background emblem (optional).
+- `1000200258.mp4` from the owner is byte-identical (same SHA-256) to the V1 intro already in `reference/v1/intro.mp4` (720x1280, ~6 s).
