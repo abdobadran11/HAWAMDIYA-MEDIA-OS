@@ -94,6 +94,8 @@ export const PERMISSIONS = [
   'developer.view',
   // legal documents: everyone reads and records their own consent; editing drafts is the media head's; approval is held by NO role by default (the owner decides, in a reviewed change)
   'legal.view', 'legal.manage', 'legal.approve',
+  // visual identity: viewing the design system, drafting themes, and approving/activating them (approval is never by the person who submitted)
+  'design.view', 'design.manage', 'design.approve',
   // search over people
   'users.search',
 ] as const;
@@ -130,11 +132,12 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
     'messages.write', 'messages.issue', 'finance.view', 'finance.request', 'finance.manage', 'gear.manage', 'gear.reserve',
     'archive.write', 'archive.delete', 'reports.view', 'reports.export', 'team.manage', 'training.manage', 'site.manage',
     'accounts.review', 'accounts.manage', 'roles.grant', 'audit.view', 'users.search', 'developer.view', 'legal.manage',
+    'design.view', 'design.manage', 'design.approve',
   ],
   deputy_media_head: [
     ...OPS_VIEW, 'kb.manage', 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request',
     'tasks.view_all', 'tasks.create', 'tasks.assign', 'tasks.review', 'podcast.manage', 'calendar.manage', 'messages.write',
-    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search', 'site.manage',
+    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search', 'site.manage', 'design.view',
   ],
   production_manager: [
     ...OPS_VIEW, 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request', 'tasks.create', 'tasks.assign', 'tasks.review',
@@ -145,7 +148,7 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
   researcher: [...OPS_VIEW, 'content.write', 'archive.write'],
   photographer: [...OPS_VIEW, 'gear.reserve', 'archive.write', 'approvals.request'],
   editor: [...OPS_VIEW, 'archive.write', 'gear.reserve', 'approvals.request'],
-  designer: [...OPS_VIEW, 'content.write', 'archive.write', 'approvals.request'],
+  designer: [...OPS_VIEW, 'content.write', 'archive.write', 'approvals.request', 'design.view', 'design.manage'],
   publisher: [...OPS_VIEW, 'content.write', 'content.review', 'content.publish', 'content.unpublish', 'approvals.request'],
   coverage_officer: [...OPS_VIEW, 'content.write', 'calendar.manage', 'approvals.request', 'gear.reserve', 'archive.write'],
   archivist: [...OPS_VIEW, 'archive.write', 'archive.delete'],
@@ -226,4 +229,5 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'accounts.review': 'مراجعة طلبات الانضمام', 'accounts.manage': 'إدارة الحسابات', 'roles.grant': 'منح الأدوار التشغيلية', 'roles.grant_leadership': 'منح الأدوار القيادية',
   'audit.view': 'عرض سجل التدقيق', 'users.search': 'البحث عن المستخدمين',
   'legal.view': 'عرض الوثائق القانونية وتسجيل موافقتي', 'legal.manage': 'تحرير مسودات الوثائق القانونية', 'legal.approve': 'اعتماد الوثائق القانونية (لا يملكه أي دور افتراضيًا)',
+  'design.view': 'عرض نظام التصميم والهوية', 'design.manage': 'إعداد مسودات الهوية البصرية ورفعها', 'design.approve': 'اعتماد الهوية البصرية وتفعيلها واستعادتها',
 };

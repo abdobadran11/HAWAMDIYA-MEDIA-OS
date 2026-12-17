@@ -15,7 +15,8 @@
     "ip": "tsx scripts/ip/cli.ts",
     "db:gen": "tsx scripts/gen-rbac-sql.ts",
     "test:unit": "vitest run --exclude tests/db",
-    "test:rls": "vitest run tests/db"
+    "test:rls": "vitest run tests/db",
+    "docs:screens": "tsx scripts/gen-screen-map.ts"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.22",

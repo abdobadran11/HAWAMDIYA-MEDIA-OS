@@ -45,8 +45,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Generated files are up to date
         run: |
-          npm run db:gen && npm run docs:permissions
-          git diff --exit-code -- ../supabase ../docs/PERMISSIONS-MATRIX.md
+          npm run db:gen && npm run docs:permissions && npm run docs:screens
+          git diff --exit-code -- ../supabase ../docs/PERMISSIONS-MATRIX.md ../docs/SCREEN-MAP.md
       - name: Lint
         run: npm run lint
       - name: TypeScript

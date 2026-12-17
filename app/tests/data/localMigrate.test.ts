@@ -265,3 +265,33 @@ describe('v8 → v9 (legal documents and consent log)', () => {
     expect(st.db.consents).toEqual(mine);
   });
 });
+
+describe('v9 → v10 (design themes)', () => {
+  it('adds the built-in default (still the active one) and the samples; the user’s own work and settings are untouched', () => {
+    const base = seed() as unknown as Mut & { site: { banners: unknown[] } };
+    const { designThemes: _t, designState: _s, ...rest } = base as Record<string, unknown>; void _t; void _s;
+    const banner = { id: 'bn_v9', kind: 'text', title: 'بنر قبل الترقية', text: '', durationMs: 6000, transition: 'fade', showOn: 'all', active: true, status: 'draft', revisions: [] };
+    localStorage.setItem('hmos.preview.db.v9', JSON.stringify({ ...rest, version: 9, site: { ...base.site, banners: [banner] }, tasks: [...base.tasks, { ...base.tasks[0], id: 'tk_v9_user', title: 'مهمة قبل الترقية' }], consents: [{ id: 'cs9', userId: 'u_cw', docId: 'legal_demo', version: 1, kind: 'accepted', at: '2026-12-01T00:00:00Z' }] }));
+    const st = new Store({ persist: true, now: NOW });
+    expect(st.db.version).toBe(DB_VERSION);
+    expect(st.db.designState.activeId).toBe('dsn_default');
+    expect(st.db.designThemes.map((t) => t.id)).toEqual(expect.arrayContaining(['dsn_default', 'dsn_demo_green', 'dsn_demo_royal']));
+    expect(st.db.tasks.some((t) => t.id === 'tk_v9_user')).toBe(true);
+    expect(st.db.site.banners.map((b) => b.id)).toContain('bn_v9');
+    expect(st.db.consents.map((c) => c.id)).toEqual(['cs9']);
+    expect(st.localData.status).toBe('migrated');
+  });
+  it('an active theme and design history that already exist in a snapshot are never replaced by the seed', () => {
+    const base = seed() as unknown as Record<string, unknown>;
+    const state = { activeId: 'dsn_demo_green', history: [{ themeId: 'dsn_demo_green', at: '2026-12-02T00:00:00Z', by: 'u_mh', kind: 'activate' }] };
+    localStorage.setItem('hmos.preview.db.v9', JSON.stringify({ ...base, version: 9, designState: state }));
+    expect(new Store({ persist: true, now: NOW }).db.designState).toEqual(state);
+  });
+  it('the app keeps its published look across the update: an upgraded snapshot resolves to the default tokens', async () => {
+    const { resolveActive, DEFAULT_TOKENS } = await import('@/core/design');
+    const base = seed() as unknown as Record<string, unknown>; delete base.designThemes; delete base.designState;
+    localStorage.setItem('hmos.preview.db.v9', JSON.stringify({ ...base, version: 9 }));
+    const st = new Store({ persist: true, now: NOW });
+    expect(resolveActive(st.db.designThemes, st.db.designState).tokens).toEqual(DEFAULT_TOKENS);
+  });
+});

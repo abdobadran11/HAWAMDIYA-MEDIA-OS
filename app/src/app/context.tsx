@@ -5,6 +5,8 @@ import { makeActions, type Actions } from '@/data/actions';
 import type { DB } from '@/data/db';
 import type { Account } from '@/core/types';
 import { can as canPerm, type Permission } from '@/core/roles';
+import { compileCss, resolveActive, type Identity } from '@/core/design';
+import { applyDesignCss } from '@/ui/designApply';
 
 interface Ctx {
   store: Store; act: Actions; db: DB; me: Account | null; mode: 'preview' | 'stable';
@@ -13,6 +15,8 @@ interface Ctx {
   toast: (msg: string, kind?: 'ok' | 'err') => void;
   theme: 'dark' | 'light'; setTheme: (t: 'dark' | 'light') => void;
   online: boolean;
+  /** identity of the active approved theme (names, tagline, login texts); the colours are applied to the page by this provider */
+  identity: Identity;
 }
 const AppCtx = createContext<Ctx | null>(null);
 
@@ -33,6 +37,9 @@ export function AppProvider({ children, instance }: { children: ReactNode; insta
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
 
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  const active = resolveActive(store.db.designThemes, store.db.designState);
+  const designCss = compileCss(active.tokens);
+  useEffect(() => { applyDesignCss(designCss); }, [designCss]);
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
     window.addEventListener('online', on); window.addEventListener('offline', off);
@@ -50,7 +57,7 @@ export function AppProvider({ children, instance }: { children: ReactNode; insta
   }, [toast]);
 
   const me = store.me;
-  const value: Ctx = { store, act, db: store.db, me, mode: APP_MODE, can: (p) => canPerm(me, p), run, toast, theme, setTheme, online };
+  const value: Ctx = { store, act, db: store.db, me, mode: APP_MODE, can: (p) => canPerm(me, p), run, toast, theme, setTheme, online, identity: active.identity };
   return (
     <AppCtx.Provider value={value}>
       {children}

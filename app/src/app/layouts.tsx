@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
-import { Bell, BookOpen, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, Play, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark, Code2 } from 'lucide-react';
+import { Bell, BookOpen, Palette, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, Play, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark, Code2 } from 'lucide-react';
 import { useApp } from './context';
 import type { Permission } from '@/core/roles';
 import { ROLE_LABELS } from '@/core/roles';
 import { SOCIAL } from './config';
 import { trackNavigation } from '@/data/analyticsClient';
+import { publicIdentity } from '@/data/selectors';
 
 export function usePageTransition() {
   const ref = useRef<HTMLDivElement>(null);
@@ -60,7 +61,8 @@ const PUBLIC_NAV = [
 ];
 
 export function PublicLayout() {
-  const { me } = useApp();
+  const { me, db } = useApp();
+  const ident = publicIdentity(db);
   const [open, setOpen] = useState(false);
   const ref = usePageTransition();
   const { pathname } = useLocation();
@@ -77,8 +79,8 @@ export function PublicLayout() {
       <header className="app-header sticky top-0 z-40 glass !rounded-none border-x-0 border-t-0">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="الصفحة الرئيسية">
-            <img src="brand/logo.jpg" alt="شعار حزب حماة الوطن" width={40} height={40} className="rounded-full ring-2 ring-gold/60" />
-            <span className="font-black leading-tight text-sm hidden sm:block">أمانة الحوامدية<br /><span className="text-gold-300 text-xs font-semibold">الإعلام الرقمي</span></span>
+            <img src={ident.logoPath} alt={ident.logoAlt} width={40} height={40} className="rounded-full ring-2 ring-gold/60 object-cover" />
+            <span className="font-black leading-tight text-sm hidden sm:block">{ident.orgName}<br /><span className="text-gold-300 text-xs font-semibold">{ident.unitName}</span></span>
           </Link>
           <nav aria-label="التنقل الرئيسي" className="hidden xl:flex items-center gap-1 flex-1 justify-center">
             {PUBLIC_NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `px-2.5 py-1.5 rounded-lg text-sm font-semibold ${isActive ? 'bg-gold/20 text-gold-300' : 'hover:bg-white/5'}`}>{n.label}</NavLink>)}
@@ -119,6 +121,7 @@ const APP_NAV: { group: string; items: NavItem[] }[] = [
     { to: '/app/updates', label: 'التحديثات والإصدارات', icon: <Download size={18} /> },
     { to: '/app/demo', label: 'مركز العرض التجريبي', icon: <Play size={18} />, previewOnly: true },
     { to: '/app/legal', label: 'الوثائق القانونية والموافقات', icon: <Gavel size={18} />, perm: 'legal.view' },
+    { to: '/app/design', label: 'التصميم والهوية', icon: <Palette size={18} />, perm: 'design.view' },
     { to: '/app/developer', label: 'مركز المطوّر', icon: <Code2 size={18} />, perm: 'developer.view' },
   ] },
   { group: 'القيادة والاعتماد', items: [

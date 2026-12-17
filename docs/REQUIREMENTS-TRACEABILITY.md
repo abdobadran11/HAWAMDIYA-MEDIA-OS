@@ -75,7 +75,7 @@
 | §10 إصلاح تحديث PWA | `pwa.ts`, `UpdateBanner.tsx` | `pwa-upgrade.spec` (A→B فعلي) | ✅ |
 | §11–12 مركز التحديثات/الإصدارات | `Updates.tsx` | `version.test` | 🟡 (مركز المطوّر ⬜) |
 | §13–18 الحقوق/التراخيص/السياسات | `docs/IP-AND-RIGHTS.md` وما معها | — | 🟡 مسودات؛ وحدة الوثائق القانونية ⬜ |
-| §19–23 Design System/Brand Studio/Design Lab | — | — | ⬜ |
+| §19–23 Design System/Brand Studio/Design Lab | `core/design.ts`, `ui/ThemeScope.tsx`, `pages/app/Design.tsx` + `design/*`, `DESIGN-SYSTEM.md`, `SCREEN-MAP.md` | `core/design.test` (42)، `data/design.test` (21)، `architecture.test` (9)، `localMigrate` (+3)، `e2e/design.spec` | 🟡 Preview ✅؛ Stable ⬜ (T29)؛ اعتماد `design.approve` بيد المالك (T30) |
 | §24–26 المساعدة/الدعم/الحالة | — | — | ⬜ |
 | §27 النسخ الاحتياطي | `docs/BACKUP-RESTORE.md` | — | 🟡 خطة فقط |
 | §28 أمان قاعدة البيانات | 0007، 0008 | `db/state.test`, `db/site.test` | 🟡 (PGlite فقط؛ Supabase معزول ⬜) |

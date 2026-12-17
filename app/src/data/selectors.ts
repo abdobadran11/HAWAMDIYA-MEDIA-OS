@@ -4,6 +4,7 @@ import { isPublicEpisode } from '@/core/podcast';
 import { canExecute } from '@/core/approvals';
 import type { CalItem, ContentItem, ContentType } from '@/core/types';
 import { APP_MODE } from './store';
+import { publicIdentityOf, resolveActive } from '@/core/design';
 import { bannerLive, COUNTER_LABELS, COUNTER_SOURCE, toPublicBanner, type CounterKey, type HomeSectionId, type PublicBanner } from '@/core/site';
 
 /**
@@ -86,4 +87,9 @@ export function publicSite(db: DB, now = new Date()): PublicSite {
     counters: db.site.counters.filter((c) => c.visible).map((c) => ({ key: c.key, label: COUNTER_LABELS[c.key], value: (COUNTER_SOURCE[c.key] === 'content' ? real[c.key] : demo[c.key]) ?? 0, synthetic: COUNTER_SOURCE[c.key] === 'collector' })),
     autoplay: db.site.autoplay,
   };
+}
+
+/** The live visual identity for public pages: whitelisted fields of the ACTIVE, APPROVED theme (never drafts, reviewers or revisions). */
+export function publicIdentity(db: DB) {
+  return publicIdentityOf(resolveActive(db.designThemes, db.designState).identity);
 }
