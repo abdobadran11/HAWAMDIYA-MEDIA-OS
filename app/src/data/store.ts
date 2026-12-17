@@ -1,12 +1,11 @@
 import type { Account, AuditEntry, ID, Notification, NotifCategory } from '@/core/types';
 import { can, type Permission } from '@/core/roles';
 import type { DB } from './db';
-import { DB_VERSION } from './db';
 import { buildSeed } from './seed';
+import { loadAndMigrate, pruneOldSnapshots, storageKey } from './migrate';
 import { diffDocs, DOC_KEYS, type DataGateway } from './gateway';
 
 export const APP_MODE: 'preview' | 'stable' = typeof __APP_MODE__ === 'undefined' ? 'preview' : __APP_MODE__;
-const STORAGE_KEY = 'hmos.preview.db.v' + DB_VERSION;
 const SESSION_KEY = 'hmos.preview.session';
 
 export type SyncState = { status: 'idle' | 'saving' | 'error'; message?: string };
@@ -31,7 +30,8 @@ export class Store {
     this.gateway = opts.gateway;
     // internal data is never written to browser storage when a real backend is attached
     this.persist = (opts.persist ?? false) && !opts.gateway;
-    this._db = opts.db ?? this.load() ?? buildSeed(opts.now ?? new Date());
+    const seedNow = opts.now ?? new Date();
+    this._db = opts.db ?? this.load(seedNow) ?? buildSeed(seedNow);
     this.synced = this._db;
     if (this.persist) {
       try {
@@ -41,14 +41,9 @@ export class Store {
     }
   }
 
-  private load(): DB | null {
+  private load(now: Date): DB | null {
     if (!this.persist) return null;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      const db = JSON.parse(raw) as DB;
-      return db.version === DB_VERSION ? db : null;
-    } catch { return null; }
+    try { return loadAndMigrate(localStorage, () => buildSeed(now))?.db ?? null; } catch { return null; }
   }
 
   get db(): DB { return this._db; }
@@ -91,7 +86,7 @@ export class Store {
   private emit(sync = true) {
     if (sync) this.sync();
     this.rev++;
-    if (this.persist) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this._db)); } catch { /* quota */ } }
+    if (this.persist) { try { localStorage.setItem(storageKey(), JSON.stringify(this._db)); pruneOldSnapshots(localStorage); } catch { /* quota */ } }
     this.listeners.forEach((l) => l());
   }
 

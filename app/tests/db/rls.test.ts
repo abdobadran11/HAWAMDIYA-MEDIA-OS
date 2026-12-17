@@ -325,7 +325,7 @@ describe('legacy tables: least privilege and the closed complaints table', () =>
 describe('rollback scripts', () => {
   it('rolling back every migration (newest first) removes V2 objects and restores the reviewed V1 policies', async () => {
     const r = await makeDb();
-    for (const f of ['20261217000007', '20261217000006', '20261217000004', '20261217000003', '20261217000001']) await r.db.exec(readSql(`rollback/${f}_down.sql`));
+    for (const f of ['20261217000008', '20261217000007', '20261217000006', '20261217000004', '20261217000003', '20261217000001']) await r.db.exec(readSql(`rollback/${f}_down.sql`));
     expect((await r.owner(`select count(*)::int c from pg_policies where schemaname = 'public' and policyname in ('users_insert_own','expenses_all','complaints_all')`))[0].c).toBe(3);
     for (const t of ['roles', 'user_roles', 'audit_log', 'approval_requests', 'leadership_decisions', 'archive_items', 'role_changes', 'approval_decisions']) expect((await r.owner(`select to_regclass('public.${t}') is null as gone`))[0].gone, t).toBe(true);
     expect((await r.owner(`select count(*)::int c from public.complaints`))[0].c).toBe(1);
