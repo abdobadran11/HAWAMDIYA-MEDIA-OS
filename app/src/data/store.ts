@@ -3,11 +3,13 @@ import { can, type Permission } from '@/core/roles';
 import type { DB } from './db';
 import { DB_VERSION } from './db';
 import { buildSeed } from './seed';
+import { diffDocs, DOC_KEYS, type DataGateway } from './gateway';
 
 export const APP_MODE: 'preview' | 'stable' = typeof __APP_MODE__ === 'undefined' ? 'preview' : __APP_MODE__;
 const STORAGE_KEY = 'hmos.preview.db.v' + DB_VERSION;
 const SESSION_KEY = 'hmos.preview.session';
 
+export type SyncState = { status: 'idle' | 'saving' | 'error'; message?: string };
 export interface SessionState { userId: ID | null; pending2fa: ID | null }
 
 let counter = 0;
@@ -18,12 +20,19 @@ export class Store {
   private _session: SessionState = { userId: null, pending2fa: null };
   private listeners = new Set<() => void>();
   private persist: boolean;
+  private gateway?: DataGateway;
+  private synced: DB;
+  private queue: Promise<void> = Promise.resolve();
+  syncState: SyncState = { status: 'idle' };
   /** Bumped on every change; used as the React snapshot. */
   rev = 0;
 
-  constructor(opts: { persist?: boolean; now?: Date; db?: DB } = {}) {
-    this.persist = opts.persist ?? false;
+  constructor(opts: { persist?: boolean; now?: Date; db?: DB; gateway?: DataGateway } = {}) {
+    this.gateway = opts.gateway;
+    // internal data is never written to browser storage when a real backend is attached
+    this.persist = (opts.persist ?? false) && !opts.gateway;
     this._db = opts.db ?? this.load() ?? buildSeed(opts.now ?? new Date());
+    this.synced = this._db;
     if (this.persist) {
       try {
         const sid = sessionStorage.getItem(SESSION_KEY);
@@ -48,7 +57,39 @@ export class Store {
 
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   getSnapshot = () => this.rev;
-  private emit() {
+  /** Replace the document collections with what the backend returned (RLS already filtered them). */
+  hydrate(part: Partial<DB>) {
+    const next = { ...this._db } as Record<string, unknown>;
+    for (const k of DOC_KEYS) if (part[k]) next[k] = part[k];
+    this._db = next as unknown as DB; this.synced = this._db;
+    this.emit(false);
+  }
+
+  /** Identity comes from Supabase Auth tables, never from documents: replace accounts without syncing them. */
+  commitAccounts(accounts: Account[]) { this._db = { ...this._db, accounts }; this.synced = this._db; this.emit(false); }
+
+  /** Write-through: diff against the last synced snapshot and persist serially; on failure, resync from the backend. */
+  private sync() {
+    const gw = this.gateway;
+    if (!gw) return;
+    const changes = diffDocs(this.synced, this._db);
+    if (!changes.length) return;
+    this.synced = this._db;
+    this.syncState = { status: 'saving' };
+    this.queue = this.queue.then(async () => {
+      try { await gw.save(changes); if (this.syncState.status === 'saving') this.syncState = { status: 'idle' }; }
+      catch (e) {
+        this.syncState = { status: 'error', message: (e as Error).message };
+        try { const fresh = await gw.load(); this.hydrate(fresh); this.syncState = { status: 'error', message: (e as Error).message }; } catch { /* keep error state */ }
+        this.listeners.forEach((l) => l());
+      }
+    });
+  }
+  /** Resolves when every queued write has finished (used by tests and before sign-out). */
+  flush() { return this.queue; }
+
+  private emit(sync = true) {
+    if (sync) this.sync();
     this.rev++;
     if (this.persist) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this._db)); } catch { /* quota */ } }
     this.listeners.forEach((l) => l());

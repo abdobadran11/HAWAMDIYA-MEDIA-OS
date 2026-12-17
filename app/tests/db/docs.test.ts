@@ -27,6 +27,11 @@ describe('app_docs: access', () => {
     expect((await put('tr', 'plans', 'p2', { title: 'x' })).error).toMatch(/row-level security/i);
     expect((await put('mh', 'plans', 'p3', { title: 'ok' })).error).toBeUndefined();
   });
+  it('owner_id may be omitted by the client: the server stamps it (what the data gateway sends)', async () => {
+    const r = await h.q('authenticated', U.mh, `insert into public.app_docs (collection, id, data) values ('plans', 'noowner', '{"title":"x"}')`);
+    expect(r.error).toBeUndefined();
+    expect((await h.owner(`select owner_id from public.app_docs where id='noowner'`))[0].owner_id).toBe(U.mh);
+  });
   it('unknown collections are rejected', async () => {
     expect((await put('mh', 'secrets', 's1', { a: 1 })).error).toBeTruthy();
   });
