@@ -32,7 +32,7 @@ const G = ({ perm, children }: { perm?: Parameters<typeof Guard>[0]['perm']; chi
 export default function App({ instance }: { instance?: React.ComponentProps<typeof AppProvider>['instance'] }) {
   return (
     <AppProvider instance={instance}>
-      <HashRouter>
+      <HashRouter useTransitions={false}>
         <Routes>
           <Route element={<PublicLayout />}>
             <Route index element={<Home />} />
