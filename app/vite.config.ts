@@ -2,14 +2,42 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
+import { execSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import type { Plugin } from 'vite';
+
+/** Identity of the app *code*: the last commit that touched app/ or the brand assets (docs-only commits do not change it, so they never trigger an update prompt). */
+function appCommit(): string {
+  if (process.env.APP_COMMIT) return process.env.APP_COMMIT;
+  try { return execSync('git log -1 --format=%h -- . ../assets/brand', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || 'dev'; } catch { return 'dev'; }
+}
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+
+/** Emits version.json next to index.html. It is deliberately NOT precached: the app fetches it from the network (no-store) to learn what is really published. */
+function versionFile(channel: string, commit: string): Plugin {
+  return {
+    name: 'hmos-version-json',
+    apply: 'build',
+    writeBundle(opts) {
+      if (!opts.dir) return;
+      const out = `${opts.dir}/version.json`;
+      const info = { version: pkg.version, appCommit: commit, headCommit: process.env.GITHUB_SHA ?? commit, builtAt: new Date().toISOString(), channel };
+      writeFileSync(out, JSON.stringify(info, null, 2));
+    },
+  };
+}
 
 // Preview / Stable: the same code base, selected by Vite mode.
 //   vite build --mode preview  -> synthetic demo data only, no network access to Supabase
 //   vite build                 -> stable build (not deployed without owner approval)
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const channel = mode === 'preview' || mode === 'test' ? 'preview' : 'stable';
+  const commit = appCommit();
+  return {
   base: process.env.APP_BASE ?? './',
   plugins: [
     react(),
+    versionFile(channel, commit),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -39,7 +67,11 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
-  define: { __APP_MODE__: JSON.stringify(mode === 'preview' || mode === 'test' ? 'preview' : 'stable') },
+  define: {
+    __APP_MODE__: JSON.stringify(channel),
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_COMMIT__: JSON.stringify(commit),
+  },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     environment: 'jsdom',
@@ -48,4 +80,5 @@ export default defineConfig(({ mode }) => ({
     include: ['tests/**/*.test.{ts,tsx}'],
     testTimeout: 60000,
   },
-}));
+};
+});
