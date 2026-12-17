@@ -131,7 +131,10 @@ begin
   select status into ust from public.users where id = me for update;
   if ust is null or ust not in ('pending', 'rejected') then raise exception 'invitation not available' using errcode = '22023'; end if;
   base_only := inv.role_keys <@ array['trainee', 'member']::text[];
-  if ust = 'pending' and base_only and public.user_has_permission(inv.invited_by, 'accounts.manage') and public.user_has_permission(inv.invited_by, 'roles.grant') then
+  -- auto-activation only while the inviter STILL holds the authority and every permission the offered roles carry now
+  if ust = 'pending' and base_only and public.user_has_permission(inv.invited_by, 'accounts.manage') and public.user_has_permission(inv.invited_by, 'roles.grant')
+     and not exists (select 1 from public.role_permissions rp where rp.role_key = any(inv.role_keys) and not public.user_has_permission(inv.invited_by, rp.permission))
+     and not exists (select 1 from public.roles r2 where r2.role_key = any(inv.role_keys) and r2.is_leadership) then
     update public.users set status = 'active', status_reason = null, org_title = coalesce(inv.org_title, org_title) where id = me;
     insert into public.user_roles (user_id, role_key, granted_by) select me, x, inv.invited_by from unnest(inv.role_keys) x on conflict do nothing;
     insert into public.role_changes (changed_by, target, roles_before, roles_after, status_before, status_after) values (inv.invited_by, me, '{}', inv.role_keys, ust, 'active');

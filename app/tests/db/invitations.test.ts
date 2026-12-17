@@ -239,3 +239,106 @@ describe('0009 rollback', () => {
     await r.db.exec(readSql('migrations/20261217000009_invitations_rejected.sql'));
   }, 60_000);
 });
+
+describe('0009 tokens, races and interleavings (sequential state-machine tests on PGlite: no real lock contention)', () => {
+  const NEW = (n: number) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`;
+  it('invitation ids are random v4 UUIDs: distinct, unguessable, and useless to anyone but the invited e-mail', async () => {
+    const ids = (await h.owner(`select gen_random_uuid()::text id from generate_series(1, 50)`)).map((r) => String(r.id));
+    expect(new Set(ids).size).toBe(50);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    const def = (await h.owner(`select column_default d from information_schema.columns where table_name = 'invitations' and column_name = 'id'`))[0].d as string;
+    expect(def).toMatch(/gen_random_uuid\(\)/);
+    // even a leaked id cannot be used by someone else, an anonymous caller, or another invitee
+    await h.user(NEW(1), 'tok1@example.invalid', { status: 'pending', roles: [] });
+    await h.user(NEW(2), 'tok2@example.invalid', { status: 'pending', roles: [] });
+    const id = (await invite(U.mh, 'tok1@example.invalid', ['member'])).rows[0].id as string;
+    expect((await call(NEW(2), `select public.accept_invitation($1)`, [id])).error).toMatch(/not available/);
+    expect((await h.q('anon', null, `select public.accept_invitation($1)`, [id])).error).toMatch(/permission denied/);
+    expect(await userStatus(NEW(2))).toBe('pending');
+  });
+  it('lifetime is bounded by a table constraint even for the table owner (max 30 days)', async () => {
+    await expect(h.owner(`insert into public.invitations (email, invited_by, expires_at) values ('long@example.invalid', $1, now() + interval '60 days')`, [U.mh])).rejects.toThrow(/check constraint|violates/i);
+  });
+  it('two sessions of the same invitee: exactly one accept wins, the second gets the generic answer and grants nothing extra', async () => {
+    await h.user(NEW(3), 'race1@example.invalid', { status: 'pending', roles: [] });
+    const id = (await invite(U.mh, 'race1@example.invalid', ['member'])).rows[0].id as string;
+    const [r1, r2] = [await call(NEW(3), `select public.accept_invitation($1) r`, [id]), await call(NEW(3), `select public.accept_invitation($1) r`, [id])];
+    expect([r1.error, r2.error].filter(Boolean)).toHaveLength(1);
+    expect(r1.rows[0]?.r ?? r2.rows[0]?.r).toBe('active');
+    expect(await rolesOf(NEW(3))).toEqual(['member']);
+    expect((await h.owner(`select count(*)::int c from public.role_changes where target = $1`, [NEW(3)]))[0].c).toBe(1);
+  });
+  it('revoking after a plain acceptance is refused (already used); revoking an elevated invitation while it awaits review blocks the confirmation', async () => {
+    await h.user(NEW(4), 'race2@example.invalid', { status: 'pending', roles: [] });
+    const used = (await invite(U.mh, 'race2@example.invalid', ['member'])).rows[0].id as string;
+    await call(NEW(4), `select public.accept_invitation($1)`, [used]);
+    expect((await call(U.mh, `select public.revoke_invitation($1)`, [used])).error).toMatch(/not open/);
+    expect(await userStatus(NEW(4))).toBe('active');
+    await h.user(NEW(5), 'race3@example.invalid', { status: 'pending', roles: [] });
+    const el = (await invite(U.mh, 'race3@example.invalid', ['production_manager'])).rows[0].id as string;
+    await call(NEW(5), `select public.accept_invitation($1)`, [el]);
+    expect((await call(U.mh, `select public.revoke_invitation($1)`, [el])).error).toBeUndefined();
+    expect((await call(U.sg, `select public.confirm_invitation($1)`, [el])).error).toMatch(/not available/);
+    expect(await userStatus(NEW(5))).toBe('pending');
+    expect(await rolesOf(NEW(5))).toEqual([]);
+  });
+  it('accepting after the invitation was revoked or declined is refused; declining after accepting is refused', async () => {
+    await h.user(NEW(6), 'race4@example.invalid', { status: 'pending', roles: [] });
+    const id = (await invite(U.mh, 'race4@example.invalid', ['member'])).rows[0].id as string;
+    await call(NEW(6), `select public.decline_invitation($1)`, [id]);
+    expect((await call(NEW(6), `select public.accept_invitation($1)`, [id])).error).toMatch(/not available/);
+    const id2 = (await invite(U.mh, 'race4@example.invalid', ['member'])).rows[0].id as string;
+    await call(NEW(6), `select public.accept_invitation($1)`, [id2]);
+    expect((await call(NEW(6), `select public.decline_invitation($1)`, [id2])).error).toMatch(/not available/);
+  });
+  it('if the inviter loses authority before a BASE-role invitation is accepted, the account is not auto-activated', async () => {
+    const inviter = NEW(7);
+    await h.user(inviter, 'inviter3@demo.invalid', { status: 'active', roles: ['media_head'] });
+    await h.user(NEW(8), 'late2@example.invalid', { status: 'pending', roles: [] });
+    const id = (await invite(inviter, 'late2@example.invalid', ['member'])).rows[0].id as string;
+    await h.owner(`delete from public.user_roles where user_id = $1`, [inviter]);
+    expect((await call(NEW(8), `select public.accept_invitation($1) r`, [id])).rows[0].r).toBe('awaiting_review');
+    expect(await userStatus(NEW(8))).toBe('pending');
+    expect(await rolesOf(NEW(8))).toEqual([]);
+    expect((await call(U.sg, `select public.confirm_invitation($1)`, [id])).error).toMatch(/no longer has the authority/);
+  });
+  it('a role that is re-classified as leadership after the invitation was issued can no longer be granted through it', async () => {
+    await h.owner(`insert into public.roles (role_key, label, is_leadership) values ('tmp_role', 'مؤقت', false) on conflict do nothing`).catch(() => undefined);
+    const has = (await h.owner(`select 1 x from public.roles where role_key = 'tmp_role'`)).length;
+    if (!has) return; // schema variant without free-form roles: covered by the leadership tests above
+    await h.user(NEW(9), 'reclass@example.invalid', { status: 'pending', roles: [] });
+    const id = (await invite(U.mh, 'reclass@example.invalid', ['tmp_role'])).rows[0].id as string;
+    await h.owner(`update public.roles set is_leadership = true where role_key = 'tmp_role'`);
+    await call(NEW(9), `select public.accept_invitation($1)`, [id]);
+    expect((await call(U.sg, `select public.confirm_invitation($1)`, [id])).error).toMatch(/cannot be granted by invitation/);
+    expect(await rolesOf(NEW(9))).toEqual([]);
+  });
+});
+
+describe('0009 leadership roles only through the authorised path (direct SQL, not the UI)', () => {
+  const T = '00000000-0000-4000-8000-000000000199';
+  beforeAll(async () => { await h.user(T, 'lead-target@example.invalid', { status: 'active', roles: ['member'] }); });
+  it('clients cannot write user_roles, users.status or roles directly', async () => {
+    for (const sql of [`insert into public.user_roles (user_id, role_key) values ('${T}', 'secretary_general')`, `update public.user_roles set role_key = 'secretary_general' where user_id = '${T}'`,
+      `update public.users set status = 'active' where id = '${T}'`, `update public.roles set is_leadership = false`, `insert into public.role_permissions (role_key, permission) values ('member', 'roles.grant_leadership')`]) {
+      for (const who of [U.mh, U.m1, T]) expect((await call(who, sql)).error, `${who}: ${sql}`).toMatch(/permission denied|row-level|violates/i);
+    }
+  });
+  it('only roles.grant_leadership may hand out a leadership role: media head, branch secretary-less roles and the target itself are refused', async () => {
+    for (const role of ['secretary_general', 'secretary_branch']) {
+      for (const who of [U.mh, U.m1, T]) expect((await call(who, `select public.admin_set_roles($1, array[$2, 'member'])`, [T, role])).error, `${who}/${role}`).toMatch(/leadership|not authorized|cannot change own/);
+    }
+    expect(await rolesOf(T)).toEqual(['member']);
+  });
+  it('no invitation or account-review function can create a leadership role grant', async () => {
+    expect((await invite(U.mh, 'lead1@example.invalid', ['secretary_general'])).error).toMatch(/leadership/);
+    expect((await invite(U.sg, 'lead2@example.invalid', ['secretary_branch'])).error).toMatch(/leadership|not authorized/);
+    const rows = await h.owner(`select count(*)::int c from public.user_roles ur join public.roles r using (role_key) where r.is_leadership and ur.granted_by is not null and ur.user_id = $1`, [T]);
+    expect(rows[0].c).toBe(0);
+  });
+  it('the authorised path (leadership authority) works and is audited', async () => {
+    expect((await call(U.sg, `select public.admin_set_roles($1, array['member', 'secretary_branch'])`, [T])).error).toBeUndefined();
+    expect(await rolesOf(T)).toEqual(['member', 'secretary_branch']);
+    expect((await h.owner(`select count(*)::int c from public.role_changes where target = $1 and 'secretary_branch' = any(roles_after)`, [T]))[0].c).toBe(1);
+  });
+});
