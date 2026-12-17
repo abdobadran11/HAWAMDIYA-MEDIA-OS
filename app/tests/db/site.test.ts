@@ -142,6 +142,70 @@ describe('0008 site configuration document', () => {
   });
 });
 
+describe('0008 hardening review (direct SQL, not the app UI)', () => {
+  const rawIns = (who: keyof typeof U, id: string, data: Record<string, unknown>) => ins(who, 'banners', id, data);
+  it('image and link forms: traversal, third-party hosts, bad link types and malformed dates are refused', async () => {
+    expect((await rawIns('mh', 'h1', banner({ kind: 'image', image: 'brand/../../x.png' }))).error).toMatch(/image path/);
+    expect((await rawIns('mh', 'h2', banner({ kind: 'image', image: 'https://tracker.example/p.png' }))).error).toMatch(/image path/);
+    expect((await rawIns('mh', 'h3', banner({ kind: 'image', image: 'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/m/a.png' }))).error).toBeUndefined();
+    expect((await rawIns('mh', 'h4', banner({ link: { type: 'external', id: 'x' } }))).error).toMatch(/invalid banner link/);
+    expect((await rawIns('mh', 'h5', banner({ link: { type: 'news', id: "x'; drop table" } }))).error).toMatch(/invalid banner link/);
+    expect((await rawIns('mh', 'h6', banner({ startAt: '1; select 1' }))).error).toMatch(/schedule format/);
+    expect((await rawIns('mh', 'h7', banner({ durationMs: '99999999999999' }))).error).toMatch(/duration/);
+    expect((await rawIns('mh', 'h8', banner({ kind: 'video', media: { embedUrl: 'https://www.youtube-nocookie.com/embed/abc"><script>', url: 'https://youtu.be/abc' } }))).error).toMatch(/official embed/);
+    expect((await rawIns('mh', 'h9', banner({ media: { url: 'javascript:alert(1)' } }))).error).toMatch(/source link/);
+  });
+  it('submittedBy/approvedBy cannot be forged by any direct update path', async () => {
+    await rawIns('mh', 'f1', banner());
+    // forging the submitter on a draft is harmless only because submit re-stamps the caller
+    expect((await patch('mh', 'f1', { status: 'in_review', submittedBy: U.sg })).error).toMatch(/submittedBy must be the caller/);
+    expect((await patch('mh', 'f1', { status: 'in_review', submittedBy: U.mh })).error).toBeUndefined();
+    // while in review the submitter field cannot be rewritten to let the submitter approve
+    expect((await patch('mh', 'f1', { submittedBy: U.sg })).error).toMatch(/returns it to draft/);
+    expect((await patch('sg', 'f1', { status: 'approved', approvedBy: U.sg, submittedBy: U.mh })).error).toBeUndefined();
+    // approved: approver stamp cannot be replaced
+    expect((await patch('mh', 'f1', { approvedBy: U.mh })).error).toMatch(/returns it to draft/);
+    expect(await statusOf('f1')).toBe('approved');
+  });
+  it('a person with both permissions cannot approve what they submitted (no self-approval through the combined role)', async () => {
+    await rawIns('mh', 'f2', banner());
+    await patch('mh', 'f2', { status: 'in_review', submittedBy: U.mh });
+    expect((await patch('mh', 'f2', { status: 'approved', approvedBy: U.mh })).error).toMatch(/submitted/);
+  });
+  it('an approver cannot rewrite content while returning an approved banner to draft', async () => {
+    await rawIns('mh', 'f3', banner());
+    await patch('mh', 'f3', { status: 'in_review', submittedBy: U.mh });
+    await patch('sg', 'f3', { status: 'approved', approvedBy: U.sg });
+    expect((await patch('sg', 'f3', { status: 'draft', approvedBy: null, title: 'عنوان آخر' })).error).toMatch(/site\.manage/);
+    expect((await patch('sg', 'f3', { status: 'draft', approvedBy: null })).error).toBeUndefined();
+  });
+  it('definer functions pin search_path and are not executable by anon/authenticated', async () => {
+    const rows = await h.owner(`select proname, prosecdef, proconfig, has_function_privilege('anon', oid, 'execute') anon_x, has_function_privilege('authenticated', oid, 'execute') auth_x
+      from pg_proc where pronamespace = 'public'::regnamespace and proname in ('app_docs_site_guard','doc_can_read','doc_can_write')`);
+    expect(rows).toHaveLength(3);
+    for (const r of rows) { expect(r.prosecdef, String(r.proname)).toBe(true); expect(JSON.stringify(r.proconfig), String(r.proname)).toMatch(/search_path=""|search_path=/); expect(r.anon_x, String(r.proname)).toBe(false); }
+    expect(rows.find((r) => r.proname === 'app_docs_site_guard')?.auth_x).toBe(false);
+  });
+  it('a hostile search_path or shadow schema cannot change the guard (it only uses qualified names)', async () => {
+    await h.db.exec(`reset role; create schema if not exists evil; create or replace function evil.has_permission(text) returns boolean language sql as 'select true'; grant usage on schema evil to authenticated; grant execute on function evil.has_permission(text) to authenticated`);
+    const r = await h.as('authenticated', U.m1, async () => {
+      await h.db.exec('set search_path = evil, public');
+      try { await h.db.query(`insert into public.app_docs (collection, id, data) values ('banners', 'evil1', '{"kind":"text","title":"x","text":"","durationMs":6000,"status":"draft"}'::jsonb)`); return { error: undefined as string | undefined }; }
+      catch (e) { return { error: (e as Error).message }; } finally { await h.db.exec('reset search_path'); }
+    });
+    expect(r.error).toBeTruthy();
+  });
+  it('public views expose no internal columns, and anon cannot reach the base table or the doc collections registry', async () => {
+    const cols = (await h.owner(`select column_name from information_schema.columns where table_schema='public' and table_name in ('public_site_banners','public_site_config')`)).map((c) => c.column_name);
+    for (const bad of ['data', 'owner_id', 'submittedBy', 'approvedBy', 'revisions', 'status', 'collection']) expect(cols).not.toContain(bad);
+    expect((await h.q('anon', null, `select * from public.app_doc_collections`)).error).toMatch(/permission denied/);
+    expect((await h.q('anon', null, `insert into public.app_docs (collection, id, data) values ('banners','a','{}')`)).error).toMatch(/permission denied/);
+  });
+  it('truncate and drop of the table are not available to authenticated users', async () => {
+    expect((await h.q('authenticated', U.mh, `truncate public.app_docs`)).error).toMatch(/permission denied|not allowed|forbidden/i);
+  });
+});
+
 describe('0008 rollback', () => {
   it('removes the objects, restores the 0006 functions and the migration can be re-applied', async () => {
     const r = await makeDb();

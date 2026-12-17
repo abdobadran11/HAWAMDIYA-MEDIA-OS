@@ -17,6 +17,9 @@ describe('validateBanner', () => {
     expect(validateBanner({ ...base, kind: 'image' })).toMatch(/صورة/);
     expect(validateBanner({ ...base, kind: 'image', image: 'javascript:alert(1)' })).toMatch(/غير مسموح/);
     expect(validateBanner({ ...base, kind: 'image', image: 'brand/cover.jpg' })).toBeNull();
+    expect(validateBanner({ ...base, kind: 'image', image: 'https://tracker.example/pixel.png' })).toMatch(/غير مسموح/);
+    expect(validateBanner({ ...base, kind: 'image', image: 'brand/../../etc/passwd.png' })).toMatch(/غير مسموح/); // no path traversal
+    expect(validateBanner({ ...base, kind: 'image', image: 'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/media/b.png' })).toBeNull();
   });
   it('requires an embeddable video link for video banners', () => {
     expect(validateBanner({ ...base, kind: 'video', mediaUrl: 'https://evil.example/x.mp4' })).not.toBeNull();

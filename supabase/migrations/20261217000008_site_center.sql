@@ -109,12 +109,28 @@ begin
   if nd ->> 'kind' not in ('image', 'video', 'text', 'ticker') then raise exception 'invalid banner kind' using errcode = '22023'; end if;
   if length(btrim(coalesce(nd ->> 'title', ''))) not between 1 and 120 or length(coalesce(nd ->> 'text', '')) > 280 then raise exception 'invalid banner text length' using errcode = '22023'; end if;
   if (coalesce(nd ->> 'title', '') || ' ' || coalesce(nd ->> 'text', '')) ~* '(<[a-z!/]|javascript:|data:text/html)' then raise exception 'banner text may not contain markup or script links' using errcode = '22023'; end if;
-  if nd ->> 'durationMs' !~ '^[0-9]+$' or (nd ->> 'durationMs')::int not between 2000 and 30000 then raise exception 'banner duration must be 2-30 seconds' using errcode = '22023'; end if;
+  if nd ->> 'durationMs' !~ '^[0-9]{1,6}$' or (nd ->> 'durationMs')::int not between 2000 and 30000 then raise exception 'banner duration must be 2-30 seconds' using errcode = '22023'; end if;
   if coalesce(nd ->> 'showOn', 'all') not in ('all', 'mobile', 'desktop') or coalesce(nd ->> 'transition', 'fade') not in ('fade', 'slide') then raise exception 'invalid banner display options' using errcode = '22023'; end if;
-  if nullif(nd ->> 'image', '') is not null and nd ->> 'image' !~ '^((brand|icons)/[A-Za-z0-9._/-]+\.(jpg|jpeg|png|webp|svg)|https://[^ "''<>]+)$' then raise exception 'banner image path is not allowed' using errcode = '22023'; end if;
+  -- images: bundled brand/icon assets or this project's public Storage bucket only (no arbitrary third-party hosts: they would leak visitor IPs)
+  if nullif(nd ->> 'image', '') is not null
+     and nd ->> 'image' !~ '^(brand|icons)/(?!.*\.\.)[A-Za-z0-9._/-]{1,120}\.(jpg|jpeg|png|webp|svg)$'
+     and nd ->> 'image' !~ '^https://[a-z0-9]{20}\.supabase\.co/storage/v1/object/public/[A-Za-z0-9._/-]{1,200}\.(jpg|jpeg|png|webp)$' then
+    raise exception 'banner image path is not allowed' using errcode = '22023';
+  end if;
   if nullif(nd -> 'media' ->> 'embedUrl', '') is not null
-     and nd -> 'media' ->> 'embedUrl' !~ '^https://(www\.youtube-nocookie\.com/embed/|www\.facebook\.com/plugins/|drive\.google\.com/file/)' then
+     and nd -> 'media' ->> 'embedUrl' !~ '^https://(www\.youtube-nocookie\.com/embed/|www\.facebook\.com/plugins/|drive\.google\.com/file/)[A-Za-z0-9._~:/?#@!$&()*+,;=%-]{1,255}$' then
     raise exception 'banner embed must use an official embed host' using errcode = '22023';
+  end if;
+  if nullif(nd -> 'media' ->> 'url', '') is not null and nd -> 'media' ->> 'url' !~ '^https://[A-Za-z0-9._~:/?#@!$&()*+,;=%-]{1,255}$' then
+    raise exception 'banner source link must be https without markup' using errcode = '22023';
+  end if;
+  if nd ? 'link' and nd -> 'link' <> 'null'::jsonb
+     and (coalesce(nd -> 'link' ->> 'type', '') not in ('news', 'event', 'episode') or coalesce(nd -> 'link' ->> 'id', '') !~ '^[A-Za-z0-9_.:-]{1,80}$') then
+    raise exception 'invalid banner link' using errcode = '22023';
+  end if;
+  if (nullif(nd ->> 'startAt', '') is not null and nd ->> 'startAt' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.+Zz-]{5,40}$')
+     or (nullif(nd ->> 'endAt', '') is not null and nd ->> 'endAt' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.+Zz-]{5,40}$') then
+    raise exception 'invalid banner schedule format' using errcode = '22023';
   end if;
   if nd ->> 'kind' = 'video' and nullif(nd -> 'media' ->> 'embedUrl', '') is null then raise exception 'a video banner needs an official embed' using errcode = '22023'; end if;
   if nullif(nd ->> 'startAt', '') is not null and nullif(nd ->> 'endAt', '') is not null and (nd ->> 'endAt')::timestamptz <= (nd ->> 'startAt')::timestamptz then
@@ -158,7 +174,11 @@ begin
       if not public.has_permission('content.approve') or (od ->> 'submittedBy') = me::text then raise exception 'only an independent approver may return a banner' using errcode = '42501'; end if;
     end if;
   elsif old_s = 'approved' and new_s = 'draft' then
-    if not (public.has_permission('site.manage') or public.has_permission('content.approve')) then raise exception 'not authorised' using errcode = '42501'; end if;
+    if changed then
+      if not public.has_permission('site.manage') then raise exception 'site.manage is required to edit a banner' using errcode = '42501'; end if;
+    elsif not (public.has_permission('site.manage') or public.has_permission('content.approve')) then
+      raise exception 'not authorised' using errcode = '42501';
+    end if;
   else
     raise exception 'banner transition % -> % is not allowed', old_s, new_s using errcode = '42501';
   end if;
