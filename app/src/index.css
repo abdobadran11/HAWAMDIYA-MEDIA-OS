@@ -8,7 +8,7 @@
   --c-surface: 17 27 90;
   --c-line: 212 175 55;
   --c-muted: 168 175 210;
-  --c-accent: 212 175 55;
+  --c-accent: 230 203 110;
   color-scheme: dark;
 }
 [data-theme='light'] {
@@ -17,13 +17,13 @@
   --c-surface: 255 255 255;
   --c-line: 184 150 44;
   --c-muted: 88 96 130;
-  --c-accent: 160 122 20;
+  --c-accent: 122 92 0;
   color-scheme: light;
 }
 
 html { scroll-behavior: smooth; }
 body {
-  margin: 0; font-family: Cairo, system-ui, sans-serif; color: rgb(var(--c-ink)); background: rgb(var(--c-paper));
+  margin: 0; font-family: var(--hm-font, Cairo, system-ui, sans-serif); color: rgb(var(--c-ink)); background: rgb(var(--c-paper));
   min-height: 100vh; -webkit-font-smoothing: antialiased;
 }
 [data-theme='dark'] body, :root body {
@@ -40,17 +40,17 @@ body {
 .skip-link:focus { top: 8px; }
 
 @layer components {
-  .glass { background: rgb(var(--c-surface) / .55); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgb(var(--c-line) / .22); border-radius: 1rem; box-shadow: 0 10px 40px -18px rgb(0 0 0 / .55); }
+  .glass { background: rgb(var(--c-surface) / .55); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgb(var(--c-line) / .22); border-radius: var(--hm-r-card, 1rem); box-shadow: 0 10px 40px -18px rgb(0 0 0 / .55); }
   [data-theme='light'] .glass { background: rgb(255 255 255 / .8); box-shadow: 0 10px 30px -18px rgb(13 18 54 / .35); }
   .card-title { @apply font-bold text-lg; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed; min-height: 40px; }
-  .btn-gold { background: linear-gradient(135deg, #E6CB6E, #D4AF37 55%, #B8962C); color: #070B2E; box-shadow: 0 6px 22px -8px rgb(212 175 55 / .7); }
+  .btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed; min-height: 40px; border-radius: var(--hm-r-ctl, .75rem); }
+  .btn-gold { background: linear-gradient(135deg, rgb(var(--hm-g300, 230 203 110)), rgb(var(--hm-g500, 212 175 55)) 55%, rgb(var(--hm-g600, 184 150 44))); color: var(--hm-on-gold, #070B2E); box-shadow: 0 6px 22px -8px rgb(var(--hm-g500, 212 175 55) / .7); }
   .btn-gold:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
   .btn-ghost { border: 1px solid rgb(var(--c-line) / .45); color: rgb(var(--c-ink)); background: transparent; }
   .btn-ghost:hover:not(:disabled) { background: rgb(var(--c-line) / .12); }
-  .btn-red { background: #C8102E; color: white; }
-  .btn-red:hover:not(:disabled) { background: #A60D26; }
-  .input { @apply w-full rounded-xl px-3 py-2 text-sm; min-height: 42px; background: rgb(var(--c-paper) / .55); border: 1px solid rgb(var(--c-line) / .3); color: rgb(var(--c-ink)); }
+  .btn-red { background: rgb(var(--hm-red, 200 16 46)); color: var(--hm-on-red, white); }
+  .btn-red:hover:not(:disabled) { background: rgb(var(--hm-red-lo, 166 13 38)); }
+  .input { @apply w-full px-3 py-2 text-sm; border-radius: var(--hm-r-ctl, .75rem); min-height: 42px; background: rgb(var(--c-paper) / .55); border: 1px solid rgb(var(--c-line) / .3); color: rgb(var(--c-ink)); }
   [data-theme='light'] .input { background: #fff; }
   .input::placeholder { color: rgb(var(--c-muted) / .8); }
   .label { @apply block text-xs font-semibold mb-1; color: rgb(var(--c-muted)); }
@@ -58,9 +58,8 @@ body {
   .tbl { @apply w-full text-sm; border-collapse: collapse; }
   .tbl th { @apply text-start text-xs font-bold px-3 py-2; color: rgb(var(--c-muted)); border-bottom: 1px solid rgb(var(--c-line) / .25); }
   .tbl td { @apply px-3 py-2.5 align-top; border-bottom: 1px solid rgb(var(--c-line) / .1); }
-  .link { color: rgb(var(--c-accent)); text-decoration: underline; text-underline-offset: 3px; }
-  .gold-text { background: linear-gradient(135deg, #F3E3A0, #D4AF37 60%, #B8962C); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .demo-ribbon { background: repeating-linear-gradient(45deg, #C8102E, #C8102E 10px, #A60D26 10px, #A60D26 20px); color: #fff; }
+  .gold-text { background: linear-gradient(135deg, rgb(var(--hm-g300, 243 227 160)), rgb(var(--hm-g500, 212 175 55)) 60%, rgb(var(--hm-g600, 184 150 44))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .demo-ribbon { background: repeating-linear-gradient(45deg, rgb(var(--hm-red, 200 16 46)), rgb(var(--hm-red, 200 16 46)) 10px, rgb(var(--hm-red-lo, 166 13 38)) 10px, rgb(var(--hm-red-lo, 166 13 38)) 20px); color: var(--hm-on-red, #fff); }
 }
 .fc { --fc-border-color: rgb(212 175 55 / .22); --fc-page-bg-color: transparent; --fc-neutral-bg-color: rgb(var(--c-surface) / .35); --fc-today-bg-color: rgb(212 175 55 / .12); --fc-button-bg-color: #D4AF37; --fc-button-border-color: #D4AF37; --fc-button-text-color: #070B2E; --fc-button-hover-bg-color: #E6CB6E; --fc-button-active-bg-color: #B8962C; --fc-event-bg-color: #1A2A7A; --fc-event-border-color: #D4AF37; font-size: .85rem; }
 .fc .fc-toolbar-title { font-size: 1.1rem; font-weight: 800; }
@@ -77,8 +76,8 @@ body {
 }
 .print-only { display: none; }
 
-.link { color: rgb(var(--c-gold-text, 230 203 110)); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
-[data-theme='light'] .link { color: #7a5c00; }
+/* links read the accent token (dark #E6CB6E, light #7A5C00 — both ≥ 4.5:1 on their paper colour) */
+.link { color: rgb(var(--c-accent)); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
 
 /* Banner transitions: disabled entirely for users who prefer reduced motion. */
 @keyframes hm-fade { from { opacity: 0 } to { opacity: 1 } }
@@ -90,3 +89,11 @@ body {
   /* users who ask for less motion get no transitions either (tab/theme/hover changes are instant) */
   *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; scroll-behavior: auto !important }
 }
+
+/* Light mode: the pale "-300" text tones used by badges, stats and labels are built for dark surfaces (≈1.5:1 on white).
+   On a light surface they use the deep tone of the same hue (≥ 4.5:1). Applies to the page and to scoped previews alike. */
+[data-theme='light'] .text-gold-300, [data-theme='light'] .text-gold { color: rgb(var(--hm-g700, 143 115 34)); }
+[data-theme='light'] .text-emerald-300 { color: #047857; }
+[data-theme='light'] .text-red-300, [data-theme='light'] .text-red-200 { color: #B91C1C; }
+[data-theme='light'] .text-sky-300 { color: #0369A1; }
+[data-theme='light'] .text-amber-300 { color: #92400E; }

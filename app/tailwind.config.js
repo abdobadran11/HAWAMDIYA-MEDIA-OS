@@ -6,8 +6,12 @@ export default {
     extend: {
       colors: {
         navy: { 950: '#04061C', 900: '#070B2E', 800: '#0B1240', 700: '#111B5A', 600: '#1A2A7A' },
-        gold: { DEFAULT: '#D4AF37', 300: '#E6CB6E', 400: '#DDBB4E', 500: '#D4AF37', 600: '#B8962C', 700: '#8F7322' },
-        brandred: { DEFAULT: '#C8102E', 600: '#A60D26' },
+        // brand colours read the design-system variables; the fallbacks are the original values, so the default look is unchanged
+        gold: {
+          DEFAULT: 'rgb(var(--hm-g500, 212 175 55) / <alpha-value>)', 300: 'rgb(var(--hm-g300, 230 203 110) / <alpha-value>)', 400: 'rgb(var(--hm-g400, 221 187 78) / <alpha-value>)',
+          500: 'rgb(var(--hm-g500, 212 175 55) / <alpha-value>)', 600: 'rgb(var(--hm-g600, 184 150 44) / <alpha-value>)', 700: 'rgb(var(--hm-g700, 143 115 34) / <alpha-value>)',
+        },
+        brandred: { DEFAULT: 'rgb(var(--hm-red, 200 16 46) / <alpha-value>)', 600: 'rgb(var(--hm-red-lo, 166 13 38) / <alpha-value>)' },
         ink: 'rgb(var(--c-ink) / <alpha-value>)',
         paper: 'rgb(var(--c-paper) / <alpha-value>)',
         surface: 'rgb(var(--c-surface) / <alpha-value>)',

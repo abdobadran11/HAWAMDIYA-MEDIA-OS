@@ -8,7 +8,7 @@ import { effectiveStatus } from '@/core/invitations';
 import { DEMO_2FA_CODE, DEMO_PASSWORD } from '@/data/seed';
 
 export function Login() {
-  const { act, run, db, mode, store } = useApp();
+  const { act, run, db, mode, store, identity } = useApp();
   const nav = useNavigate();
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [code, setCode] = useState('');
   const [view, setView] = useState<'login' | 'reset' | 'signup'>('login');
@@ -30,7 +30,8 @@ export function Login() {
         <img src="brand/logo.jpg" alt="" width={72} height={72} className="rounded-full ring-2 ring-gold/60 mb-3" />
         {view === 'login' && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); go(); }} noValidate>
-            <h1 className="text-2xl font-black gold-text">تسجيل الدخول</h1>
+            <h1 className="text-2xl font-black gold-text">{identity.loginHeadline}</h1>
+            {identity.loginSubtitle && <p className="text-sm text-muted">{identity.loginSubtitle}</p>}
             {!needs2fa ? (<>
               <Field label="البريد الإلكتروني">{(id) => <Input id={id} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />}</Field>
               <Field label="كلمة المرور">{(id) => <Input id={id} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" />}</Field>

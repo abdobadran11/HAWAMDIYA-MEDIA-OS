@@ -16,7 +16,7 @@ export type RawDb = Record<string, unknown> & { version: number };
 type Step = (db: RawDb, seed: DB) => RawDb;
 
 export const MIN_SUPPORTED = 5;
-/** Key N upgrades vN → vN+1. v5→v6 introduced the public-site configuration, v6→v7 invitations, v7→v8 richer content metadata, v8→v9 legal documents and the consent log. */
+/** Key N upgrades vN → vN+1. v5→v6 introduced the public-site configuration, v6→v7 invitations, v7→v8 richer content metadata, v8→v9 legal documents and the consent log, v9→v10 design themes. */
 export const STEPS: Record<number, Step> = {
   5: (db, seed) => ({ ...db, site: db.site ?? seed.site, version: 6 }),
   /** v6→v7: invitations (the seed carries synthetic demo invitations; the user's own accounts and requests are untouched). */
@@ -29,6 +29,8 @@ export const STEPS: Record<number, Step> = {
   }),
   /** v8→v9: legal documents (the seed carries the unapproved drafts) and an empty consent log. Nothing the user did is touched. */
   8: (db, seed) => ({ ...db, legalDocs: db.legalDocs ?? seed.legalDocs, consents: db.consents ?? [], version: 9 }),
+  /** v9→v10: design themes and the active-theme state (the seed carries the built-in default and two synthetic samples; the default stays active, so nothing looks different after the update). */
+  9: (db, seed) => ({ ...db, designThemes: db.designThemes ?? seed.designThemes, designState: db.designState ?? seed.designState, version: 10 }),
 };
 
 export const STORAGE_PREFIX = 'hmos.preview.db';

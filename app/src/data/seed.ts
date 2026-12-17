@@ -22,6 +22,7 @@ const mk = (id: string, name: string, orgTitle: string, roles: RoleKey[], extra:
 });
 
 import { legalSeed } from './seedLegal';
+import { designSeed } from './seedDesign';
 export function buildSeed(now: Date): DB {
   const day = (n: number, h = 10) => { const d = new Date(now); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d.toISOString(); };
   const iso = now.toISOString();
@@ -256,6 +257,6 @@ export function buildSeed(now: Date): DB {
   return extendDemoData({
     version: DB_VERSION, seededAt: iso, accounts, passwords, invitations: [], joinRequests: [{ id: 'jr_1', name: 'متقدم تجريبي', email: 'applicant@demo.invalid', wantedRole: 'عضو فريق', note: 'طلب انضمام تجريبي', at: day(-1), status: 'pending' }],
     sessions: [], roleChanges: [], approvals, plans, decisions, tasks, content, kb: kbs, episodes, guests, calendar, messages, templates, notifications, budget, expenses, gear, archive,
-    site: defaultSiteConfig(iso), legalDocs: legalSeed(iso), consents: [], training, skillRequests: [], evaluations: [], audit: [{ id: 'au0', at: iso, actor: 'system', action: 'seed', entity: 'db', entityId: 'demo', detail: 'تهيئة بيانات Preview الصناعية' }],
+    site: defaultSiteConfig(iso), legalDocs: legalSeed(iso), consents: [], ...designSeed(iso), training, skillRequests: [], evaluations: [], audit: [{ id: 'au0', at: iso, actor: 'system', action: 'seed', entity: 'db', entityId: 'demo', detail: 'تهيئة بيانات Preview الصناعية' }],
   }, now);
 }
