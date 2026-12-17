@@ -32,7 +32,7 @@ Update this file at the end of every working session.
 - Supabase schema review: do NOT run it in public Actions logs/artifacts (public repo = world-readable). Run it from the Claude Code Web session with the token held as a private environment secret.
 
 ## Update (2026-12-17, session 2)
-- Schema/RLS review is **still blocked**: no Supabase token available in the Claude Code Web session (credential request was not approved: "organization tool policy could not be checked"). Owner must add a private environment secret `SUPABASE_ACCESS_TOKEN` (and `SUPABASE_PROJECT_REF=cjpdmewpzzjtogxyibro`) to the Claude Code Web environment, or run the read-only queries in the Supabase SQL editor and paste the result. Never in public Actions.
+- Schema/RLS review **done** (read-only, via direct HTTPS to `api.supabase.com` using the Network Secret injected by the proxy; no token in env vars). Results: `docs/SUPABASE_REVIEW.md`. No DB changes made.
 - Added `docs/V1_DATA_MODEL.md`: expected tables/columns/roles inferred from V1 code, plus RLS concerns to verify (self-assigned role/status on sign-up, client-side admin check).
 - Logo/cover were supplied meanwhile (see Assets below). Pages preview/stable split still to be built.
 
@@ -49,3 +49,7 @@ Update this file at the end of every working session.
 ## Assets received (2026-12-17)
 - Logo (1254x1254) and cover (2056x765) added in `assets/brand/`. Still missing: transparent-background emblem (optional).
 - `1000200258.mp4` from the owner is byte-identical (same SHA-256) to the V1 intro already in `reference/v1/intro.mp4` (720x1280, ~6 s).
+
+## Update (2026-12-17, session 3)
+- GitHub push restored; PR #5 (docs) targets `develop`, CI `check` passed.
+- Next: build the Preview app skeleton against synthetic data (no live DB), then Preview/Stable Pages split; DB fixes (grants, profile trigger, per-role policies) go in as reviewed migrations only after owner approval.

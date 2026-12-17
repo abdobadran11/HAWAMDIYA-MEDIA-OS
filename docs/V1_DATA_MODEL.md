@@ -1,8 +1,6 @@
 # V1 data model (inferred from `reference/v1/index.html`)
 
-Derived from the V1 client code only. The live Supabase schema, RLS policies and
-roles are **not yet verified** (see HANDOFF.md). Treat this as expectations to
-check against the real database, not as truth.
+Derived from the V1 client code only. The live schema was since verified: see `SUPABASE_REVIEW.md`, which supersedes this file wherever they differ.
 
 ## Tables and columns the V1 client touches
 | Table | Columns used | Operations |
