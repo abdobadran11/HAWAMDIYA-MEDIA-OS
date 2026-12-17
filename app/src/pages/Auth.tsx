@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { KeyRound, UserPlus } from 'lucide-react';
 import { useApp } from '@/app/context';
 import { Badge, Button, Card, Field, Input, Select, Textarea } from '@/ui/kit';
 import { ROLE_LABELS } from '@/core/roles';
+import { effectiveStatus } from '@/core/invitations';
 import { DEMO_2FA_CODE, DEMO_PASSWORD } from '@/data/seed';
 
 export function Login() {
@@ -91,3 +92,29 @@ function Signup({ back }: { back: () => void }) {
 }
 
 export const NotFound = () => <div className="max-w-md mx-auto px-4 py-20 text-center"><Card><h1 className="text-2xl font-black gold-text">الصفحة غير موجودة</h1><Link to="/" className="link">العودة للرئيسية</Link></Card></div>;
+
+/** Public landing page of an invitation (Preview). The e-mail and the roles come from the invitation; the form only asks for name and password. */
+export function AcceptInvite() {
+  const { id = '' } = useParams();
+  const { act, run, db, mode } = useApp();
+  const [name, setName] = useState(''); const [pw, setPw] = useState('');
+  const [done, setDone] = useState<'active' | 'awaiting_review' | 'declined' | null>(null);
+  const inv = db.invitations.find((i) => i.id === id);
+  const open = !!inv && effectiveStatus(inv, new Date()) === 'pending';
+  const wrap = (children: React.ReactNode) => <div className="max-w-md mx-auto px-4 py-12"><Card>{children}</Card></div>;
+  if (mode === 'stable') return wrap(<><h1 className="text-xl font-black gold-text mb-2">الدعوات</h1><p className="text-sm text-muted leading-7">تُفعَّل الدعوات في النسخة المستقرة بعد اعتماد المالك وربط قاعدة البيانات.</p></>);
+  if (done === 'active') return wrap(<><h1 className="text-xl font-black gold-text mb-2">تم تفعيل حسابك</h1><p className="text-sm leading-7 mb-3">يمكنك الآن تسجيل الدخول بالبريد المدعو وكلمة المرور التي اخترتها.</p><Link className="btn btn-gold" to="/login">تسجيل الدخول</Link></>);
+  if (done === 'awaiting_review') return wrap(<><h1 className="text-xl font-black gold-text mb-2">تم قبول الدعوة</h1><p className="text-sm leading-7">الأدوار المعروضة عليك تتجاوز الأساسية، لذلك سيُفعَّل حسابك بعد تأكيد من القيادة. لن تحصل على أي صلاحية قبل ذلك.</p></>);
+  if (done === 'declined') return wrap(<><h1 className="text-xl font-black gold-text mb-2">تم رفض الدعوة</h1><p className="text-sm text-muted">لم يُنشأ أي حساب.</p></>);
+  if (!inv || !open) return wrap(<><h1 className="text-xl font-black gold-text mb-2">الدعوة غير متاحة</h1><p className="text-sm text-muted leading-7">الرابط غير صحيح أو انتهت صلاحيته أو استُخدم من قبل. تواصل مع من دعاك.</p></>);
+  return wrap(
+    <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); run(() => { setDone(act.invitations.accept(inv.id, { name, password: pw }).status); }); }}>
+      <h1 className="text-xl font-black gold-text">دعوة للانضمام إلى منظومة أمانة الإعلام</h1>
+      <p className="text-sm leading-7">البريد: <b dir="ltr">{inv.email}</b><br />الأدوار المعروضة: {inv.roles.map((r) => ROLE_LABELS[r]).join('، ') || 'بلا أدوار'}</p>
+      <Field label="الاسم الكامل">{(i) => <Input id={i} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+      <Field label="كلمة المرور (8 أحرف على الأقل)">{(i) => <Input id={i} type="password" autoComplete="new-password" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
+      <div className="flex gap-2"><Button type="submit">قبول الدعوة</Button><Button type="button" variant="ghost" onClick={() => run(() => { act.invitations.decline(inv.id); setDone('declined'); })}>رفض</Button></div>
+      <p className="text-xs text-muted leading-6">القبول لا يمنحك صلاحيات تتجاوز الدعوة. في النسخة التجريبية لا يُرسل بريد ولا يُطلب تأكيده؛ في الرسمية يلزم تأكيد البريد أولًا.</p>
+    </form>,
+  );
+}

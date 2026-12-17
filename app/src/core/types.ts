@@ -12,6 +12,7 @@ export interface Account {
   orgTitle: string;       // organisational title (display only)
   roles: RoleKey[];       // technical roles
   status: AccountStatus;
+  statusReason?: string;   // shown to the person when a request was rejected
   twoFactor: boolean;     // required for leadership in Stable (Supabase MFA)
   skills: string[];
   createdAt: ISODate;
@@ -200,6 +201,6 @@ export interface SkillRequest { id: ID; userId: ID; skill: string; at: ISODate; 
 export interface Evaluation { id: ID; userId: ID; taskId: ID; by: ID; criteria: { name: string; score: number }[]; at: ISODate }
 
 /* ───────── join requests / sessions / audit ───────── */
-export interface JoinRequest { id: ID; name: string; email: string; wantedRole: string; note: string; at: ISODate; status: 'pending' | 'accepted' | 'rejected'; reviewedBy?: ID }
+export interface JoinRequest { id: ID; name: string; email: string; wantedRole: string; note: string; at: ISODate; status: 'pending' | 'accepted' | 'rejected'; reviewedBy?: ID; reason?: string }
 export interface AuditEntry { id: ID; at: ISODate; actor: ID | 'system'; action: string; entity: string; entityId: ID; detail: string }
 export interface RoleChange { id: ID; at: ISODate; by: ID; target: ID; before: RoleKey[]; after: RoleKey[]; statusBefore: AccountStatus; statusAfter: AccountStatus }

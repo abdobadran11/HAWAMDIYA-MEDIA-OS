@@ -5,7 +5,7 @@ import { UpdateBanner } from '@/ui/UpdateBanner';
 import { DataNotice } from '@/ui/DataNotice';
 import { AppProvider } from '@/app/context';
 import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
-import { Login, NotFound } from '@/pages/Auth';
+import { AcceptInvite, Login, NotFound } from '@/pages/Auth';
 import { About, CalendarPublic, ContentDetail, DirectoryPublic, Events, Gallery, Home, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
 import Approvals from '@/pages/app/Approvals';
 import Notifications from '@/pages/app/Notifications';
@@ -59,6 +59,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
             <Route path="calendar" element={<CalendarPublic />} />
             <Route path="stats" element={<StatsPublic />} />
             <Route path="login" element={<Login />} />
+            <Route path="invite/:id" element={<AcceptInvite />} />
           </Route>
           <Route path="app" element={<AppLayout />}>
             <Route index element={<G><Dashboard /></G>} />

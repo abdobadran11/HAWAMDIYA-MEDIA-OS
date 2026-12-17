@@ -1,4 +1,5 @@
 import type { SiteConfig } from '@/core/site';
+import type { Invitation } from '@/core/invitations';
 import type {
   Account, ApprovalRequest, ArchiveItem, AuditEntry, BudgetLine, CalItem, ContentItem, Decision, Episode, Evaluation, Expense, GearItem,
   GuestSheet, JoinRequest, KbArticle, Message, MessageTemplate, Notification, Plan, RoleChange, SkillRequest, Task, TrainingProgram,
@@ -12,6 +13,7 @@ export interface DB {
   accounts: Account[];
   passwords: Record<string, string>; // synthetic demo passwords only (Preview). Stable uses Supabase Auth.
   joinRequests: JoinRequest[];
+  invitations: Invitation[];
   sessions: SessionInfo[];
   roleChanges: RoleChange[];
   approvals: ApprovalRequest[];
@@ -36,4 +38,4 @@ export interface DB {
   site: SiteConfig;
   audit: AuditEntry[];
 }
-export const DB_VERSION = 6;
+export const DB_VERSION = 7;

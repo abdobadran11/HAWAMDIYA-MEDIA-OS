@@ -151,7 +151,7 @@ export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = {
   trainee: ['kb.read_internal', 'tasks.view_own', 'calendar.view', 'training.view', 'podcast.view'],
 };
 
-export type AccountStatus = 'pending' | 'active' | 'suspended' | 'banned';
+export type AccountStatus = 'pending' | 'active' | 'suspended' | 'banned' | 'rejected';
 
 export interface AccountLike {
   id: string;

@@ -63,7 +63,7 @@
 |---|---|---|---|
 | §2 اعتماد النشر التلقائي (PR #9) | `pages.yml` | تشغيل فعلي بعد الدمج | ✅ |
 | §3 لوحات القيادات + بيانات غنية | `dashboards.tsx`, `seedExtra.ts`, `kpis.ts` | `seedExtra/kpis.test`, `dashboards.spec` | ✅ |
-| §3 دعوات/أدوار إضافية/حساب مرفوض | — | — | ⬜ |
+| §3 دعوات/أدوار إضافية/حساب مرفوض | `core/invitations.ts`, `Admin.tsx`, `Auth.tsx` (AcceptInvite), migration 0009 | `invitations.test.ts` (وحدة 36 + RLS 27), `invitations.spec.ts`, `a11y.spec.ts` | ✅ Preview · 0009 على PGlite فقط وغير مطبقة |
 | §4 فيسبوك | `links.ts` (`facebook_page`), `FACEBOOK-REVIEW.md` | `workflows.test` | 🟡 (0 مواد قابلة للاستخراج؛ إضافة يدوية) |
 | §5 مركز النشر (CMS) | `Cms.tsx` الحالي | — | 🟡 (توسيع الأنواع/الوسوم/العاجل ⬜) |
 | §6 إدارة الصفحة الرئيسية | `Site.tsx`, `site.ts` | `site.test` ×2، `site.spec` | ✅ Preview · 🟡 Stable (0008 غير موصولة) |

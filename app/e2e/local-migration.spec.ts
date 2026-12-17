@@ -8,7 +8,7 @@ test('فتح التطبيق ببيانات v5: ترحيل دون فقدان (م�
   await page.evaluate(() => {
     const k6 = Object.keys(localStorage).find((k) => /^hmos\.preview\.db\.v\d+$/.test(k))!;
     const db = JSON.parse(localStorage.getItem(k6)!);
-    delete db.site; db.version = 5;
+    delete db.site; delete db.invitations; db.version = 5;
     db.tasks.push({ ...db.tasks[0], id: 'tk_e2e_v5', title: 'مهمة قبل الترحيل', assigneeIds: ['u_mh'], responsibleId: 'u_mh', status: 'assigned' });
     db.content.push({ ...db.content[0], id: 'ct_e2e_v5', title: 'مسودة قبل الترحيل', status: 'draft' });
     localStorage.removeItem(k6);
@@ -29,7 +29,7 @@ test('فتح التطبيق ببيانات v5: ترحيل دون فقدان (م�
   await page.getByRole('tab', { name: 'أقسام الرئيسية' }).click();
   await page.locator('li', { hasText: 'آخر الأخبار' }).getByRole('button', { name: /إخفاء/ }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('hmos.preview.db.v5'))).toBeNull();
-  expect(await page.evaluate(() => Object.keys(localStorage).some((k) => /^hmos\.preview\.db\.v6$/.test(k)))).toBe(true);
+  expect(await page.evaluate(() => Object.keys(localStorage).some((k) => /^hmos\.preview\.db\.v([6-9]|\d{2,})$/.test(k)))).toBe(true);
   await page.reload();
   await page.goto('/#/app/tasks');
   await expect(page.getByText('مهمة قبل الترحيل').first()).toBeVisible();

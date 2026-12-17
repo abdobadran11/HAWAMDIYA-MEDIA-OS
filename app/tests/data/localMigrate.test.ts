@@ -61,6 +61,29 @@ describe('opening the app with a v5 snapshot (not just a PWA file upgrade)', () 
   });
 });
 
+describe('v6 → v7 (invitations)', () => {
+  it('a v6 snapshot keeps its data and gains the invitations collection; v5 chains through both steps', () => {
+    const base = seed() as unknown as Mut;
+    const { invitations: _i, ...v6 } = base; void _i;
+    const snap6 = { ...v6, version: 6, tasks: [...base.tasks, { ...base.tasks[0], id: 'tk_v6', title: 'مهمة v6' }] };
+    localStorage.setItem('hmos.preview.db.v6', JSON.stringify(snap6));
+    const st = new Store({ persist: true, now: NOW });
+    expect(st.db.version).toBe(DB_VERSION);
+    expect(st.db.tasks.some((t) => t.id === 'tk_v6')).toBe(true);
+    expect(Array.isArray(st.db.invitations)).toBe(true);
+    // v5 → v7 in one open
+    localStorage.clear();
+    const { invitations: _j, ...v5base } = base; void _j;
+    const { site: _s, ...v5 } = v5base as Record<string, unknown>; void _s;
+    localStorage.setItem('hmos.preview.db.v5', JSON.stringify({ ...v5, version: 5 }));
+    const st2 = new Store({ persist: true, now: NOW });
+    expect(st2.db.version).toBe(DB_VERSION);
+    expect(st2.db.site.sections.length).toBeGreaterThan(0);
+    expect(Array.isArray(st2.db.invitations)).toBe(true);
+    expect(st2.localData.status).toBe('migrated');
+  });
+});
+
 describe('refusals leave the data untouched', () => {
   it('a missing step is refused, never auto-bumped (multi-version chains need every step)', () => {
     const s = seed();
