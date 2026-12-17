@@ -13,7 +13,7 @@ const BLOCKED_EXT = /\.(exe|bat|cmd|sh|js|mjs|html?|svg|php|jar|msi|dll|scr|ps1|
 
 export function validateUpload(f: { name: string; mime: string; sizeBytes: number }): string | null {
   if (!f.name || f.name.length > 180) return 'اسم الملف غير صالح';
-  if (/[\\/\u0000]/.test(f.name) || f.name.includes('..')) return 'اسم الملف يحتوي رموزًا غير مسموحة';
+  if (/[\\/]/.test(f.name) || f.name.includes('\u0000') || f.name.includes('..')) return 'اسم الملف يحتوي رموزًا غير مسموحة';
   if (BLOCKED_EXT.test(f.name)) return 'نوع الملف غير مسموح';
   const rule = UPLOAD_POLICY[f.mime];
   if (!rule) return 'نوع الملف غير مسموح';

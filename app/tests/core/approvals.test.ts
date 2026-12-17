@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import * as A from '@/core/approvals';
-import type { Account } from '@/core/types';
+import type { Account, ApprovalKind, ApprovalStage } from '@/core/types';
+import type { AccountStatus, RoleKey } from '@/core/roles';
 
-const mk = (id: string, roles: any[], status: any = 'active'): Account => ({ id, name: id, email: `${id}@x`, orgTitle: '', roles, status, twoFactor: false, skills: [], createdAt: '' });
+const mk = (id: string, roles: RoleKey[], status: AccountStatus = 'active'): Account => ({ id, name: id, email: `${id}@x`, orgTitle: '', roles, status, twoFactor: false, skills: [], createdAt: '' });
 const req = mk('req', ['content_writer']);
 const mh = mk('mh', ['media_head']);
 const sb = mk('sb', ['secretary_branch']);
 const sg = mk('sg', ['secretary_general']);
 const all = [req, mh, sb, sg];
-const create = (kind: any = 'expense', stages?: any) => A.createRequest({ kind, title: 't', subject: { type: 'x', id: '1' }, requestedBy: 'req', stages });
+const create = (kind: ApprovalKind = 'expense', stages?: ApprovalStage[]) => A.createRequest({ kind, title: 't', subject: { type: 'x', id: '1' }, requestedBy: 'req', stages });
 
 describe('approval engine', () => {
   it('sequential stages: second approver cannot decide before the first', () => {

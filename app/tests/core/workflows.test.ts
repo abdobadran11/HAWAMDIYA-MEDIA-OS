@@ -11,8 +11,9 @@ import * as L from '@/core/links';
 import { normalizeArabic, searchDocs } from '@/core/arabic';
 import * as A from '@/core/approvals';
 import type { Account, CalItem, ContentItem, Episode, Expense, GearItem, Task } from '@/core/types';
+import type { AccountStatus, RoleKey } from '@/core/roles';
 
-const mk = (id: string, roles: any[], status: any = 'active'): Account => ({ id, name: id, email: id, orgTitle: '', roles, status, twoFactor: false, skills: [], createdAt: '' });
+const mk = (id: string, roles: RoleKey[], status: AccountStatus = 'active'): Account => ({ id, name: id, email: id, orgTitle: '', roles, status, twoFactor: false, skills: [], createdAt: '' });
 const mh = mk('mh', ['media_head']); const w = mk('w', ['content_writer']); const m = mk('m', ['member']); const sb = mk('sb', ['secretary_branch']);
 const task = (o: Partial<Task> = {}): Task => ({ id: 't', title: 't', description: '', scope: 'individual', assigneeIds: ['w'], responsibleId: 'w', createdBy: 'mh', priority: 'normal', dueAt: '2026-12-20T00:00:00Z', status: 'assigned', progress: 0, subtasks: [], checklist: [], comments: [], attachments: [], activity: [], createdAt: '', ...o });
 
@@ -162,7 +163,7 @@ describe('archive uploads', () => {
     expect(AR.validateUpload({ name: 'a.png', mime: 'image/png', sizeBytes: 0 })).toBeTruthy();
   });
   it('only archivists/heads may delete', () => {
-    const it = { id: 'a', name: '', kind: 'image', folder: '', tags: [], sizeKb: 1, mime: '', versions: [], favoriteBy: [], trashed: false, storage: 'demo-metadata', addedBy: '', addedAt: '' } as any;
+    const it = { id: 'a', name: '', kind: 'image', folder: '', tags: [], sizeKb: 1, mime: '', versions: [], favoriteBy: [], trashed: false, storage: 'demo-metadata', addedBy: '', addedAt: '' } as never;
     expect(() => AR.trash(it, w)).toThrow();
     expect(AR.trash(it, mk('ar', ['archivist'])).trashed).toBe(true);
   });
@@ -179,7 +180,7 @@ describe('cms', () => {
     expect(CN.isPublic(item({ status: 'published' }), now)).toBe(true);
     expect(CN.isPublic(item({ status: 'scheduled', scheduledAt: '2026-12-18T00:00:00Z' }), now)).toBe(false);
     expect(CN.isPublic(item({ status: 'scheduled', scheduledAt: '2026-12-17T09:00:00Z' }), now)).toBe(true);
-    const pub = CN.toPublic(item({ status: 'published', approvalId: 'secret', author: 'u_secret' })) as any;
+    const pub = CN.toPublic(item({ status: 'published', approvalId: 'secret', author: 'u_secret' })) as Record<string, unknown>;
     expect(pub.author).toBeUndefined(); expect(pub.approvalId).toBeUndefined(); expect(pub.revisions).toBeUndefined(); expect(pub.status).toBeUndefined();
   });
   it('writers cannot approve or publish; authors cannot approve their own', () => {

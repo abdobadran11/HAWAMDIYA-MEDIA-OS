@@ -14,7 +14,7 @@ import { canGrantRole, can, hasRole, isLeadership, ROLE_KEYS, type RoleKey } fro
 import type { AccountStatus } from '@/core/roles';
 import { parseMediaLink } from '@/core/links';
 import { DEMO_2FA_CODE } from './seed';
-import { Store, newId } from './store';
+import { newId, type Store } from './store';
 import type { DB } from './db';
 
 type Lists = {
@@ -73,7 +73,7 @@ export function makeActions(st: Store) {
       st.commit((d) => ({ ...d, joinRequests: [...d.joinRequests, { id: newId('jr'), name, email, wantedRole: input.wantedRole.slice(0, 80), note: input.note.slice(0, 500), at: now(), status: 'pending' }] }),
         { actor: 'system', action: 'join_request', entity: 'join_request', entityId: email, detail: 'طلب انضمام جديد' });
       const mh = st.db.accounts.filter((a) => hasRole(a, 'media_head')).map((a) => a.id);
-      st.notify(mh, { category: 'system', title: 'طلب انضمام جديد', body: name, link: '/app/team?tab=join' });
+      st.notify(mh, { category: 'system', title: 'طلب انضمام جديد', body: name, link: '/app/admin' });
     },
     resetPasswordDemo(_email: string) { /* Preview never sends email; the UI says so explicitly. */ },
     reviewJoin(id: ID, accept: boolean, roles: RoleKey[] = ['member']) {
@@ -296,6 +296,20 @@ export function makeActions(st: Store) {
     addChecklist(id: ID, text: string) {
       const me = st.requireUser();
       upd('tasks', id, (t) => { if (!tsk.isAssignee(t, me) && t.createdBy !== me.id) throw new Error('غير مصرح'); if (!text.trim()) throw new Error('اكتب البند'); return { ...t, checklist: [...t.checklist, { id: newId('ck'), text: text.trim(), done: false }] }; });
+    },
+    addSubtask(id: ID, title: string) {
+      const me = st.requireUser();
+      upd('tasks', id, (t) => { if (!tsk.isAssignee(t, me) && t.createdBy !== me.id) throw new Error('غير مصرح'); if (!title.trim()) throw new Error('اكتب المهمة الفرعية'); return { ...t, subtasks: [...t.subtasks, { id: newId('sb'), title: title.trim().slice(0, 200), done: false }] }; });
+    },
+    toggleSubtask(id: ID, subId: ID) {
+      const me = st.requireUser();
+      upd('tasks', id, (t) => { if (!tsk.isAssignee(t, me) && t.createdBy !== me.id) throw new Error('غير مصرح'); return { ...t, subtasks: t.subtasks.map((x) => (x.id === subId ? { ...x, done: !x.done } : x)) }; });
+    },
+    attach(id: ID, fileName: string) {
+      const me = st.requireUser();
+      const err = arc.validateUpload({ name: fileName, mime: /\.pdf$/i.test(fileName) ? 'application/pdf' : /\.png$/i.test(fileName) ? 'image/png' : /\.jpe?g$/i.test(fileName) ? 'image/jpeg' : 'application/octet-stream', sizeBytes: 1 });
+      if (err) throw new Error(err);
+      upd('tasks', id, (t) => { if (!tsk.isAssignee(t, me) && t.createdBy !== me.id) throw new Error('غير مصرح'); return { ...t, attachments: [...t.attachments, fileName] }; });
     },
     requestExtension(id: ID, to: string, reason: string) {
       const me = st.requireUser();

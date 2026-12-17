@@ -1,0 +1,216 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { gsap } from 'gsap';
+import { Bell, BookOpen, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark } from 'lucide-react';
+import { useApp } from './context';
+import type { Permission } from '@/core/roles';
+import { ROLE_LABELS } from '@/core/roles';
+import { SOCIAL } from './config';
+
+export function usePageTransition() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!ref.current || reduce) return;
+    const tween = gsap.fromTo(ref.current, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power2.out', clearProps: 'all' });
+    return () => { tween.kill(); };
+  }, [pathname]);
+  return ref;
+}
+
+function ThemeToggle() {
+  const { theme, setTheme } = useApp();
+  return (
+    <button className="btn btn-ghost !min-h-0 !p-2" aria-label={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+      {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+    </button>
+  );
+}
+
+function PreviewRibbon() {
+  const { mode, online } = useApp();
+  return (
+    <>
+      {mode === 'preview' && (
+        <div className="demo-ribbon text-center text-xs font-bold py-1.5 px-3 no-print" role="note">
+          نسخة تجريبية (Preview) — بيانات صناعية فقط، وغير موصولة بقاعدة الإنتاج
+        </div>
+      )}
+      {!online && <div className="bg-amber-600 text-white text-center text-xs py-1 flex items-center justify-center gap-2 no-print"><WifiOff size={14} /> أنت غير متصل — المحتوى العام المخزَّن فقط متاح</div>}
+    </>
+  );
+}
+
+function InstallButton() {
+  const [ev, setEv] = useState<(Event & { prompt: () => Promise<void> }) | null>(null);
+  useEffect(() => {
+    const h = (e: Event) => { e.preventDefault(); setEv(e as never); };
+    window.addEventListener('beforeinstallprompt', h);
+    return () => window.removeEventListener('beforeinstallprompt', h);
+  }, []);
+  if (!ev) return null;
+  return <button className="btn btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => { void ev.prompt(); setEv(null); }}><Download size={14} /> تثبيت التطبيق</button>;
+}
+
+const PUBLIC_NAV = [
+  { to: '/', label: 'الرئيسية', end: true }, { to: '/about', label: 'عن الأمانة' }, { to: '/news', label: 'الأخبار' }, { to: '/events', label: 'الفعاليات' },
+  { to: '/podcast', label: 'صوت الأمانات' }, { to: '/gallery', label: 'الصور' }, { to: '/videos', label: 'الفيديو' }, { to: '/org', label: 'الهيكل' }, { to: '/directory', label: 'دليل الأمانات' }, { to: '/calendar', label: 'التقويم' }, { to: '/stats', label: 'إحصائيات' },
+];
+
+export function PublicLayout() {
+  const { me } = useApp();
+  const [open, setOpen] = useState(false);
+  const ref = usePageTransition();
+  const { pathname } = useLocation();
+  useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
+  return (
+    <div className="min-h-screen flex flex-col">
+      <a href="#main" className="skip-link">تخطي إلى المحتوى</a>
+      <PreviewRibbon />
+      <header className="app-header sticky top-0 z-40 glass !rounded-none border-x-0 border-t-0">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-3">
+          <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="الصفحة الرئيسية">
+            <img src="brand/logo.jpg" alt="شعار حزب حماة الوطن" width={40} height={40} className="rounded-full ring-2 ring-gold/60" />
+            <span className="font-black leading-tight text-sm hidden sm:block">أمانة الحوامدية<br /><span className="text-gold-300 text-xs font-semibold">الإعلام الرقمي</span></span>
+          </Link>
+          <nav aria-label="التنقل الرئيسي" className="hidden xl:flex items-center gap-1 flex-1 justify-center">
+            {PUBLIC_NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `px-2.5 py-1.5 rounded-lg text-sm font-semibold ${isActive ? 'bg-gold/20 text-gold-300' : 'hover:bg-white/5'}`}>{n.label}</NavLink>)}
+          </nav>
+          <div className="flex items-center gap-2 ms-auto">
+            <InstallButton />
+            <ThemeToggle />
+            {me ? <Link className="btn btn-gold" to="/app"><LayoutDashboard size={16} /> لوحتي</Link> : <Link className="btn btn-gold" to="/login"><LogIn size={16} /> دخول</Link>}
+            <button className="xl:hidden btn btn-ghost !min-h-0 !p-2" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
+          </div>
+        </div>
+        {open && (
+          <nav aria-label="القائمة" className="xl:hidden border-t border-gold/20 px-4 py-3 grid grid-cols-2 gap-1">
+            {PUBLIC_NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `px-3 py-2 rounded-lg text-sm font-semibold ${isActive ? 'bg-gold/20 text-gold-300' : ''}`}>{n.label}</NavLink>)}
+          </nav>
+        )}
+      </header>
+      <main id="main" ref={ref} className="flex-1"><Outlet /></main>
+      <footer className="mt-16 border-t border-gold/20 py-8 text-center text-sm text-muted">
+        <img src="brand/logo.jpg" alt="" width={56} height={56} className="rounded-full mx-auto mb-3 ring-2 ring-gold/40" />
+        <p className="font-bold text-ink">حزب حماة الوطن — أمانة مدينة الحوامدية</p>
+        <p className="mt-1">« معاً نحميه .. معاً نبنيه »</p>
+        <p className="mt-3 flex items-center justify-center gap-4 flex-wrap">
+          <a className="link" href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer">صفحتنا على فيسبوك</a>
+          <Link className="link" to="/login">بوابة الفريق</Link>
+        </p>
+      </footer>
+    </div>
+  );
+}
+
+interface NavItem { to: string; label: string; icon: React.ReactNode; perm?: Permission | Permission[] }
+const APP_NAV: { group: string; items: NavItem[] }[] = [
+  { group: 'الرئيسية', items: [
+    { to: '/app', label: 'لوحة التحكم', icon: <LayoutDashboard size={18} /> },
+    { to: '/app/search', label: 'البحث الشامل', icon: <Search size={18} /> },
+    { to: '/app/notifications', label: 'الإشعارات', icon: <Bell size={18} /> },
+  ] },
+  { group: 'القيادة والاعتماد', items: [
+    { to: '/app/approvals', label: 'مركز الموافقات', icon: <ShieldCheck size={18} />, perm: ['approvals.view_own', 'approvals.view_all'] },
+    { to: '/app/decisions', label: 'القرارات والتوجيهات', icon: <Gavel size={18} />, perm: 'decisions.view' },
+    { to: '/app/plans', label: 'الخطط', icon: <ClipboardList size={18} />, perm: 'plans.view' },
+  ] },
+  { group: 'العمل اليومي', items: [
+    { to: '/app/tasks', label: 'المهام والتكليفات', icon: <CheckSquare size={18} />, perm: 'tasks.view_own' },
+    { to: '/app/podcast', label: 'بودكاست صوت الأمانات', icon: <Mic size={18} />, perm: 'podcast.view' },
+    { to: '/app/calendar', label: 'التقويم والفعاليات', icon: <Calendar size={18} />, perm: 'calendar.view' },
+    { to: '/app/messages', label: 'المراسلات', icon: <Mail size={18} />, perm: 'messages.view' },
+    { to: '/app/cms', label: 'إدارة المحتوى', icon: <Newspaper size={18} />, perm: 'content.read_drafts' },
+  ] },
+  { group: 'الموارد', items: [
+    { to: '/app/finance', label: 'المصروفات والميزانية', icon: <Wallet size={18} />, perm: ['finance.view', 'finance.view_own'] },
+    { to: '/app/gear', label: 'المعدات والعهد', icon: <Package size={18} />, perm: 'gear.view' },
+    { to: '/app/archive', label: 'الأرشيف الإعلامي', icon: <Archive size={18} />, perm: 'archive.view' },
+  ] },
+  { group: 'المعرفة والفريق', items: [
+    { to: '/app/kb', label: 'الدليل التنظيمي', icon: <BookOpen size={18} />, perm: 'kb.read_internal' },
+    { to: '/app/team', label: 'الفريق والتدريب', icon: <Users size={18} />, perm: ['team.view', 'training.view'] },
+    { to: '/app/reports', label: 'التقارير', icon: <BarChart3 size={18} />, perm: 'reports.view' },
+  ] },
+  { group: 'الإدارة', items: [
+    { to: '/app/admin', label: 'الحسابات والتدقيق', icon: <Settings size={18} />, perm: ['accounts.review', 'audit.view'] },
+  ] },
+];
+
+export function AppLayout() {
+  const { me, db, can, act, run, mode } = useApp();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const ref = usePageTransition();
+  const { pathname } = useLocation();
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => { if (me) act.notifications.scan(); }, [me, act]);
+  useEffect(() => { if (!me) nav('/login', { replace: true }); }, [me, nav]);
+  if (!me) return null;
+  const unread = db.notifications.filter((n) => n.userId === me.id && !n.read).length;
+  const allowed = (p?: NavItem['perm']) => !p || (Array.isArray(p) ? p.some(can) : can(p));
+
+  const sidebar = (
+    <nav aria-label="القائمة الجانبية" className="space-y-5">
+      {APP_NAV.map((g) => {
+        const items = g.items.filter((i) => allowed(i.perm));
+        if (!items.length) return null;
+        return (
+          <div key={g.group}>
+            <div className="text-[11px] font-bold text-gold/70 px-3 mb-1">{g.group}</div>
+            {items.map((i) => (
+              <NavLink key={i.to} to={i.to} end={i.to === '/app'} className={({ isActive }) => `flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold ${isActive ? 'bg-gold/20 text-gold-300 shadow-glow' : 'hover:bg-white/5'}`}>
+                {i.icon}<span className="flex-1">{i.label}</span>
+                {i.to === '/app/notifications' && unread > 0 && <span className="badge bg-brandred text-white">{unread}</span>}
+              </NavLink>
+            ))}
+          </div>
+        );
+      })}
+    </nav>
+  );
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <a href="#main" className="skip-link">تخطي إلى المحتوى</a>
+      <PreviewRibbon />
+      <header className="app-header sticky top-0 z-40 glass !rounded-none border-x-0 border-t-0">
+        <div className="px-3 md:px-5 h-16 flex items-center gap-3">
+          <button className="lg:hidden btn btn-ghost !min-h-0 !p-2" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
+          <Link to="/" className="flex items-center gap-2" aria-label="الموقع العام"><img src="brand/logo.jpg" alt="الشعار" width={36} height={36} className="rounded-full ring-2 ring-gold/60" /><span className="font-black text-sm hidden sm:block">منظومة الإعلام</span></Link>
+          <form className="flex-1 max-w-md mx-auto hidden md:block" role="search" onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q'); nav(`/app/search?q=${encodeURIComponent(String(q ?? ''))}`); }}>
+            <label className="sr-only" htmlFor="gq">بحث شامل</label>
+            <input id="gq" name="q" className="input" placeholder="بحث شامل في المهام والتقارير والدليل…" />
+          </form>
+          <div className="flex items-center gap-2 ms-auto">
+            <Link to="/app/notifications" className="btn btn-ghost !min-h-0 !p-2 relative" aria-label={`الإشعارات${unread ? ` (${unread} غير مقروء)` : ''}`}><Bell size={18} />{unread > 0 && <span className="absolute -top-1 -start-1 badge bg-brandred text-white">{unread}</span>}</Link>
+            <ThemeToggle />
+            <Link to="/app/profile" className="btn btn-ghost !min-h-0 !py-1.5 text-xs hidden sm:inline-flex"><UserCircle size={16} />{me.orgTitle}</Link>
+            <button className="btn btn-ghost !min-h-0 !p-2" aria-label="تسجيل الخروج" onClick={() => run(() => { act.auth.logout(); nav('/'); })}><LogOut size={18} /></button>
+          </div>
+        </div>
+      </header>
+      <div className="flex-1 flex">
+        <aside className="hidden lg:block w-64 shrink-0 p-4 border-e border-gold/15 sticky top-16 self-start max-h-[calc(100vh-4rem)] overflow-auto">
+          {sidebar}
+          <p className="text-[11px] text-muted mt-6 px-3 leading-relaxed">الأدوار: {me.roles.map((r) => ROLE_LABELS[r]).join('، ') || '—'}</p>
+          {mode === 'preview' && <p className="text-[11px] text-red-300 mt-2 px-3">Preview: بيانات صناعية</p>}
+        </aside>
+        {open && <div className="lg:hidden fixed inset-0 z-30 top-16 bg-black/60" onClick={() => setOpen(false)}><aside className="w-72 max-w-[85%] h-full overflow-auto p-4" style={{ background: 'rgb(var(--c-paper))' }} onClick={(e) => e.stopPropagation()}>{sidebar}</aside></div>}
+        <main id="main" ref={ref} className="flex-1 min-w-0 p-4 md:p-6 max-w-7xl"><Outlet /></main>
+      </div>
+    </div>
+  );
+}
+
+export function Guard({ perm, children }: { perm?: Permission | Permission[]; children: React.ReactNode }) {
+  const { can, me } = useApp();
+  if (!me) return null;
+  const ok = !perm || (Array.isArray(perm) ? perm.some(can) : can(perm));
+  if (!ok) return (
+    <div className="glass p-8 text-center"><Landmark className="mx-auto text-gold mb-3" /><h1 className="text-xl font-black mb-1">غير مصرح</h1><p className="text-muted text-sm">لا تملك صلاحية الوصول إلى هذه الصفحة.</p></div>
+  );
+  return <>{children}</>;
+}
+

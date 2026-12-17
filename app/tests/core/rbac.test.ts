@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ROLE_KEYS, ROLE_PERMISSIONS, can, canGrantRole, isLeadershipRole, permissionsOf, PERMISSIONS } from '@/core/roles';
+import { ROLE_KEYS, ROLE_PERMISSIONS, can, canGrantRole, isLeadershipRole, permissionsOf, PERMISSIONS, type AccountStatus, type RoleKey } from '@/core/roles';
 
-const acct = (roles: any[], status: any = 'active', id = 'x') => ({ id, roles, status });
+const acct = (roles: RoleKey[], status: AccountStatus = 'active', id = 'x') => ({ id, roles, status });
 
 describe('RBAC', () => {
   it('only active accounts hold permissions', () => {
