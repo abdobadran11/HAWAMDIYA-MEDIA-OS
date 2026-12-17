@@ -1,8 +1,14 @@
 name: CI
+# Cost control (free Actions quota): a feature/fix branch is tested ONCE, by its pull request. Pushing to such a branch used to
+# start a second, identical run (push + pull_request). `push` now runs only for develop (the publish gate) and release branches.
+# A newer push to the same PR cancels the superseded run; runs on develop/release are never cancelled.
 on:
   push:
-    branches: [develop, "feature/**", "fix/**", "release/**"]
+    branches: [develop, "release/**"]
   pull_request:
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -56,6 +62,11 @@ jobs:
       - name: Public bundle contains only browser output (no source maps, sources, tests, docs)
         working-directory: .
         run: bash scripts/check-deploy-bundle.sh app/dist site
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: E2E (desktop + mobile)
@@ -68,4 +79,4 @@ jobs:
         with:
           name: playwright-results
           path: app/test-results
-          retention-days: 7
+          retention-days: 3

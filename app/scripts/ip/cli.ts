@@ -7,12 +7,15 @@ import { MANIFEST_NAME, SIGNATURE_NAME, buildManifest, keyIdOf, generateKeyPair,
 import { markDirectory, newDistributionId, traceDirectory, type RegistryEntry } from './watermark.ts';
 import { exportReport, head, issueDistribution, logAccess, openVault, registryFromVault, verifyVault } from './vault.ts';
 import { githubClient, monitor, type Probe } from './discover.ts';
+import { levels, renderLevels } from './levels.ts';
+import { compareHistory, loadSnapshots, logHistoryCompare, saveSnapshot } from './history.ts';
 
 /**
  * Offline tool. It reads files; it never executes, imports or installs anything from the directories it inspects.
  *   keygen <outDir>                         new Ed25519 pair (store the private key OUTSIDE any repository)
  *   fingerprint <dir> <projectId> <out>     reference fingerprint (keep private: it describes your code's structure)
  *   compare <ref.json> <dir> [bgDir...]     similarity report (markdown on stdout)
+ *   levels <ref.json> <dir> [bgDir...]      file/module/kind/layout evidence and the small-part-inside-a-big-project flag (size-independent)
  *   manifest <dist> <projectId> <buildId> <version> <commit> <dbVersion> [latestMigration]   unsigned manifest into <dist>
  *   keyid <publicKey.pem>                   prints the key id of a PUBLIC key (for RELEASE_TRUSTED_KEY_IDS / trusted-keys.json)
  *   sign <dist> <privateKeyPemPath>         signs <dist>/release-manifest.json
@@ -25,6 +28,8 @@ import { githubClient, monitor, type Probe } from './discover.ts';
  *   vault-report <vaultDir> [incidentSeq]            markdown report (also logs the export)
  *   issue <vaultDir> <releaseDir> <outDir> <beneficiaryLabel> <buildId> <purpose> <actor>   copy + forensic marks + registry entry in the vault
  *   vault-trace <vaultDir> <suspectDir>              trace marks of a suspect copy against the vault registry
+ *   fp-snapshot <vaultDir> <dir> <buildId> <version> <commit> <manifestSha256> [projectId]   keep this release's fingerprint as a historical reference (hash recorded in the vault)
+ *   history-compare <vaultDir> <suspectDir> <actor> [bgDir...]   compare a suspect with EVERY stored reference, best first
  *   monitor <vaultDir> <probes.json> <ref.json> <actor>   public search (official API; GITHUB_TOKEN optional) → candidates recorded as needs_review
  */
 const [cmd, ...a] = process.argv.slice(2);
@@ -42,6 +47,10 @@ switch (cmd) {
   case 'compare': {
     const bg = emptyBackground(); a.slice(2).forEach((d) => addToBackground(bg, fingerprintProject(resolve(d), 'background')));
     console.log(renderReport(compare(read(a[0]) as ProjectFp, fingerprintProject(resolve(a[1]), a[1]), bg))); break;
+  }
+  case 'levels': {
+    const bg = emptyBackground(); a.slice(2).forEach((d) => addToBackground(bg, fingerprintProject(resolve(d), 'background')));
+    console.log(renderLevels(levels(read(a[0]) as ProjectFp, fingerprintProject(resolve(a[1]), a[1]), bg))); break;
   }
   case 'manifest': {
     const m = buildManifest(resolve(a[0]), { projectId: a[1], buildId: a[2], version: a[3], commit: a[4], builtAt: new Date().toISOString(), compat: { dbVersion: Number(a[5]), latestMigration: a[6] ?? null } });
@@ -85,6 +94,15 @@ switch (cmd) {
   }
   case 'vault-trace': {
     const v = openVault(a[0]); logAccess(v, { actor: 'cli', action: 'verify_copy', result: 'ok' }); console.log(JSON.stringify(traceDirectory(resolve(a[1]), secret(), registryFromVault(v)), null, 2)); break;
+  }
+  case 'fp-snapshot': {
+    const v = openVault(a[0]); const d = saveSnapshot(v, fingerprintProject(resolve(a[1]), a[6] ?? 'project'), { buildId: a[2], version: a[3], commit: a[4], manifestSha256: a[5], signed: false });
+    console.log(`snapshot ${a[2]} saved (sha256 ${d.slice(0, 16)}…)`); break;
+  }
+  case 'history-compare': {
+    const v = openVault(a[0]); const bg = emptyBackground(); a.slice(3).forEach((d) => addToBackground(bg, fingerprintProject(resolve(d), 'background')));
+    const hits = compareHistory(loadSnapshots(v), fingerprintProject(resolve(a[1]), a[1]), bg); logHistoryCompare(v, a[2], hits[0]);
+    for (const h of hits) console.log(`${h.buildId}${h.verified ? '' : ' (!) UNVERIFIED snapshot'}: ${h.report.verdict} ${h.report.score} | partial=${h.levels.partial} files=${h.levels.matches.length}/${h.levels.eligibleFiles}`); break;
   }
   case 'monitor': {
     const v = openVault(a[0]); const probes = read(a[1]) as Probe[]; const ref = read(a[2]) as ProjectFp;
