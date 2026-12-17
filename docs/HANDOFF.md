@@ -62,3 +62,8 @@ Update this file at the end of every working session.
 - أوامر: `cd app && npm ci && npm run lint && npm run typecheck && npm run test:unit && npm run test:rls && npm run build && npm run build:preview` ثم E2E بـ `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e -- --trace off`.
 - حسابات Preview التجريبية: معرّفات مثل `u_mh@demo.invalid` (أمين الإعلام)، `u_sg` (الأمين العام)، `u_sb` (أمين الأمانة)؛ كلمة المرور `Demo#2026`؛ رمز 2FA التجريبي `123456` للقيادات. صناعية فقط ولا تُستخدم خارج Preview.
 - PR #6 مدموج في `develop` (merge commit `048112a`). **نشر Pages فشل** (تشغيل بلا jobs): يلزم إجراء المالك الموصوف في `docs/BLOCKERS.md` T1، ثم Run workflow لـ «Deploy Pages». لا يوجد رابط Preview منشور حتى ذلك الحين؛ يمكن تجربة Preview محليًا: `cd app && npm ci && npm run build:preview && npx vite preview --mode preview`.
+
+## Update (2026-12-17, session 4b — Pages fixed)
+- السبب الحقيقي لفشل النشر: YAML غير صالح في `pages.yml` (PR #8 أصلحه + فحص YAML في CI + اختبار دخان على الرابط المنشور + إصلاح سباق إعادة التوجيه في الدخول/الخروج).
+- Preview منشور ومختبر: https://abdobadran11.github.io/HAWAMDIYA-MEDIA-OS/preview/
+- PR #9 (إلى main، بنية تحتية فقط، ينتظر مراجعة المالك): ينقل الـ workflow إلى main ليعمل النشر التلقائي بعد CI.
