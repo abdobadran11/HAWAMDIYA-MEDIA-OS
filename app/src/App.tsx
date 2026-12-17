@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from '@/ui/ErrorBoundary';
+import { UpdateBanner } from '@/ui/UpdateBanner';
 import { AppProvider } from '@/app/context';
 import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
 import { Login, NotFound } from '@/pages/Auth';
@@ -9,6 +11,7 @@ import Notifications from '@/pages/app/Notifications';
 import Decisions from '@/pages/app/Decisions';
 import SearchPage from '@/pages/app/Search';
 import Profile from '@/pages/app/Profile';
+import Updates from '@/pages/app/Updates';
 import Demo from '@/pages/app/Demo';
 
 // Heavy modules (calendar, charts, long forms) are split out of the first load.
@@ -34,6 +37,8 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
   return (
     <AppProvider instance={instance}>
       <HashRouter useTransitions={false}>
+        <UpdateBanner />
+        <ErrorBoundary>
         <Routes>
           <Route element={<PublicLayout />}>
             <Route index element={<Home />} />
@@ -58,6 +63,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
             <Route path="notifications" element={<Notifications />} />
             <Route path="profile" element={<Profile />} />
             <Route path="demo" element={<Demo />} />
+          <Route path="updates" element={<Updates />} />
             <Route path="approvals" element={<G perm={['approvals.view_own', 'approvals.view_all']}><Approvals /></G>} />
             <Route path="decisions" element={<G perm="decisions.view"><Decisions /></G>} />
             <Route path="plans" element={<G perm="plans.view"><Plans /></G>} />
@@ -77,6 +83,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
           <Route path="home" element={<Navigate to="/" replace />} />
           <Route path="*" element={<PublicLayout />}><Route path="*" element={<NotFound />} /></Route>
         </Routes>
+        </ErrorBoundary>
       </HashRouter>
     </AppProvider>
   );

@@ -110,6 +110,7 @@ const APP_NAV: { group: string; items: NavItem[] }[] = [
     { to: '/app', label: 'لوحة التحكم', icon: <LayoutDashboard size={18} /> },
     { to: '/app/search', label: 'البحث الشامل', icon: <Search size={18} /> },
     { to: '/app/notifications', label: 'الإشعارات', icon: <Bell size={18} /> },
+    { to: '/app/updates', label: 'التحديثات والإصدارات', icon: <Download size={18} /> },
     { to: '/app/demo', label: 'مركز العرض التجريبي', icon: <Play size={18} />, previewOnly: true },
   ] },
   { group: 'القيادة والاعتماد', items: [
