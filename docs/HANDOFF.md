@@ -53,3 +53,11 @@ Update this file at the end of every working session.
 ## Update (2026-12-17, session 3)
 - GitHub push restored; PR #5 (docs) targets `develop`, CI `check` passed.
 - Next: build the Preview app skeleton against synthetic data (no live DB), then Preview/Stable Pages split; DB fixes (grants, profile trigger, per-role policies) go in as reviewed migrations only after owner approval.
+
+## Update (2026-12-17, session 4 — V2 build)
+- PR #6 (`feature/v2-foundation` -> `develop`): تطبيق V2 كاملًا في Preview + migrations مختبرة + CI + Pages workflow + وثائق الاستمرارية. `check` ناجح. الدمج في `develop` بعد نجاح `check` (بدون bypass). **لا دمج في `main`.**
+- أين نبدأ: اقرأ `README.md` ثم `docs/PROGRESS.md` و`docs/BLOCKERS.md` و`docs/ROADMAP.md`. القواعد في `AGENTS.md`/`CLAUDE.md`.
+- نقطة الاستكمال: (1) تحقق من نجاح نشر Preview بعد الدمج (`pages.yml`) وإن فشل فراجع BLOCKERS T1؛ (2) انتظر قرارات المالك B1–B7؛ (3) نفّذ طبقة بيانات Stable وmigrations الجداول الناقصة؛ (4) استكمل المحتوى والقوائم المذكورة في ROADMAP.
+- لا تطبّق migrations على الإنتاج بدون موافقة صريحة. لا تنشر PDF ولا محتواها. لا واجهة شكاوى.
+- أوامر: `cd app && npm ci && npm run lint && npm run typecheck && npm run test:unit && npm run test:rls && npm run build && npm run build:preview` ثم E2E بـ `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e -- --trace off`.
+- حسابات Preview التجريبية: معرّفات مثل `u_mh@demo.invalid` (أمين الإعلام)، `u_sg` (الأمين العام)، `u_sb` (أمين الأمانة)؛ كلمة المرور `Demo#2026`؛ رمز 2FA التجريبي `123456` للقيادات. صناعية فقط ولا تُستخدم خارج Preview.

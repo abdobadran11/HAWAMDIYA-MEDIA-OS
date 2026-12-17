@@ -1,0 +1,215 @@
+/**
+ * RBAC model.
+ * Three separate concepts (never conflated):
+ *  - orgTitle:   the organisational title shown to people (free text, no authority by itself)
+ *  - roles:      technical roles (below) granted explicitly by an authorised person
+ *  - permissions: derived from roles through ROLE_PERMISSIONS; checked by `can()`
+ *
+ * STATUS: the matrix below is a PROPOSED DRAFT. It has not been approved by the owner.
+ * Nothing in the source PDFs grants permissions automatically.
+ */
+
+export const ROLE_KEYS = [
+  'secretary_general',
+  'secretary_branch',
+  'media_head',
+  'deputy_media_head',
+  'production_manager',
+  'host',
+  'content_writer',
+  'researcher',
+  'photographer',
+  'editor',
+  'designer',
+  'publisher',
+  'coverage_officer',
+  'archivist',
+  'gear_officer',
+  'specialized_secretary',
+  'member',
+  'trainee',
+] as const;
+export type RoleKey = (typeof ROLE_KEYS)[number];
+
+export const ROLE_LABELS: Record<RoleKey, string> = {
+  secretary_general: 'الأمين العام',
+  secretary_branch: 'أمين أمانة الحوامدية',
+  media_head: 'أمين الإعلام (مدير النظام)',
+  deputy_media_head: 'نائب أمين الإعلام',
+  production_manager: 'مدير الإنتاج',
+  host: 'مقدم البودكاست',
+  content_writer: 'معد المحتوى',
+  researcher: 'الباحث',
+  photographer: 'المصور',
+  editor: 'المونتير',
+  designer: 'المصمم',
+  publisher: 'مسؤول النشر',
+  coverage_officer: 'مسؤول التغطية',
+  archivist: 'مسؤول الأرشيف',
+  gear_officer: 'مسؤول المعدات',
+  specialized_secretary: 'أمين أمانة نوعية',
+  member: 'عضو الفريق',
+  trainee: 'المتدرب',
+};
+
+export const LEADERSHIP_ROLES: readonly RoleKey[] = ['secretary_general', 'secretary_branch'];
+export const isLeadershipRole = (r: RoleKey) => LEADERSHIP_ROLES.includes(r);
+
+export const PERMISSIONS = [
+  // knowledge base
+  'kb.read_internal', 'kb.manage', 'kb.review', 'kb.publish',
+  // CMS
+  'content.read_drafts', 'content.write', 'content.review', 'content.approve', 'content.publish', 'content.unpublish',
+  // plans
+  'plans.view', 'plans.write', 'plans.submit',
+  // approvals
+  'approvals.view_all', 'approvals.view_own', 'approvals.request',
+  // decisions (leadership)
+  'decisions.view', 'decisions.issue',
+  // tasks
+  'tasks.view_all', 'tasks.view_own', 'tasks.create', 'tasks.assign', 'tasks.review',
+  // podcast
+  'podcast.view', 'podcast.manage',
+  // calendar / meetings / events
+  'calendar.view', 'calendar.manage',
+  // correspondence
+  'messages.view', 'messages.write', 'messages.issue',
+  // finance
+  'finance.view', 'finance.view_own', 'finance.request', 'finance.manage',
+  // gear
+  'gear.view', 'gear.manage', 'gear.reserve',
+  // archive
+  'archive.view', 'archive.write', 'archive.delete',
+  // reports
+  'reports.view', 'reports.leadership', 'reports.export',
+  // team / training
+  'team.view', 'team.manage', 'training.view', 'training.manage',
+  // accounts
+  'accounts.review', 'accounts.manage', 'roles.grant', 'roles.grant_leadership',
+  // audit
+  'audit.view',
+  // search over people
+  'users.search',
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const OPS_VIEW: Permission[] = [
+  'kb.read_internal', 'content.read_drafts', 'plans.view', 'approvals.view_own', 'decisions.view',
+  'tasks.view_own', 'podcast.view', 'calendar.view', 'messages.view', 'archive.view', 'team.view', 'training.view', 'gear.view',
+  'finance.view_own',
+];
+
+export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = {
+  // Leadership: oversight, approvals, decisions. Read-mostly, no operational editing.
+  secretary_general: [
+    'kb.read_internal', 'kb.review', 'kb.publish', 'content.read_drafts', 'content.approve',
+    'plans.view', 'approvals.view_all', 'approvals.view_own', 'decisions.view', 'decisions.issue',
+    'tasks.view_all', 'tasks.view_own', 'podcast.view', 'calendar.view', 'messages.view', 'messages.write', 'messages.issue',
+    'finance.view', 'gear.view', 'archive.view', 'reports.view', 'reports.leadership', 'reports.export',
+    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'roles.grant_leadership',
+  ],
+  secretary_branch: [
+    'kb.read_internal', 'kb.review', 'kb.publish', 'content.read_drafts', 'content.approve',
+    'plans.view', 'approvals.view_all', 'approvals.view_own', 'decisions.view', 'decisions.issue',
+    'tasks.view_all', 'tasks.view_own', 'tasks.assign', 'podcast.view', 'calendar.view', 'messages.view', 'messages.write', 'messages.issue',
+    'finance.view', 'gear.view', 'archive.view', 'reports.view', 'reports.leadership', 'reports.export',
+    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review',
+  ],
+  // Media head: executive owner of all media work and system administrator.
+  // Deliberately has NO decisions.issue, NO roles.grant_leadership and NO approval authority over leadership items.
+  media_head: [
+    ...OPS_VIEW, 'kb.manage', 'kb.review', 'content.write', 'content.review', 'content.approve', 'content.publish', 'content.unpublish',
+    'plans.write', 'plans.submit', 'approvals.view_all', 'approvals.request',
+    'tasks.view_all', 'tasks.create', 'tasks.assign', 'tasks.review', 'podcast.manage', 'calendar.manage',
+    'messages.write', 'messages.issue', 'finance.view', 'finance.request', 'finance.manage', 'gear.manage', 'gear.reserve',
+    'archive.write', 'archive.delete', 'reports.view', 'reports.export', 'team.manage', 'training.manage',
+    'accounts.review', 'accounts.manage', 'roles.grant', 'audit.view', 'users.search',
+  ],
+  deputy_media_head: [
+    ...OPS_VIEW, 'kb.manage', 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request',
+    'tasks.view_all', 'tasks.create', 'tasks.assign', 'tasks.review', 'podcast.manage', 'calendar.manage', 'messages.write',
+    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search',
+  ],
+  production_manager: [
+    ...OPS_VIEW, 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request', 'tasks.create', 'tasks.assign', 'tasks.review',
+    'podcast.manage', 'calendar.manage', 'messages.write', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'users.search',
+  ],
+  host: [...OPS_VIEW, 'content.write', 'approvals.request', 'gear.reserve'],
+  content_writer: [...OPS_VIEW, 'content.write', 'approvals.request', 'messages.write'],
+  researcher: [...OPS_VIEW, 'content.write', 'archive.write'],
+  photographer: [...OPS_VIEW, 'gear.reserve', 'archive.write', 'approvals.request'],
+  editor: [...OPS_VIEW, 'archive.write', 'gear.reserve', 'approvals.request'],
+  designer: [...OPS_VIEW, 'content.write', 'archive.write', 'approvals.request'],
+  publisher: [...OPS_VIEW, 'content.write', 'content.review', 'content.publish', 'content.unpublish', 'approvals.request'],
+  coverage_officer: [...OPS_VIEW, 'content.write', 'calendar.manage', 'approvals.request', 'gear.reserve', 'archive.write'],
+  archivist: [...OPS_VIEW, 'archive.write', 'archive.delete'],
+  gear_officer: [...OPS_VIEW, 'gear.manage', 'gear.reserve', 'finance.request'],
+  specialized_secretary: ['kb.read_internal', 'calendar.view', 'podcast.view', 'tasks.view_own', 'approvals.view_own', 'messages.view'],
+  member: [...OPS_VIEW, 'content.write', 'gear.reserve'],
+  trainee: ['kb.read_internal', 'tasks.view_own', 'calendar.view', 'training.view', 'podcast.view'],
+};
+
+export type AccountStatus = 'pending' | 'active' | 'suspended' | 'banned';
+
+export interface AccountLike {
+  id: string;
+  status: AccountStatus;
+  roles: readonly RoleKey[];
+}
+
+/** Permissions of an account. Only `active` accounts hold any permission. */
+export function permissionsOf(a: AccountLike | null | undefined): Set<Permission> {
+  const out = new Set<Permission>();
+  if (!a || a.status !== 'active') return out;
+  for (const r of a.roles) for (const p of ROLE_PERMISSIONS[r] ?? []) out.add(p);
+  return out;
+}
+
+export function can(a: AccountLike | null | undefined, p: Permission): boolean {
+  return permissionsOf(a).has(p);
+}
+
+export const hasRole = (a: AccountLike | null | undefined, ...r: RoleKey[]) =>
+  !!a && a.status === 'active' && a.roles.some((x) => r.includes(x));
+
+export const isLeadership = (a: AccountLike | null | undefined) => hasRole(a, ...LEADERSHIP_ROLES);
+
+/**
+ * Role-grant rules (anti privilege-escalation):
+ *  - a user can never change their own roles or status
+ *  - granting leadership roles needs `roles.grant_leadership` (the media head does not have it)
+ *  - granting any other role needs `roles.grant`
+ *  - nobody can grant a role that carries a permission the granter does not hold themselves (except leadership grants by leadership)
+ */
+export function canGrantRole(granter: AccountLike, target: AccountLike, role: RoleKey): { ok: boolean; reason?: string } {
+  if (granter.status !== 'active') return { ok: false, reason: 'حساب المانح غير نشط' };
+  if (granter.id === target.id) return { ok: false, reason: 'لا يجوز تعديل صلاحيات الحساب الذاتي' };
+  if (isLeadershipRole(role)) {
+    return can(granter, 'roles.grant_leadership') ? { ok: true } : { ok: false, reason: 'منح الأدوار القيادية يحتاج صلاحية قيادية' };
+  }
+  if (!can(granter, 'roles.grant')) return { ok: false, reason: 'لا تملك صلاحية منح الأدوار' };
+  const mine = permissionsOf(granter);
+  const missing = (ROLE_PERMISSIONS[role] ?? []).filter((p) => !mine.has(p));
+  if (missing.length) return { ok: false, reason: 'الدور يتضمن صلاحيات لا تملكها' };
+  return { ok: true };
+}
+
+export const PERMISSION_LABELS: Record<Permission, string> = {
+  'kb.read_internal': 'قراءة الدليل الداخلي', 'kb.manage': 'إدارة محتوى الدليل', 'kb.review': 'مراجعة محتوى الدليل', 'kb.publish': 'اعتماد نشر الدليل للعموم',
+  'content.read_drafts': 'الاطلاع على المسودات', 'content.write': 'كتابة المحتوى', 'content.review': 'مراجعة المحتوى', 'content.approve': 'اعتماد المحتوى',
+  'content.publish': 'نشر وجدولة المحتوى', 'content.unpublish': 'إلغاء النشر',
+  'plans.view': 'عرض الخطط', 'plans.write': 'إعداد الخطط', 'plans.submit': 'رفع الخطط للاعتماد',
+  'approvals.view_all': 'عرض كل الموافقات', 'approvals.view_own': 'عرض موافقاتي', 'approvals.request': 'رفع طلب اعتماد',
+  'decisions.view': 'عرض القرارات', 'decisions.issue': 'إصدار القرارات والتوجيهات',
+  'tasks.view_all': 'عرض كل التكليفات', 'tasks.view_own': 'عرض تكليفاتي', 'tasks.create': 'إنشاء تكليف', 'tasks.assign': 'إسناد وإعادة إسناد', 'tasks.review': 'مراجعة الإنجاز',
+  'podcast.view': 'عرض البودكاست', 'podcast.manage': 'إدارة إنتاج البودكاست',
+  'calendar.view': 'عرض التقويم', 'calendar.manage': 'إدارة الاجتماعات والفعاليات',
+  'messages.view': 'عرض المراسلات', 'messages.write': 'تحرير المراسلات', 'messages.issue': 'إصدار المراسلات الرسمية',
+  'finance.view': 'عرض كل المصروفات', 'finance.view_own': 'عرض طلباتي المالية', 'finance.request': 'رفع طلب صرف', 'finance.manage': 'إدارة الميزانية',
+  'gear.view': 'عرض المعدات', 'gear.manage': 'إدارة المعدات والعهد', 'gear.reserve': 'حجز المعدات',
+  'archive.view': 'عرض الأرشيف', 'archive.write': 'الإضافة للأرشيف', 'archive.delete': 'حذف من الأرشيف',
+  'reports.view': 'عرض التقارير', 'reports.leadership': 'لوحات القيادة العليا', 'reports.export': 'تصدير التقارير',
+  'team.view': 'دليل الفريق', 'team.manage': 'إدارة الفريق', 'training.view': 'عرض التدريب', 'training.manage': 'إدارة التدريب',
+  'accounts.review': 'مراجعة طلبات الانضمام', 'accounts.manage': 'إدارة الحسابات', 'roles.grant': 'منح الأدوار التشغيلية', 'roles.grant_leadership': 'منح الأدوار القيادية',
+  'audit.view': 'عرض سجل التدقيق', 'users.search': 'البحث عن المستخدمين',
+};

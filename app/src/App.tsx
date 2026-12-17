@@ -1,0 +1,81 @@
+import { lazy, Suspense } from 'react';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AppProvider } from '@/app/context';
+import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
+import { Login, NotFound } from '@/pages/Auth';
+import { About, CalendarPublic, ContentDetail, DirectoryPublic, Events, Gallery, Home, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
+import Approvals from '@/pages/app/Approvals';
+import Notifications from '@/pages/app/Notifications';
+import Decisions from '@/pages/app/Decisions';
+import SearchPage from '@/pages/app/Search';
+import Profile from '@/pages/app/Profile';
+
+// Heavy modules (calendar, charts, long forms) are split out of the first load.
+const Dashboard = lazy(() => import('@/pages/app/Dashboard'));
+const Tasks = lazy(() => import('@/pages/app/Tasks'));
+const Plans = lazy(() => import('@/pages/app/Plans'));
+const Podcast = lazy(() => import('@/pages/app/Podcast'));
+const CalendarPage = lazy(() => import('@/pages/app/Calendar'));
+const Messages = lazy(() => import('@/pages/app/Messages'));
+const Cms = lazy(() => import('@/pages/app/Cms'));
+const Finance = lazy(() => import('@/pages/app/Finance'));
+const Gear = lazy(() => import('@/pages/app/Gear'));
+const ArchivePage = lazy(() => import('@/pages/app/Archive'));
+const Kb = lazy(() => import('@/pages/app/Kb'));
+const Team = lazy(() => import('@/pages/app/Team'));
+const Reports = lazy(() => import('@/pages/app/Reports'));
+const Admin = lazy(() => import('@/pages/app/Admin'));
+
+const Loading = () => <div className="p-8 text-center text-muted" role="status">جارٍ التحميل…</div>;
+const G = ({ perm, children }: { perm?: Parameters<typeof Guard>[0]['perm']; children: React.ReactNode }) => <Guard perm={perm}><Suspense fallback={<Loading />}>{children}</Suspense></Guard>;
+
+export default function App({ instance }: { instance?: React.ComponentProps<typeof AppProvider>['instance'] }) {
+  return (
+    <AppProvider instance={instance}>
+      <HashRouter>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route index element={<Home />} />
+            <Route path="about" element={<About />} />
+            <Route path="news" element={<News />} />
+            <Route path="news/:id" element={<ContentDetail />} />
+            <Route path="events" element={<Events />} />
+            <Route path="events/:id" element={<ContentDetail />} />
+            <Route path="gallery" element={<Gallery />} />
+            <Route path="videos" element={<Videos />} />
+            <Route path="podcast" element={<PodcastPublic />} />
+            <Route path="podcast/:id" element={<PodcastEpisodePublic />} />
+            <Route path="org" element={<OrgPublic />} />
+            <Route path="directory" element={<DirectoryPublic />} />
+            <Route path="calendar" element={<CalendarPublic />} />
+            <Route path="stats" element={<StatsPublic />} />
+            <Route path="login" element={<Login />} />
+          </Route>
+          <Route path="app" element={<AppLayout />}>
+            <Route index element={<G><Dashboard /></G>} />
+            <Route path="search" element={<SearchPage />} />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="approvals" element={<G perm={['approvals.view_own', 'approvals.view_all']}><Approvals /></G>} />
+            <Route path="decisions" element={<G perm="decisions.view"><Decisions /></G>} />
+            <Route path="plans" element={<G perm="plans.view"><Plans /></G>} />
+            <Route path="tasks" element={<G perm="tasks.view_own"><Tasks /></G>} />
+            <Route path="podcast" element={<G perm="podcast.view"><Podcast /></G>} />
+            <Route path="calendar" element={<G perm="calendar.view"><CalendarPage /></G>} />
+            <Route path="messages" element={<G perm="messages.view"><Messages /></G>} />
+            <Route path="cms" element={<G perm="content.read_drafts"><Cms /></G>} />
+            <Route path="finance" element={<G perm={['finance.view', 'finance.view_own']}><Finance /></G>} />
+            <Route path="gear" element={<G perm="gear.view"><Gear /></G>} />
+            <Route path="archive" element={<G perm="archive.view"><ArchivePage /></G>} />
+            <Route path="kb" element={<G perm="kb.read_internal"><Kb /></G>} />
+            <Route path="team" element={<G perm={['team.view', 'training.view']}><Team /></G>} />
+            <Route path="reports" element={<G perm="reports.view"><Reports /></G>} />
+            <Route path="admin" element={<G perm={['accounts.review', 'audit.view']}><Admin /></G>} />
+          </Route>
+          <Route path="home" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<PublicLayout />}><Route path="*" element={<NotFound />} /></Route>
+        </Routes>
+      </HashRouter>
+    </AppProvider>
+  );
+}
