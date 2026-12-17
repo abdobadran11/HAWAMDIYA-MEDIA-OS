@@ -1,0 +1,1727 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "serialNumber": "urn:uuid:a01065f0-bff8-4d75-aa90-52e68ae82877",
+  "metadata": {
+    "timestamp": "2026-12-17T12:05:59.412Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "npm",
+          "version": "10.9.9"
+        },
+        {
+          "type": "application",
+          "name": "cyclonedx-npm",
+          "group": "@cyclonedx",
+          "version": "7.0.1",
+          "author": "Jan Kowalleck",
+          "description": "Create CycloneDX Software Bill of Materials (SBOM) from NPM projects.",
+          "licenses": [
+            {
+              "license": {
+                "id": "Apache-2.0"
+              }
+            }
+          ],
+          "externalReferences": [
+            {
+              "url": "git+https://github.com/CycloneDX/cyclonedx-node-npm.git",
+              "type": "vcs",
+              "comment": "as detected from PackageJson property \"repository.url\""
+            },
+            {
+              "url": "https://github.com/CycloneDX/cyclonedx-node-npm#readme",
+              "type": "website",
+              "comment": "as detected from PackageJson property \"homepage\""
+            },
+            {
+              "url": "https://github.com/CycloneDX/cyclonedx-node-npm/issues",
+              "type": "issue-tracker",
+              "comment": "as detected from PackageJson property \"bugs.url\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:constraint:engine:node",
+              "value": ">=20.18.0"
+            },
+            {
+              "name": "cdx:npm:package:constraint:engine:npm",
+              "value": ">=9"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "cyclonedx-library",
+          "group": "@cyclonedx",
+          "version": "10.5.1",
+          "author": "Jan Kowalleck",
+          "description": "Core functionality of CycloneDX for JavaScript (Node.js or WebBrowser).",
+          "licenses": [
+            {
+              "license": {
+                "id": "Apache-2.0"
+              }
+            }
+          ],
+          "externalReferences": [
+            {
+              "url": "git+https://github.com/CycloneDX/cyclonedx-javascript-library.git",
+              "type": "vcs",
+              "comment": "as detected from PackageJson property \"repository.url\""
+            },
+            {
+              "url": "https://github.com/CycloneDX/cyclonedx-javascript-library#readme",
+              "type": "website",
+              "comment": "as detected from PackageJson property \"homepage\""
+            },
+            {
+              "url": "https://github.com/CycloneDX/cyclonedx-javascript-library/issues",
+              "type": "issue-tracker",
+              "comment": "as detected from PackageJson property \"bugs.url\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:constraint:engine:node",
+              "value": ">=20.18.0"
+            }
+          ]
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "hawamdiya-media-os",
+      "version": "2.0.0-preview.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1",
+      "purl": "pkg:npm/hawamdiya-media-os@2.0.0-preview.1",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": ""
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "core",
+      "group": "@fullcalendar",
+      "version": "6.1.22",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/core@6.1.22",
+      "author": "Adam Shaw",
+      "description": "FullCalendar v6 core package (v7 is current: install your framework's v7 package and import plugins from it, e.g. @fullcalendar/react/daygrid). FullCalendar core package for rendering a calendar",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40fullcalendar/core@6.1.22",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/fullcalendar/fullcalendar.git#packages/core",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://fullcalendar.io",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://fullcalendar.io/reporting-bugs",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@fullcalendar/core/-/core-6.1.22.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@fullcalendar/core"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "daygrid",
+      "group": "@fullcalendar",
+      "version": "6.1.22",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/daygrid@6.1.22",
+      "author": "Adam Shaw",
+      "description": "FullCalendar v6 only (in v7, this plugin is built into each framework package, e.g. @fullcalendar/react/daygrid). Display events on a month view or \"day grid\" view",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40fullcalendar/daygrid@6.1.22",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/fullcalendar/fullcalendar.git#packages/daygrid",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://fullcalendar.io/docs/month-view",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://fullcalendar.io/reporting-bugs",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@fullcalendar/daygrid/-/daygrid-6.1.22.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@fullcalendar/daygrid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "interaction",
+      "group": "@fullcalendar",
+      "version": "6.1.22",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/interaction@6.1.22",
+      "author": "Adam Shaw",
+      "description": "FullCalendar v6 only (in v7, this plugin is built into each framework package, e.g. @fullcalendar/react/interaction). Calendar functionality for event drag-n-drop, event resizing, date clicking, and date selecting",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40fullcalendar/interaction@6.1.22",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/fullcalendar/fullcalendar.git#packages/interaction",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://fullcalendar.io/docs/editable",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://fullcalendar.io/reporting-bugs",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@fullcalendar/interaction/-/interaction-6.1.22.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@fullcalendar/interaction"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "list",
+      "group": "@fullcalendar",
+      "version": "6.1.22",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/list@6.1.22",
+      "author": "Adam Shaw",
+      "description": "FullCalendar v6 only (in v7, this plugin is built into each framework package, e.g. @fullcalendar/react/list). Display events on a calendar view that looks like a bulleted list",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40fullcalendar/list@6.1.22",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/fullcalendar/fullcalendar.git#packages/list",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://fullcalendar.io/docs/list-view",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://fullcalendar.io/reporting-bugs",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@fullcalendar/list/-/list-6.1.22.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@fullcalendar/list"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "react",
+      "group": "@fullcalendar",
+      "version": "6.1.22",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/react@6.1.22",
+      "description": "The official React Component for FullCalendar",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40fullcalendar/react@6.1.22",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/fullcalendar/fullcalendar-react.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://fullcalendar.io/docs/react",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/fullcalendar/fullcalendar-react/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@fullcalendar/react/-/react-6.1.22.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@fullcalendar/react"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "timegrid",
+      "group": "@fullcalendar",
+      "version": "6.1.22",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/timegrid@6.1.22",
+      "author": "Adam Shaw",
+      "description": "FullCalendar v6 only (in v7, this plugin is built into each framework package, e.g. @fullcalendar/react/timegrid). Display events on time slots",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40fullcalendar/timegrid@6.1.22",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/fullcalendar/fullcalendar.git#packages/timegrid",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://fullcalendar.io/docs/timegrid-view",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://fullcalendar.io/reporting-bugs",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@fullcalendar/timegrid/-/timegrid-6.1.22.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@fullcalendar/timegrid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "supabase-js",
+      "group": "@supabase",
+      "version": "2.120.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/supabase-js@2.120.1",
+      "author": "Supabase",
+      "description": "Isomorphic Javascript SDK for Supabase",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40supabase/supabase-js@2.120.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/supabase/supabase-js.git#packages/core/supabase-js",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/tree/master/packages/core/supabase-js",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.120.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=22.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@supabase/supabase-js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "chart.js",
+      "version": "4.6.3",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|chart.js@4.6.3",
+      "description": "Simple HTML5 charts using the canvas element.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/chart.js@4.6.3",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/chartjs/Chart.js.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://www.chartjs.org",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/chartjs/Chart.js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/chart.js/-/chart.js-4.6.3.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:pnpm",
+          "value": ">=12"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/chart.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gsap",
+      "version": "3.15.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|gsap@3.15.1",
+      "description": "GSAP is a framework-agnostic JavaScript animation library that turns developers into animation superheroes. Build high-performance animations that work in **every** major browser. Animate CSS, SVG, canvas, React, Vue, WebGL, colors, strings, motion paths, generic objects...anything JavaScript can touch! The ScrollTrigger plugin lets you create jaw-dropping scroll-based animations with minimal code. No other library delivers such advanced sequencing, reliability, and tight control while solving real-world problems on millions of sites. GSAP works around countless browser inconsistencies; your animations **just work**. At its core, GSAP is a high-speed property manipulator, updating values over time with extreme accuracy.",
+      "licenses": [
+        {
+          "license": {
+            "name": "Standard 'no charge' license: https://gsap.com/standard-license."
+          }
+        }
+      ],
+      "purl": "pkg:npm/gsap@3.15.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/greensock/GSAP.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://gsap.com",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://gsap.com/community/",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/gsap/-/gsap-3.15.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/gsap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "lucide-react",
+      "version": "1.93.0",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|lucide-react@1.93.0",
+      "author": "Eric Fennis",
+      "description": "A Lucide icon library package for React applications.",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/lucide-react@1.93.0",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/lucide-icons/lucide.git#packages/lucide-react",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://lucide.dev",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/lucide-icons/lucide/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.93.0.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/lucide-react"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "react-chartjs-2",
+      "version": "6.0.0",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|react-chartjs-2@6.0.0",
+      "author": "Jeremy Ayerst",
+      "description": "React components for Chart.js.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/react-chartjs-2@6.0.0",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/reactchartjs/react-chartjs-2.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://react-chartjs-2.js.org",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/reactchartjs/react-chartjs-2/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/react-chartjs-2/-/react-chartjs-2-6.0.0.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/react-chartjs-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "react-dom",
+      "version": "19.3.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|react-dom@19.3.1",
+      "description": "React package for working with the DOM.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/react-dom@19.3.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/react/react.git#packages/react-dom",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://react.dev/",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/react/react/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/react-dom"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "react-router-dom",
+      "version": "7.18.8",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|react-router-dom@7.18.8",
+      "author": "Remix Software",
+      "description": "Declarative routing for React web applications",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/react-router-dom@7.18.8",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/remix-run/react-router.git#packages/react-router-dom",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/remix-run/react-router#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/remix-run/react-router/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.8.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=20.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/react-router-dom"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "react",
+      "version": "19.3.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|react@19.3.1",
+      "description": "React is a JavaScript library for building user interfaces.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/react@19.3.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/react/react.git#packages/react",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://react.dev/",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/react/react/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=0.10.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/react"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zod",
+      "version": "4.6.7",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|zod@4.6.7",
+      "author": "Colin McDonnell",
+      "description": "TypeScript-first schema declaration and validation library with static type inference",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/zod@4.6.7",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/colinhacks/zod.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://zod.dev",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/colinhacks/zod/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/zod"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "preact",
+      "version": "10.12.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|preact@10.12.1",
+      "description": "Fast 3kb React-compatible Virtual DOM library.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/preact@10.12.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/preactjs/preact.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://preactjs.com",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/preactjs/preact/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/preact/-/preact-10.12.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/preact"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "auth-js",
+      "group": "@supabase",
+      "version": "2.120.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/auth-js@2.120.1",
+      "author": "Supabase",
+      "description": "Official SDK for Supabase Auth",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40supabase/auth-js@2.120.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/supabase/supabase-js.git#packages/core/auth-js",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/tree/master/packages/core/auth-js",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@supabase/auth-js/-/auth-js-2.120.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=22.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@supabase/auth-js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "functions-js",
+      "group": "@supabase",
+      "version": "2.120.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/functions-js@2.120.1",
+      "author": "Supabase",
+      "description": "JS SDK to interact with Supabase Functions.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40supabase/functions-js@2.120.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/supabase/supabase-js.git#packages/core/functions-js",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/tree/master/packages/core/functions-js",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@supabase/functions-js/-/functions-js-2.120.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=22.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@supabase/functions-js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "postgrest-js",
+      "group": "@supabase",
+      "version": "2.120.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/postgrest-js@2.120.1",
+      "author": "Supabase",
+      "description": "Isomorphic PostgREST client",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40supabase/postgrest-js@2.120.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/supabase/supabase-js.git#packages/core/postgrest-js",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/tree/master/packages/core/postgrest-js",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@supabase/postgrest-js/-/postgrest-js-2.120.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=22.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@supabase/postgrest-js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "realtime-js",
+      "group": "@supabase",
+      "version": "2.120.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/realtime-js@2.120.1",
+      "author": "Supabase",
+      "description": "Listen to realtime updates to your PostgreSQL database",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40supabase/realtime-js@2.120.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/supabase/supabase-js.git#packages/core/realtime-js",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/tree/master/packages/core/realtime-js",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@supabase/realtime-js/-/realtime-js-2.120.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=22.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@supabase/realtime-js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "storage-js",
+      "group": "@supabase",
+      "version": "2.120.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/storage-js@2.120.1",
+      "author": "Supabase",
+      "description": "Isomorphic storage client for Supabase.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40supabase/storage-js@2.120.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/supabase/supabase-js.git#packages/core/storage-js",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/tree/master/packages/core/storage-js",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/supabase/supabase-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@supabase/storage-js/-/storage-js-2.120.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=22.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@supabase/storage-js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "color",
+      "group": "@kurkle",
+      "version": "0.6.6",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@kurkle/color@0.6.6",
+      "author": "Jukka Kurkela",
+      "description": "css color parsing, manupulation and conversion",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40kurkle/color@0.6.6",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/kurkle/color.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/kurkle/color#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/kurkle/color/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@kurkle/color/-/color-0.6.6.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@kurkle/color"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "react",
+      "group": "@types",
+      "version": "19.3.4",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@types/react@19.3.4",
+      "description": "TypeScript definitions for react",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40types/react@19.3.4",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/DefinitelyTyped/DefinitelyTyped.git#types/react",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@types/react/-/react-19.3.4.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@types/react"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "scheduler",
+      "version": "0.28.0",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|scheduler@0.28.0",
+      "description": "Cooperative scheduler for the browser environment.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/scheduler@0.28.0",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/react/react.git#packages/scheduler",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://react.dev/",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/react/react/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/scheduler"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "react-router",
+      "version": "7.18.8",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|react-router@7.18.8",
+      "author": "Remix Software",
+      "description": "Declarative routing for React",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/react-router@7.18.8",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/remix-run/react-router.git#packages/react-router",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/remix-run/react-router#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/remix-run/react-router/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/react-router/-/react-router-7.18.8.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=20.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/react-router"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tslib",
+      "version": "2.8.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|tslib@2.8.1",
+      "author": "Microsoft Corp.",
+      "description": "Runtime library for TypeScript helper functions",
+      "licenses": [
+        {
+          "license": {
+            "id": "0BSD"
+          }
+        }
+      ],
+      "purl": "pkg:npm/tslib@2.8.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/Microsoft/tslib.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://www.typescriptlang.org/",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/Microsoft/TypeScript/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/tslib"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "phoenix",
+      "group": "@supabase",
+      "version": "0.4.5",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/phoenix@0.4.5",
+      "author": "Chris McCord",
+      "description": "The official JavaScript client for the Phoenix web framework.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40supabase/phoenix@0.4.5",
+      "externalReferences": [
+        {
+          "url": "git://github.com/supabase/phoenix.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/supabase/phoenix#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/supabase/phoenix/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@supabase/phoenix/-/phoenix-0.4.5.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@supabase/phoenix"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "iceberg-js",
+      "version": "0.8.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|iceberg-js@0.8.1",
+      "author": "mandarini",
+      "description": "A small, framework-agnostic JavaScript/TypeScript client for the Apache Iceberg REST Catalog",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/iceberg-js@0.8.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/supabase/iceberg-js.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/supabase/iceberg-js#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/supabase/iceberg-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/iceberg-js/-/iceberg-js-0.8.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=20.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/iceberg-js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "csstype",
+      "version": "3.2.4",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|csstype@3.2.4",
+      "author": "Fredrik Nicol",
+      "description": "Strict TypeScript and Flow types for style based on MDN data",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/csstype@3.2.4",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/frenic/csstype.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/frenic/csstype#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/frenic/csstype/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/csstype"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cookie",
+      "version": "1.1.1",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|cookie@1.1.1",
+      "author": "Roman Shtylman",
+      "description": "HTTP server cookie parsing and serialization",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/cookie@1.1.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/jshttp/cookie.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/jshttp/cookie#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/jshttp/cookie/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/cookie/-/cookie-1.1.1.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=18"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/cookie"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "set-cookie-parser",
+      "version": "2.7.3",
+      "bom-ref": "hawamdiya-media-os@2.0.0-preview.1|set-cookie-parser@2.7.3",
+      "author": "Nathan Friedly",
+      "description": "Parses set-cookie headers into objects",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/set-cookie-parser@2.7.3",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/nfriedly/set-cookie-parser.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/nfriedly/set-cookie-parser",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/nfriedly/set-cookie-parser/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/set-cookie-parser/-/set-cookie-parser-2.7.3.tgz",
+          "type": "distribution",
+          "comment": "as detected from npm-ls property \"resolved\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/set-cookie-parser"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/core@6.1.22",
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/daygrid@6.1.22",
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/interaction@6.1.22",
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/list@6.1.22",
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/react@6.1.22",
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/timegrid@6.1.22",
+        "hawamdiya-media-os@2.0.0-preview.1|@supabase/supabase-js@2.120.1",
+        "hawamdiya-media-os@2.0.0-preview.1|chart.js@4.6.3",
+        "hawamdiya-media-os@2.0.0-preview.1|gsap@3.15.1",
+        "hawamdiya-media-os@2.0.0-preview.1|lucide-react@1.93.0",
+        "hawamdiya-media-os@2.0.0-preview.1|react-chartjs-2@6.0.0",
+        "hawamdiya-media-os@2.0.0-preview.1|react-dom@19.3.1",
+        "hawamdiya-media-os@2.0.0-preview.1|react-router-dom@7.18.8",
+        "hawamdiya-media-os@2.0.0-preview.1|react@19.3.1",
+        "hawamdiya-media-os@2.0.0-preview.1|zod@4.6.7"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/core@6.1.22",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|preact@10.12.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/daygrid@6.1.22",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/core@6.1.22"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/interaction@6.1.22",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/core@6.1.22"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/list@6.1.22",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/core@6.1.22"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/react@6.1.22",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/core@6.1.22",
+        "hawamdiya-media-os@2.0.0-preview.1|react-dom@19.3.1",
+        "hawamdiya-media-os@2.0.0-preview.1|react@19.3.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/timegrid@6.1.22",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/core@6.1.22",
+        "hawamdiya-media-os@2.0.0-preview.1|@fullcalendar/daygrid@6.1.22"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/supabase-js@2.120.1",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@supabase/auth-js@2.120.1",
+        "hawamdiya-media-os@2.0.0-preview.1|@supabase/functions-js@2.120.1",
+        "hawamdiya-media-os@2.0.0-preview.1|@supabase/postgrest-js@2.120.1",
+        "hawamdiya-media-os@2.0.0-preview.1|@supabase/realtime-js@2.120.1",
+        "hawamdiya-media-os@2.0.0-preview.1|@supabase/storage-js@2.120.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|chart.js@4.6.3",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@kurkle/color@0.6.6"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|gsap@3.15.1"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|lucide-react@1.93.0",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@types/react@19.3.4",
+        "hawamdiya-media-os@2.0.0-preview.1|react@19.3.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|react-chartjs-2@6.0.0",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|chart.js@4.6.3",
+        "hawamdiya-media-os@2.0.0-preview.1|react@19.3.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|react-dom@19.3.1",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|react@19.3.1",
+        "hawamdiya-media-os@2.0.0-preview.1|scheduler@0.28.0"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|react-router-dom@7.18.8",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|react-dom@19.3.1",
+        "hawamdiya-media-os@2.0.0-preview.1|react-router@7.18.8",
+        "hawamdiya-media-os@2.0.0-preview.1|react@19.3.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|react@19.3.1"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|zod@4.6.7"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|preact@10.12.1"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/auth-js@2.120.1",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/functions-js@2.120.1",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/postgrest-js@2.120.1",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/realtime-js@2.120.1",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@supabase/phoenix@0.4.5",
+        "hawamdiya-media-os@2.0.0-preview.1|tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/storage-js@2.120.1",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|iceberg-js@0.8.1",
+        "hawamdiya-media-os@2.0.0-preview.1|tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@kurkle/color@0.6.6"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@types/react@19.3.4",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|csstype@3.2.4"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|scheduler@0.28.0"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|react-router@7.18.8",
+      "dependsOn": [
+        "hawamdiya-media-os@2.0.0-preview.1|@types/react@19.3.4",
+        "hawamdiya-media-os@2.0.0-preview.1|cookie@1.1.1",
+        "hawamdiya-media-os@2.0.0-preview.1|react-dom@19.3.1",
+        "hawamdiya-media-os@2.0.0-preview.1|react@19.3.1",
+        "hawamdiya-media-os@2.0.0-preview.1|set-cookie-parser@2.7.3"
+      ]
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|tslib@2.8.1"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|@supabase/phoenix@0.4.5"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|iceberg-js@0.8.1"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|csstype@3.2.4"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|cookie@1.1.1"
+    },
+    {
+      "ref": "hawamdiya-media-os@2.0.0-preview.1|set-cookie-parser@2.7.3"
+    }
+  ]
+}
