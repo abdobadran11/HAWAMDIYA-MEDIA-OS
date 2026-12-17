@@ -34,4 +34,4 @@ export interface DB {
   evaluations: Evaluation[];
   audit: AuditEntry[];
 }
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;

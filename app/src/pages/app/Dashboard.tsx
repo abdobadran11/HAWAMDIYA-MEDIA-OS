@@ -12,11 +12,15 @@ import { money, planVsActual, visibleExpenses } from '@/core/finance';
 import { ROLE_LABELS } from '@/core/roles';
 import { GEAR_STATUS } from '@/core/gear';
 import { progressOf } from '@/core/podcast';
+import { ExecutiveDashboard, OperationsDashboard, SupervisoryDashboard } from './dashboards';
 
 export default function Dashboard() {
   const { me, db, can } = useApp();
   const name = useNames();
   if (!me) return null;
+  if (me.roles.includes('secretary_general')) return <ExecutiveDashboard />;
+  if (me.roles.includes('secretary_branch')) return <SupervisoryDashboard />;
+  if (me.roles.includes('media_head')) return <OperationsDashboard />;
   const leader = isLeadership(me);
   const myTasks = visibleTasks(db.tasks, me);
   const overdue = myTasks.filter((t) => isOverdue(t));

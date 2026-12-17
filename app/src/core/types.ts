@@ -129,6 +129,7 @@ export interface Episode {
   stages: PodcastStageState[];
   approvalIds: Partial<Record<'plan' | 'publish', ID>>;
   releaseUrl?: ParsedLink; shorts: ParsedLink[];
+  season?: number;
   finalReport?: string; archived: boolean; shootAt?: ISODate; publishAt?: ISODate;
   demoSample: boolean; createdAt: ISODate;
 }
