@@ -6,3 +6,9 @@ dist/
 *.log
 .DS_Store
 supabase/.temp/
+app/node_modules/
+app/dist/
+app/dev-dist/
+app/coverage/
+app/test-results/
+app/playwright-report/

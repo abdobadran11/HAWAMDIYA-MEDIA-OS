@@ -1,0 +1,106 @@
+import type { Account, AuditEntry, ID, Notification, NotifCategory } from '@/core/types';
+import { can, type Permission } from '@/core/roles';
+import type { DB } from './db';
+import { DB_VERSION } from './db';
+import { buildSeed } from './seed';
+
+export const APP_MODE: 'preview' | 'stable' = typeof __APP_MODE__ === 'undefined' ? 'preview' : __APP_MODE__;
+const STORAGE_KEY = 'hmos.preview.db.v' + DB_VERSION;
+const SESSION_KEY = 'hmos.preview.session';
+
+export interface SessionState { userId: ID | null; pending2fa: ID | null }
+
+let counter = 0;
+export const newId = (p: string) => `${p}_${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+export class Store {
+  private _db: DB;
+  private _session: SessionState = { userId: null, pending2fa: null };
+  private listeners = new Set<() => void>();
+  private persist: boolean;
+  /** Bumped on every change; used as the React snapshot. */
+  rev = 0;
+
+  constructor(opts: { persist?: boolean; now?: Date; db?: DB } = {}) {
+    this.persist = opts.persist ?? false;
+    this._db = opts.db ?? this.load() ?? buildSeed(opts.now ?? new Date());
+    if (this.persist) {
+      try {
+        const sid = sessionStorage.getItem(SESSION_KEY);
+        if (sid && this._db.accounts.some((a) => a.id === sid && a.status === 'active')) this._session = { userId: sid, pending2fa: null };
+      } catch { /* ignore */ }
+    }
+  }
+
+  private load(): DB | null {
+    if (!this.persist) return null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const db = JSON.parse(raw) as DB;
+      return db.version === DB_VERSION ? db : null;
+    } catch { return null; }
+  }
+
+  get db(): DB { return this._db; }
+  get session(): SessionState { return this._session; }
+  get me(): Account | null { return this._session.userId ? this._db.accounts.find((a) => a.id === this._session.userId) ?? null : null; }
+
+  subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
+  getSnapshot = () => this.rev;
+  private emit() {
+    this.rev++;
+    if (this.persist) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this._db)); } catch { /* quota */ } }
+    this.listeners.forEach((l) => l());
+  }
+
+  /** Replace the DB through a pure mutator. Everything that changes data goes through here. */
+  commit(mut: (d: DB) => DB, audit?: Omit<AuditEntry, 'id' | 'at' | 'actor'> & { actor?: ID | 'system' }) {
+    let next = mut(this._db);
+    if (audit) {
+      const entry: AuditEntry = { id: newId('aud'), at: new Date().toISOString(), actor: audit.actor ?? this._session.userId ?? 'system', action: audit.action, entity: audit.entity, entityId: audit.entityId, detail: audit.detail };
+      next = { ...next, audit: [...next.audit, entry] };
+    }
+    this._db = next;
+    this.emit();
+  }
+
+  setSession(s: SessionState) {
+    this._session = s;
+    if (this.persist) { try { if (s.userId) sessionStorage.setItem(SESSION_KEY, s.userId); else sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ } }
+    this.emit();
+  }
+
+  /** Throws unless the signed-in user holds the permission. Used by every action. */
+  require(p: Permission): Account {
+    const u = this.me;
+    if (!u) throw new Error('يلزم تسجيل الدخول');
+    if (u.status !== 'active') throw new Error('الحساب غير نشط');
+    if (!can(u, p)) throw new Error('غير مصرح لك بهذا الإجراء');
+    return u;
+  }
+  requireUser(): Account {
+    const u = this.me;
+    if (!u || u.status !== 'active') throw new Error('يلزم تسجيل الدخول بحساب نشط');
+    return u;
+  }
+
+  notify(userIds: ID[], n: { category: NotifCategory; title: string; body?: string; link?: string; priority?: Notification['priority']; requiresAck?: boolean }) {
+    const unique = [...new Set(userIds)].filter((id) => id !== this._session.userId || n.category === 'overdue');
+    if (!unique.length) return;
+    const at = new Date().toISOString();
+    const items: Notification[] = unique.map((userId) => ({
+      id: newId('ntf'), userId, category: n.category, priority: n.priority ?? 'normal', title: n.title, body: n.body ?? '', link: n.link, at, read: false, requiresAck: !!n.requiresAck,
+    }));
+    this._db = { ...this._db, notifications: [...items, ...this._db.notifications] };
+  }
+
+  resetDemo(now = new Date()) {
+    this._db = buildSeed(now);
+    this._session = { userId: null, pending2fa: null };
+    if (this.persist) { try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ } }
+    this.emit();
+  }
+}
+
+declare const __APP_MODE__: 'preview' | 'stable';

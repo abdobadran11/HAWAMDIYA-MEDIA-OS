@@ -1,0 +1,627 @@
+import type {
+  Account, ApprovalKind, Decision, ApprovalRequest, ArchiveItem, CalItem, ContentItem, ContentStatus, DecisionKind, Episode, Expense, GearItem, ID,
+  KbArticle, KbStatus, Message, MessageKind, Plan, Task, TaskStatus,
+} from '@/core/types';
+import * as appr from '@/core/approvals';
+import * as tsk from '@/core/tasks';
+import * as pod from '@/core/podcast';
+import * as cal from '@/core/calendar';
+import * as gear from '@/core/gear';
+import * as arc from '@/core/archive';
+import * as cnt from '@/core/content';
+import { validateExpense } from '@/core/finance';
+import { canGrantRole, can, hasRole, isLeadership, ROLE_KEYS, type RoleKey } from '@/core/roles';
+import type { AccountStatus } from '@/core/roles';
+import { parseMediaLink } from '@/core/links';
+import { DEMO_2FA_CODE } from './seed';
+import { Store, newId } from './store';
+import type { DB } from './db';
+
+type Lists = {
+  plans: Plan; expenses: Expense; content: ContentItem; tasks: Task; decisions: Decision; kb: KbArticle; episodes: Episode;
+  calendar: CalItem; messages: Message; gear: GearItem; archive: ArchiveItem;
+};
+
+const now = () => new Date().toISOString();
+const must = <T,>(v: T | undefined | null, msg: string): T => { if (v == null) throw new Error(msg); return v; };
+
+/** All state-changing operations. Every one re-checks permissions; the UI is never the only gate. */
+export function makeActions(st: Store) {
+  const upd = <K extends keyof Lists>(key: K, id: ID, fn: (x: Lists[K]) => Lists[K]) => {
+    st.commit((d) => ({ ...d, [key]: (d[key] as unknown as Lists[K][]).map((x) => ((x as { id: ID }).id === id ? fn(x) : x)) }) as DB);
+  };
+  const acc = (id: ID) => st.db.accounts.find((a) => a.id === id);
+  const leaders = () => st.db.accounts.filter((a) => isLeadership(a)).map((a) => a.id);
+  const approversOf = (r: ApprovalRequest) => st.db.accounts.filter((a) => appr.canDecide(r, a, st.db.accounts).ok).map((a) => a.id);
+  const approval = (id: ID) => must(st.db.approvals.find((a) => a.id === id), 'الطلب غير موجود');
+
+  /* ───────── auth & accounts ───────── */
+  const auth = {
+    login(email: string, password: string) {
+      const a = st.db.accounts.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
+      // same message for unknown account and wrong password (no account enumeration)
+      if (!a || st.db.passwords[a.email] !== password) throw new Error('بيانات الدخول غير صحيحة');
+      if (a.status === 'pending') throw new Error('حسابك قيد المراجعة ولم يُفعَّل بعد');
+      if (a.status === 'suspended') throw new Error('الحساب موقوف مؤقتًا');
+      if (a.status === 'banned') throw new Error('تم حظر هذا الحساب');
+      if (a.twoFactor) { st.setSession({ userId: null, pending2fa: a.id }); return { needs2fa: true as const }; }
+      auth.finish(a);
+      return { needs2fa: false as const };
+    },
+    verify2fa(code: string) {
+      const id = st.session.pending2fa;
+      const a = id ? acc(id) : null;
+      if (!a) throw new Error('انتهت الجلسة، أعد تسجيل الدخول');
+      if (code.trim() !== DEMO_2FA_CODE) throw new Error('رمز التحقق غير صحيح');
+      auth.finish(a);
+    },
+    finish(a: Account) {
+      st.commit((d) => ({ ...d, sessions: [...d.sessions.filter((s) => s.userId !== a.id).map((s) => ({ ...s, current: false })), { id: newId('ses'), userId: a.id, device: 'متصفح حالي', at: now(), current: true }] }), { actor: a.id, action: 'login', entity: 'account', entityId: a.id, detail: 'تسجيل دخول' });
+      st.setSession({ userId: a.id, pending2fa: null });
+    },
+    logout() {
+      const u = st.me;
+      if (u) st.commit((d) => ({ ...d, sessions: d.sessions.filter((s) => s.userId !== u.id) }), { action: 'logout', entity: 'account', entityId: u.id, detail: 'تسجيل خروج' });
+      st.setSession({ userId: null, pending2fa: null });
+    },
+    /** Public sign-up creates a JOIN REQUEST only: no account, no role, no status chosen by the user. */
+    signup(input: { name: string; email: string; wantedRole: string; note: string }) {
+      const name = input.name.trim(); const email = input.email.trim().toLowerCase();
+      if (name.length < 3) throw new Error('اكتب الاسم الكامل');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('البريد الإلكتروني غير صحيح');
+      if (st.db.joinRequests.some((j) => j.email === email && j.status === 'pending')) throw new Error('يوجد طلب سابق قيد المراجعة بهذا البريد');
+      st.commit((d) => ({ ...d, joinRequests: [...d.joinRequests, { id: newId('jr'), name, email, wantedRole: input.wantedRole.slice(0, 80), note: input.note.slice(0, 500), at: now(), status: 'pending' }] }),
+        { actor: 'system', action: 'join_request', entity: 'join_request', entityId: email, detail: 'طلب انضمام جديد' });
+      const mh = st.db.accounts.filter((a) => hasRole(a, 'media_head')).map((a) => a.id);
+      st.notify(mh, { category: 'system', title: 'طلب انضمام جديد', body: name, link: '/app/team?tab=join' });
+    },
+    resetPasswordDemo(_email: string) { /* Preview never sends email; the UI says so explicitly. */ },
+    reviewJoin(id: ID, accept: boolean, roles: RoleKey[] = ['member']) {
+      const me = st.require('accounts.review');
+      const jr = must(st.db.joinRequests.find((j) => j.id === id), 'الطلب غير موجود');
+      if (jr.status !== 'pending') throw new Error('تمت مراجعة الطلب');
+      if (accept) {
+        for (const r of roles) { const g = canGrantRole(me, { id: 'new', status: 'active', roles: [] }, r); if (!g.ok) throw new Error(g.reason); }
+      }
+      const newAcc: Account | null = accept ? { id: newId('u'), name: jr.name, email: jr.email, orgTitle: jr.wantedRole || 'عضو', roles, status: 'active', twoFactor: false, skills: [], createdAt: now() } : null;
+      st.commit((d) => ({
+        ...d, joinRequests: d.joinRequests.map((j) => (j.id === id ? { ...j, status: accept ? 'accepted' : 'rejected', reviewedBy: me.id } : j)),
+        accounts: newAcc ? [...d.accounts, newAcc] : d.accounts, passwords: newAcc ? { ...d.passwords, [newAcc.email]: 'Demo#2026' } : d.passwords,
+      }), { action: accept ? 'join_accept' : 'join_reject', entity: 'join_request', entityId: id, detail: jr.name });
+    },
+    setStatus(userId: ID, status: AccountStatus) {
+      const me = st.require('accounts.manage');
+      if (me.id === userId) throw new Error('لا يجوز تغيير حالة حسابك بنفسك');
+      const t = must(acc(userId), 'الحساب غير موجود');
+      if (isLeadership(t) && !can(me, 'roles.grant_leadership')) throw new Error('الحسابات القيادية لا يغيّر حالتها أمين الإعلام');
+      st.commit((d) => ({
+        ...d, accounts: d.accounts.map((a) => (a.id === userId ? { ...a, status } : a)),
+        roleChanges: [...d.roleChanges, { id: newId('rc'), at: now(), by: me.id, target: userId, before: t.roles, after: t.roles, statusBefore: t.status, statusAfter: status }],
+      }), { action: 'status_change', entity: 'account', entityId: userId, detail: `${t.status} → ${status}` });
+    },
+    setRoles(userId: ID, roles: RoleKey[]) {
+      const me = st.requireUser();
+      const t = must(acc(userId), 'الحساب غير موجود');
+      for (const r of roles) if (!ROLE_KEYS.includes(r)) throw new Error('دور غير معروف');
+      const added = roles.filter((r) => !t.roles.includes(r));
+      const removed = t.roles.filter((r) => !roles.includes(r));
+      for (const r of added) { const g = canGrantRole(me, t, r); if (!g.ok) throw new Error(g.reason); }
+      for (const r of removed) {
+        if (me.id === t.id) throw new Error('لا يجوز تعديل صلاحيات الحساب الذاتي');
+        const need = ['secretary_general', 'secretary_branch'].includes(r) ? 'roles.grant_leadership' : 'roles.grant';
+        if (!can(me, need)) throw new Error('غير مصرح بسحب هذا الدور');
+      }
+      st.commit((d) => ({
+        ...d, accounts: d.accounts.map((a) => (a.id === userId ? { ...a, roles } : a)),
+        roleChanges: [...d.roleChanges, { id: newId('rc'), at: now(), by: me.id, target: userId, before: t.roles, after: roles, statusBefore: t.status, statusAfter: t.status }],
+      }), { action: 'roles_change', entity: 'account', entityId: userId, detail: `${t.roles.join(',')} → ${roles.join(',')}` });
+      st.notify([userId], { category: 'system', title: 'تم تحديث أدوارك', body: roles.join('، ') });
+    },
+    /** Profile edits can never touch roles, status or 2FA flag. */
+    updateProfile(patch: { name?: string; skills?: string[] }) {
+      const me = st.requireUser();
+      st.commit((d) => ({ ...d, accounts: d.accounts.map((a) => (a.id === me.id ? { ...a, name: (patch.name ?? a.name).trim().slice(0, 80) || a.name, skills: (patch.skills ?? a.skills).slice(0, 15) } : a)) }),
+        { action: 'profile_update', entity: 'account', entityId: me.id, detail: 'تحديث الملف الشخصي' });
+    },
+    revokeSession(id: ID) {
+      const me = st.requireUser();
+      st.commit((d) => ({ ...d, sessions: d.sessions.filter((s) => !(s.id === id && s.userId === me.id)) }), { action: 'session_revoke', entity: 'session', entityId: id, detail: '' });
+    },
+  };
+
+  /* ───────── approvals ───────── */
+  const approvals = {
+    request(args: { kind: ApprovalKind; title: string; subject: { type: string; id: ID }; attachments?: string[] }): ApprovalRequest {
+      const me = st.requireUser();
+      if (!can(me, 'approvals.request') && !can(me, 'finance.request')) throw new Error('غير مصرح برفع طلب اعتماد');
+      const dup = st.db.approvals.find((a) => a.subject.type === args.subject.type && a.subject.id === args.subject.id && a.kind === args.kind && ['pending', 'changes_requested'].includes(appr.statusOf(a)));
+      if (dup) throw new Error('يوجد طلب اعتماد مفتوح لنفس العنصر');
+      const r = appr.createRequest({ ...args, requestedBy: me.id });
+      st.commit((d) => ({ ...d, approvals: [...d.approvals, r] }), { action: 'approval_request', entity: 'approval', entityId: r.id, detail: r.title });
+      st.notify(approversOf(r), { category: 'approval', priority: 'high', title: 'طلب اعتماد جديد', body: r.title, link: '/app/approvals', requiresAck: false });
+      return r;
+    },
+    decide(id: ID, decision: DecisionKind, comment: string) {
+      const me = st.requireUser();
+      const r = approval(id);
+      const next = appr.decide(r, me, decision, comment, st.db.accounts);
+      st.commit((d) => ({ ...d, approvals: d.approvals.map((a) => (a.id === id ? next : a)) }), { action: `approval_${decision}`, entity: 'approval', entityId: id, detail: comment });
+      const s = appr.statusOf(next);
+      st.notify([r.requestedBy], { category: 'approval', priority: 'high', title: s === 'approved' ? 'تم اعتماد طلبك' : s === 'rejected' ? 'تم رفض طلبك' : s === 'changes_requested' ? 'مطلوب تعديل على طلبك' : 'تقدّم طلبك للمرحلة التالية', body: r.title, link: '/app/approvals' });
+      if (s === 'pending') st.notify(approversOf(next), { category: 'approval', title: 'طلب اعتماد بانتظارك', body: r.title, link: '/app/approvals' });
+      afterApproval(next);
+    },
+    resubmit(id: ID, note: string) {
+      const me = st.requireUser();
+      const next = appr.resubmit(approval(id), me, note);
+      st.commit((d) => ({ ...d, approvals: d.approvals.map((a) => (a.id === id ? next : a)) }), { action: 'approval_resubmit', entity: 'approval', entityId: id, detail: note });
+      st.notify(approversOf(next), { category: 'approval', title: 'إعادة تقديم طلب اعتماد', body: next.title, link: '/app/approvals' });
+    },
+    withdraw(id: ID) {
+      const me = st.requireUser();
+      const next = appr.withdraw(approval(id), me);
+      st.commit((d) => ({ ...d, approvals: d.approvals.map((a) => (a.id === id ? next : a)) }), { action: 'approval_withdraw', entity: 'approval', entityId: id, detail: '' });
+    },
+    comment(id: ID, text: string) {
+      const me = st.requireUser();
+      if (!text.trim()) throw new Error('اكتب التعليق');
+      const r = approval(id);
+      const involved = r.requestedBy === me.id || can(me, 'approvals.view_all') || appr.canDecide(r, me, st.db.accounts).ok;
+      if (!involved) throw new Error('غير مصرح');
+      st.commit((d) => ({ ...d, approvals: d.approvals.map((a) => (a.id === id ? appr.addComment(a, me.id, text.trim().slice(0, 1000)) : a)) }), { action: 'approval_comment', entity: 'approval', entityId: id, detail: '' });
+    },
+  };
+  /** Keeps linked subjects in step when a decision completes a request. */
+  function afterApproval(r: ApprovalRequest) {
+    const s = appr.statusOf(r);
+    if (r.subject.type === 'plan') upd('plans', r.subject.id, (p) => ({ ...p, status: s === 'approved' ? 'approved' : s === 'rejected' ? 'rejected' : 'submitted' }));
+    if (r.subject.type === 'expense') upd('expenses', r.subject.id, (e) => ({ ...e, status: s === 'approved' ? 'approved' : s === 'rejected' ? 'rejected' : 'pending', history: [...e.history, { at: now(), by: st.me?.id ?? 'system', text: `الاعتماد: ${appr.STATUS_LABELS[s]}` }] }));
+    if (r.subject.type === 'content' && s === 'approved') upd('content', r.subject.id, (c) => (c.status === 'in_review' ? { ...c, status: 'approved', approvalId: r.id } : c));
+  }
+
+  /* ───────── plans & decisions ───────── */
+  const plans = {
+    save(p: Partial<Plan> & { title: string }): Plan {
+      const me = st.require('plans.write');
+      if (!p.title.trim()) throw new Error('عنوان الخطة مطلوب');
+      const existing = p.id ? st.db.plans.find((x) => x.id === p.id) : undefined;
+      if (existing && !['draft', 'rejected'].includes(existing.status)) {
+        // editing an approved/submitted plan is a material change → needs re-approval
+        if (existing.approvalId) {
+          const r = approval(existing.approvalId);
+          const voided = appr.invalidateForMaterialChange(r, me, 'تعديل على الخطة');
+          st.commit((d) => ({ ...d, approvals: d.approvals.map((a) => (a.id === r.id ? voided : a)) }));
+        }
+      }
+      const plan: Plan = {
+        id: existing?.id ?? newId('pl'), title: p.title.trim(), period: p.period ?? existing?.period ?? 'monthly', owner: existing?.owner ?? me.id,
+        start: p.start ?? existing?.start ?? now(), end: p.end ?? existing?.end ?? now(), objectives: p.objectives ?? existing?.objectives ?? [], resources: p.resources ?? existing?.resources ?? '',
+        cost: Math.max(0, Number(p.cost ?? existing?.cost ?? 0) || 0), tasks: existing?.tasks ?? [], deliverables: p.deliverables ?? existing?.deliverables ?? [],
+        kpis: p.kpis ?? existing?.kpis ?? [], risks: p.risks ?? existing?.risks ?? [], approvalId: existing?.approvalId, progress: p.progress ?? existing?.progress ?? 0,
+        status: existing ? (['approved', 'in_execution', 'submitted'].includes(existing.status) ? 'draft' : existing.status) : 'draft', finalReport: existing?.finalReport, createdAt: existing?.createdAt ?? now(),
+      };
+      st.commit((d) => ({ ...d, plans: existing ? d.plans.map((x) => (x.id === plan.id ? plan : x)) : [...d.plans, plan] }), { action: existing ? 'plan_update' : 'plan_create', entity: 'plan', entityId: plan.id, detail: plan.title });
+      return plan;
+    },
+    submit(id: ID) {
+      st.require('plans.submit');
+      const p = must(st.db.plans.find((x) => x.id === id), 'الخطة غير موجودة');
+      if (!p.objectives.length) throw new Error('أضف هدفًا واحدًا على الأقل قبل الرفع');
+      const existingReq = p.approvalId ? approval(p.approvalId) : null;
+      if (existingReq && appr.statusOf(existingReq) === 'changes_requested') { approvals.resubmit(existingReq.id, 'تعديل بعد الملاحظات'); upd('plans', id, (x) => ({ ...x, status: 'submitted' })); return; }
+      const r = approvals.request({ kind: 'plan', title: `اعتماد خطة: ${p.title}`, subject: { type: 'plan', id } });
+      upd('plans', id, (x) => ({ ...x, status: 'submitted', approvalId: r.id }));
+    },
+    setProgress(id: ID, progress: number) {
+      st.require('plans.write');
+      const p = must(st.db.plans.find((x) => x.id === id), 'الخطة غير موجودة');
+      if (!['approved', 'in_execution'].includes(p.status)) throw new Error('لا يبدأ تنفيذ الخطة قبل اعتمادها');
+      upd('plans', id, (x) => ({ ...x, progress: Math.max(0, Math.min(100, Math.round(progress))), status: 'in_execution' }));
+    },
+    close(id: ID, report: string) {
+      st.require('plans.write');
+      if (!report.trim()) throw new Error('التقرير النهائي مطلوب');
+      upd('plans', id, (x) => ({ ...x, finalReport: report.trim(), status: 'closed', progress: 100 }));
+    },
+  };
+  const decisions = {
+    issue(input: { title: string; body: string; kind: 'decision' | 'directive'; createTask?: { assignee: ID; dueAt: string } }) {
+      const me = st.require('decisions.issue');
+      if (!input.title.trim() || !input.body.trim()) throw new Error('العنوان والنص مطلوبان');
+      let taskId: ID | undefined;
+      if (input.createTask) {
+        const t = tasks.createInternal(me, { title: `تنفيذ: ${input.title}`, description: input.body, assigneeIds: [input.createTask.assignee], dueAt: input.createTask.dueAt, priority: 'high', link: { type: 'decision', id: 'pending' } });
+        taskId = t.id;
+      }
+      const dec = { id: newId('dc'), title: input.title.trim(), body: input.body.trim(), issuedBy: me.id, issuedAt: now(), kind: input.kind, followUp: { taskId, status: 'open' as const } };
+      st.commit((d) => ({ ...d, decisions: [...d.decisions, dec] }), { action: 'decision_issue', entity: 'decision', entityId: dec.id, detail: dec.title });
+      const everyone = st.db.accounts.filter((a) => a.status === 'active' && can(a, 'decisions.view')).map((a) => a.id);
+      st.notify(everyone, { category: 'decision', priority: 'high', title: input.kind === 'decision' ? 'قرار جديد' : 'توجيه جديد', body: dec.title, link: '/app/decisions', requiresAck: true });
+    },
+    setFollowUp(id: ID, status: 'open' | 'in_progress' | 'implemented') {
+      const me = st.requireUser();
+      if (!(can(me, 'decisions.issue') || can(me, 'tasks.review'))) throw new Error('غير مصرح');
+      upd('decisions', id, (x) => ({ ...x, followUp: { ...x.followUp, status } }));
+    },
+    // Intentionally NO edit / delete: decisions are immutable. A correction is a new decision that supersedes the old one.
+  };
+
+  function createTaskInternal(me: Account, i: { title: string; description?: string; assigneeIds: ID[]; dueAt: string; priority?: Task['priority']; scope?: Task['scope']; scopeName?: string; requiresApprovalId?: ID; link?: Task['link'] }): Task {
+      if (!i.title.trim()) throw new Error('عنوان التكليف مطلوب');
+      if (!i.assigneeIds.length) throw new Error('حدد مكلَّفًا واحدًا على الأقل');
+      for (const id of i.assigneeIds) { const a = acc(id); if (!a || a.status !== 'active') throw new Error('لا يمكن تكليف حساب غير نشط'); }
+      const t: Task = {
+        id: newId('tk'), title: i.title.trim(), description: (i.description ?? '').trim(), scope: i.scope ?? (i.assigneeIds.length > 1 ? 'group' : 'individual'), scopeName: i.scopeName,
+        assigneeIds: i.assigneeIds, responsibleId: i.assigneeIds[0], createdBy: me.id, priority: i.priority ?? 'normal', dueAt: i.dueAt, status: 'assigned', progress: 0,
+        subtasks: [], checklist: [], comments: [], attachments: [], activity: [{ at: now(), by: me.id, text: 'إنشاء وإسناد التكليف' }], requiresApprovalId: i.requiresApprovalId, link: i.link, createdAt: now(),
+      };
+      st.commit((d) => ({ ...d, tasks: [...d.tasks, t] }), { action: 'task_create', entity: 'task', entityId: t.id, detail: t.title });
+      st.notify(t.assigneeIds, { category: 'task', priority: t.priority === 'urgent' ? 'high' : 'normal', title: 'تكليف جديد', body: t.title, link: '/app/tasks', requiresAck: true });
+      return t;
+    }
+
+  /* ───────── tasks ───────── */
+  const tasks = {
+    createInternal: createTaskInternal,
+    create(i: Parameters<typeof createTaskInternal>[1]) {
+      const me = st.require('tasks.create');
+      return tasks.createInternal(me, i);
+    },
+    transition(id: ID, to: TaskStatus, note?: string) {
+      const me = st.requireUser();
+      const t = must(st.db.tasks.find((x) => x.id === id), 'التكليف غير موجود');
+      const next = tsk.transition(t, to, me, { approvals: st.db.approvals, note });
+      st.commit((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === id ? next : x)) }), { action: `task_${to}`, entity: 'task', entityId: id, detail: note ?? '' });
+      if (to === 'submitted') st.notify([t.createdBy], { category: 'task', title: 'تم تسليم تكليف للمراجعة', body: t.title, link: '/app/tasks' });
+      if (to === 'done') st.notify(t.assigneeIds, { category: 'task', title: 'تم اعتماد إنجازك', body: t.title, link: '/app/tasks' });
+      if (to === 'changes_requested') st.notify(t.assigneeIds, { category: 'task', priority: 'high', title: 'أُعيد فتح التكليف', body: `${t.title}${note ? ` — ${note}` : ''}`, link: '/app/tasks' });
+      if (to === 'acknowledged') st.notify([t.createdBy], { category: 'task', title: 'تم استلام التكليف', body: t.title, link: '/app/tasks' });
+    },
+    setProgress(id: ID, pct: number) {
+      const me = st.requireUser();
+      upd('tasks', id, (t) => tsk.setProgress(t, pct, me));
+    },
+    comment(id: ID, text: string) {
+      const me = st.requireUser();
+      const t = must(st.db.tasks.find((x) => x.id === id), 'التكليف غير موجود');
+      if (!tsk.visibleTasks([t], me).length) throw new Error('غير مصرح');
+      if (!text.trim()) throw new Error('اكتب التعليق');
+      upd('tasks', id, (x) => ({ ...x, comments: [...x.comments, { id: newId('cm'), by: me.id, text: text.trim().slice(0, 1000), at: now() }] }));
+      st.notify([...t.assigneeIds, t.createdBy], { category: 'task', title: 'تعليق جديد', body: t.title, link: '/app/tasks' });
+    },
+    toggleChecklist(id: ID, itemId: ID) {
+      const me = st.requireUser();
+      upd('tasks', id, (t) => { if (!tsk.isAssignee(t, me) && t.createdBy !== me.id) throw new Error('غير مصرح'); return { ...t, checklist: t.checklist.map((c) => (c.id === itemId ? { ...c, done: !c.done } : c)) }; });
+    },
+    addChecklist(id: ID, text: string) {
+      const me = st.requireUser();
+      upd('tasks', id, (t) => { if (!tsk.isAssignee(t, me) && t.createdBy !== me.id) throw new Error('غير مصرح'); if (!text.trim()) throw new Error('اكتب البند'); return { ...t, checklist: [...t.checklist, { id: newId('ck'), text: text.trim(), done: false }] }; });
+    },
+    requestExtension(id: ID, to: string, reason: string) {
+      const me = st.requireUser();
+      const t = must(st.db.tasks.find((x) => x.id === id), 'التكليف غير موجود');
+      const next = tsk.requestExtension(t, me, to, reason);
+      upd('tasks', id, () => next);
+      st.notify([t.createdBy], { category: 'task', title: 'طلب تمديد موعد', body: t.title, link: '/app/tasks' });
+    },
+    decideExtension(id: ID, grant: boolean) {
+      const me = st.requireUser();
+      const t = must(st.db.tasks.find((x) => x.id === id), 'التكليف غير موجود');
+      upd('tasks', id, () => tsk.decideExtension(t, me, grant));
+      st.notify(t.assigneeIds, { category: 'task', title: grant ? 'تمت الموافقة على التمديد' : 'تم رفض التمديد', body: t.title, link: '/app/tasks' });
+    },
+    reassign(id: ID, assigneeIds: ID[], responsibleId: ID) {
+      const me = st.requireUser();
+      const t = must(st.db.tasks.find((x) => x.id === id), 'التكليف غير موجود');
+      for (const a of assigneeIds) if (acc(a)?.status !== 'active') throw new Error('لا يمكن الإسناد لحساب غير نشط');
+      upd('tasks', id, () => tsk.reassign(t, me, assigneeIds, responsibleId));
+      st.notify(assigneeIds, { category: 'task', title: 'أُسنِد إليك تكليف', body: t.title, link: '/app/tasks', requiresAck: true });
+    },
+    ackNotification: undefined as never,
+  };
+  delete (tasks as Partial<typeof tasks>).ackNotification;
+
+  /* ───────── CMS ───────── */
+  const content = {
+    create(i: { type: ContentItem['type']; title: string; summary: string; body: string; links?: string[] }): ContentItem {
+      const me = st.require('content.write');
+      if (!i.title.trim()) throw new Error('العنوان مطلوب');
+      const media = (i.links ?? []).filter((l) => l.trim()).map((l) => { const p = parseMediaLink(l); if (!p.ok) throw new Error(`${l}: ${p.error}`); return p; });
+      const c: ContentItem = { id: newId('ct'), type: i.type, title: i.title.trim(), summary: i.summary.trim(), body: i.body.trim(), media, images: [], status: 'draft', author: me.id, createdAt: now(), updatedAt: now(), demoSample: false, revisions: [{ at: now(), by: me.id, note: 'إنشاء', title: i.title.trim() }] };
+      st.commit((d) => ({ ...d, content: [...d.content, c] }), { action: 'content_create', entity: 'content', entityId: c.id, detail: c.title });
+      return c;
+    },
+    edit(id: ID, patch: { title?: string; summary?: string; body?: string; links?: string[] }, material = true) {
+      const me = st.requireUser();
+      const c = must(st.db.content.find((x) => x.id === id), 'المحتوى غير موجود');
+      const media = patch.links ? patch.links.filter((l) => l.trim()).map((l) => { const p = parseMediaLink(l); if (!p.ok) throw new Error(`${l}: ${p.error}`); return p; }) : undefined;
+      upd('content', id, () => cnt.editContent(c, { title: patch.title, summary: patch.summary, body: patch.body, ...(media ? { media } : {}) } as never, me, material));
+    },
+    move(id: ID, to: ContentStatus, scheduledAt?: string) {
+      const me = st.requireUser();
+      const c = must(st.db.content.find((x) => x.id === id), 'المحتوى غير موجود');
+      upd('content', id, () => cnt.moveContent(c, to, me, st.db.approvals, { scheduledAt }));
+      st.commit((d) => d, { action: `content_${to}`, entity: 'content', entityId: id, detail: c.title });
+      if (to === 'in_review') st.notify(st.db.accounts.filter((a) => can(a, 'content.approve') && a.id !== me.id).map((a) => a.id), { category: 'content', title: 'محتوى بانتظار المراجعة', body: c.title, link: '/app/cms' });
+    },
+    requestPublish(id: ID) {
+      const c = must(st.db.content.find((x) => x.id === id), 'المحتوى غير موجود');
+      const r = approvals.request({ kind: 'publish', title: `اعتماد نشر: ${c.title}`, subject: { type: 'content', id } });
+      upd('content', id, (x) => ({ ...x, approvalId: r.id, status: x.status === 'draft' ? 'in_review' : x.status }));
+    },
+  };
+
+  /* ───────── knowledge base ───────── */
+  const kb = {
+    save(a: Partial<KbArticle> & { title: string; section: KbArticle['section'] }) {
+      const me = st.require('kb.manage');
+      if (!a.title.trim()) throw new Error('العنوان مطلوب');
+      const ex = a.id ? st.db.kb.find((x) => x.id === a.id) : undefined;
+      const art: KbArticle = { id: ex?.id ?? newId('kb'), section: a.section, title: a.title.trim(), body: (a.body ?? ex?.body ?? '').trim(), tags: a.tags ?? ex?.tags ?? [], status: 'draft', source: a.source ?? ex?.source ?? null, updatedAt: now(), demoSample: false, role: a.role ?? ex?.role };
+      st.commit((d) => ({ ...d, kb: ex ? d.kb.map((x) => (x.id === art.id ? art : x)) : [...d.kb, art] }), { action: 'kb_save', entity: 'kb', entityId: art.id, detail: `${me.id}:${art.title}` });
+    },
+    /** draft → in_review (kb.manage) → approved (kb.review, internal) → published (kb.publish, public). Never skips a step. */
+    move(id: ID, to: KbStatus) {
+      const me = st.requireUser();
+      const a = must(st.db.kb.find((x) => x.id === id), 'المقال غير موجود');
+      const order: KbStatus[] = ['draft', 'in_review', 'approved', 'published'];
+      const from = order.indexOf(a.status); const target = order.indexOf(to);
+      if (target !== from + 1 && !(target < from)) throw new Error('لا يمكن تخطي مرحلة المراجعة');
+      const need = to === 'published' ? 'kb.publish' : to === 'approved' ? 'kb.review' : 'kb.manage';
+      if (!can(me, need)) throw new Error('غير مصرح بهذه المرحلة');
+      if (to === 'published' && a.demoSample) throw new Error('المحتوى التجريبي لا يُنشر للعموم');
+      upd('kb', id, (x) => ({ ...x, status: to, reviewedBy: me.id, updatedAt: now() }));
+      st.commit((d) => d, { action: `kb_${to}`, entity: 'kb', entityId: id, detail: a.title });
+    },
+  };
+
+  /* ───────── podcast ───────── */
+  const podcast = {
+    create(i: { title: string; topic: string; secretariat: string }): Episode {
+      const me = st.require('podcast.manage');
+      if (!i.title.trim()) throw new Error('عنوان الحلقة مطلوب');
+      const n = Math.max(0, ...st.db.episodes.map((e) => e.number)) + 1;
+      const ep: Episode = { id: newId('ep'), number: n, title: i.title.trim(), topic: i.topic.trim(), secretariat: i.secretariat.trim(), stages: pod.newStages(), approvalIds: {}, shorts: [], archived: false, demoSample: false, createdAt: now() };
+      st.commit((d) => ({ ...d, episodes: [...d.episodes, ep] }), { action: 'episode_create', entity: 'episode', entityId: ep.id, detail: `${ep.title} (${me.id})` });
+      return ep;
+    },
+    setStage(id: ID, index: number, patch: { ownerId?: ID; dueAt?: string; cost?: number; note?: string }) {
+      st.require('podcast.manage');
+      if (patch.cost != null && (!Number.isFinite(patch.cost) || patch.cost < 0)) throw new Error('التكلفة غير صحيحة');
+      if (patch.ownerId && acc(patch.ownerId)?.status !== 'active') throw new Error('المسؤول غير نشط');
+      upd('episodes', id, (e) => ({ ...e, stages: e.stages.map((s) => (s.index === index ? { ...s, ...patch } : s)) }));
+    },
+    complete(id: ID, index: number) {
+      const me = st.requireUser();
+      const e = must(st.db.episodes.find((x) => x.id === id), 'الحلقة غير موجودة');
+      const next = pod.completeStage(e, index, me, st.db.approvals);
+      upd('episodes', id, () => next);
+      st.commit((d) => d, { action: 'episode_stage_done', entity: 'episode', entityId: id, detail: `${index}: ${pod.PODCAST_STAGES[index - 1].name}` });
+      const nxt = pod.PODCAST_STAGES[index];
+      if (nxt) { const owner = next.stages[index]?.ownerId; if (owner) st.notify([owner], { category: 'podcast', title: 'حان دور مرحلتك في الحلقة', body: `${e.title} — ${nxt.name}`, link: '/app/podcast' }); }
+    },
+    requestApproval(id: ID, which: 'plan' | 'publish') {
+      const e = must(st.db.episodes.find((x) => x.id === id), 'الحلقة غير موجودة');
+      const r = approvals.request({ kind: which === 'plan' ? 'episode' : 'publish', title: `${which === 'plan' ? 'اعتماد حلقة' : 'اعتماد نشر حلقة'}: ${e.title}`, subject: { type: 'episode', id } });
+      upd('episodes', id, (x) => ({ ...x, approvalIds: { ...x.approvalIds, [which]: r.id } }));
+    },
+    setRelease(id: ID, url: string) {
+      st.require('podcast.manage');
+      const p = parseMediaLink(url);
+      if (!p.ok) throw new Error(p.error);
+      upd('episodes', id, (e) => ({ ...e, releaseUrl: p }));
+    },
+    addShort(id: ID, url: string) {
+      st.require('podcast.manage');
+      const p = parseMediaLink(url);
+      if (!p.ok) throw new Error(p.error);
+      upd('episodes', id, (e) => ({ ...e, shorts: [...e.shorts, p] }));
+    },
+    saveGuest(episodeId: ID, g: { displayName: string; officialTitle: string; secretariat: string; phone: string; topPoints: string[]; consentSigned: boolean }) {
+      st.require('podcast.manage');
+      if (!g.displayName.trim() || !g.officialTitle.trim()) throw new Error('اسم الضيف وصفته مطلوبان');
+      const ex = st.db.guests.find((x) => x.episodeId === episodeId);
+      const sheet = { id: ex?.id ?? newId('gs'), episodeId, ...g, signedAt: g.consentSigned ? ex?.signedAt ?? now() : undefined };
+      st.commit((d) => ({ ...d, guests: ex ? d.guests.map((x) => (x.id === sheet.id ? sheet : x)) : [...d.guests, sheet] }), { action: 'guest_sheet_save', entity: 'guest', entityId: sheet.id, detail: 'ملف ضيف' });
+      upd('episodes', episodeId, (e) => ({ ...e, guestSheetId: sheet.id }));
+    },
+    finalReport(id: ID, text: string) {
+      st.require('podcast.manage');
+      if (!text.trim()) throw new Error('اكتب التقرير');
+      upd('episodes', id, (e) => ({ ...e, finalReport: text.trim() }));
+    },
+  };
+
+  /* ───────── calendar ───────── */
+  const calendar = {
+    create(i: { kind: CalItem['kind']; title: string; startAt: string; endAt: string; place: string; agenda: string[]; attendeeIds: ID[]; isPublic?: boolean; link?: CalItem['link'] }): CalItem {
+      const me = st.require('calendar.manage');
+      if (!i.title.trim()) throw new Error('العنوان مطلوب');
+      if (new Date(i.endAt) <= new Date(i.startAt)) throw new Error('وقت النهاية يجب أن يكون بعد البداية');
+      const needs = i.kind === 'event' || i.kind === 'meeting';
+      const item: CalItem = { id: newId('cal'), kind: i.kind, title: i.title.trim(), startAt: i.startAt, endAt: i.endAt, place: i.place.trim(), agenda: i.agenda.filter(Boolean), organizer: me.id, requiresApproval: needs, status: 'planned',
+        attendees: i.attendeeIds.map((userId) => ({ userId, rsvp: 'invited' as const })), decisions: [], isPublic: !!i.isPublic && i.kind !== 'meeting', reminders: [1440, 60], link: i.link };
+      st.commit((d) => ({ ...d, calendar: [...d.calendar, item] }), { action: 'calendar_create', entity: 'calendar', entityId: item.id, detail: item.title });
+      st.notify(i.attendeeIds, { category: item.kind === 'meeting' ? 'meeting' : 'event', title: 'دعوة جديدة', body: item.title, link: '/app/calendar', requiresAck: true });
+      return item;
+    },
+    requestApproval(id: ID) {
+      const c = must(st.db.calendar.find((x) => x.id === id), 'العنصر غير موجود');
+      const r = approvals.request({ kind: c.kind === 'meeting' ? 'meeting' : 'event', title: `اعتماد: ${c.title}`, subject: { type: 'calendar', id } });
+      upd('calendar', id, (x) => ({ ...x, approvalId: r.id }));
+    },
+    confirm(id: ID) {
+      st.require('calendar.manage');
+      const c = must(st.db.calendar.find((x) => x.id === id), 'العنصر غير موجود');
+      const ok = cal.canConfirm(c, st.db.approvals);
+      if (!ok.ok) throw new Error(ok.reason);
+      upd('calendar', id, (x) => ({ ...x, status: 'confirmed' }));
+      st.notify(c.attendees.map((a) => a.userId), { category: 'meeting', title: 'تم تأكيد الموعد', body: c.title, link: '/app/calendar' });
+    },
+    cancel(id: ID) {
+      st.require('calendar.manage');
+      const c = must(st.db.calendar.find((x) => x.id === id), 'العنصر غير موجود');
+      upd('calendar', id, (x) => ({ ...x, status: 'cancelled' }));
+      st.notify(c.attendees.map((a) => a.userId), { category: 'meeting', priority: 'high', title: 'تم إلغاء الموعد', body: c.title, link: '/app/calendar' });
+    },
+    rsvp(id: ID, answer: 'confirmed' | 'declined', excuse?: string) {
+      const me = st.requireUser();
+      const c = must(st.db.calendar.find((x) => x.id === id), 'العنصر غير موجود');
+      upd('calendar', id, () => cal.rsvp(c, me.id, answer, excuse));
+      st.notify([c.organizer], { category: 'meeting', title: answer === 'confirmed' ? 'تأكيد حضور' : 'اعتذار عن الحضور', body: `${me.name} — ${c.title}`, link: '/app/calendar' });
+    },
+    attendance(id: ID, userId: ID, attended: boolean) {
+      const me = st.require('calendar.manage');
+      const c = must(st.db.calendar.find((x) => x.id === id), 'العنصر غير موجود');
+      upd('calendar', id, () => cal.recordAttendance(c, me, userId, attended));
+    },
+    minutes(id: ID, text: string) {
+      st.require('calendar.manage');
+      upd('calendar', id, (x) => ({ ...x, minutes: text.trim(), status: x.status === 'cancelled' ? x.status : 'held' }));
+    },
+    /** A recorded decision becomes a real task (decision → assignment). */
+    addDecision(id: ID, text: string, assignee?: ID, dueAt?: string) {
+      const me = st.require('calendar.manage');
+      if (!text.trim()) throw new Error('اكتب القرار');
+      let taskId: ID | undefined;
+      if (assignee && dueAt) taskId = tasks.createInternal(me, { title: text.trim(), assigneeIds: [assignee], dueAt, link: { type: 'calendar', id } }).id;
+      upd('calendar', id, (x) => ({ ...x, decisions: [...x.decisions, { id: newId('cd'), text: text.trim(), taskId }] }));
+    },
+    outcome(id: ID, text: string) {
+      st.require('calendar.manage');
+      upd('calendar', id, (x) => ({ ...x, outcomeReport: text.trim() }));
+    },
+  };
+
+  /* ───────── correspondence ───────── */
+  const messages = {
+    issue(i: { kind: MessageKind; subject: string; body: string; to: ID[]; link?: Message['link'] }): Message {
+      const me = st.require('messages.issue');
+      if (!i.subject.trim() || !i.body.trim()) throw new Error('الموضوع والنص مطلوبان');
+      if (!i.to.length) throw new Error('حدد مستلمًا واحدًا على الأقل');
+      if (['directive'].includes(i.kind) && !can(me, 'decisions.issue')) throw new Error('إصدار التوجيهات للقيادات');
+      const m: Message = { id: newId('ms'), kind: i.kind, subject: i.subject.trim(), body: i.body.trim(), from: me.id, to: i.to, createdAt: now(), status: 'issued',
+        deliveries: i.to.map((userId) => ({ userId, inApp: true })), external: [{ channel: 'email', state: 'not_configured' }, { channel: 'whatsapp', state: 'not_configured' }], link: i.link };
+      st.commit((d) => ({ ...d, messages: [...d.messages, m] }), { action: 'message_issue', entity: 'message', entityId: m.id, detail: m.subject });
+      st.notify(i.to, { category: 'message', priority: 'high', title: m.subject, body: 'مراسلة رسمية جديدة', link: '/app/messages', requiresAck: true });
+      return m;
+    },
+    ack(id: ID, attendance?: 'confirmed' | 'declined') {
+      const me = st.requireUser();
+      const m = must(st.db.messages.find((x) => x.id === id), 'المراسلة غير موجودة');
+      if (!m.to.includes(me.id)) throw new Error('لست مستلمًا');
+      upd('messages', id, (x) => ({ ...x, deliveries: x.deliveries.map((d) => (d.userId === me.id ? { ...d, ackAt: d.ackAt ?? now(), attendance: attendance ?? d.attendance } : d)) }));
+      st.notify([m.from], { category: 'message', title: 'تأكيد استلام', body: `${me.name} — ${m.subject}`, link: '/app/messages' });
+    },
+  };
+
+  /* ───────── notifications ───────── */
+  const notifications = {
+    read(id: ID) { const me = st.requireUser(); st.commit((d) => ({ ...d, notifications: d.notifications.map((n) => (n.id === id && n.userId === me.id ? { ...n, read: true } : n)) })); },
+    readAll() { const me = st.requireUser(); st.commit((d) => ({ ...d, notifications: d.notifications.map((n) => (n.userId === me.id ? { ...n, read: true } : n)) })); },
+    ack(id: ID) { const me = st.requireUser(); st.commit((d) => ({ ...d, notifications: d.notifications.map((n) => (n.id === id && n.userId === me.id ? { ...n, read: true, ackAt: now() } : n)) })); },
+    /** Deadline / overdue scanner — called when the app opens; idempotent per task and day. */
+    scan() {
+      const me = st.me; if (!me) return;
+      const today = now().slice(0, 10);
+      const mine = tsk.visibleTasks(st.db.tasks, me).filter((t) => tsk.isAssignee(t, me));
+      const fresh: { title: string; body: string; cat: 'overdue' | 'deadline' }[] = [];
+      for (const t of mine) {
+        const key = `${t.id}:${today}`;
+        if (st.db.notifications.some((n) => n.userId === me.id && n.link === `/app/tasks#${key}`)) continue;
+        if (tsk.isOverdue(t)) fresh.push({ title: 'تكليف متأخر', body: t.title, cat: 'overdue' });
+        else if (!['done', 'cancelled'].includes(t.status) && new Date(t.dueAt).getTime() - Date.now() < 36e5 * 24) fresh.push({ title: 'اقترب موعد التسليم', body: t.title, cat: 'deadline' });
+        else continue;
+        st.commit((d) => ({ ...d, notifications: [{ id: newId('ntf'), userId: me.id, category: fresh[fresh.length - 1].cat, priority: 'high', title: fresh[fresh.length - 1].title, body: t.title, link: `/app/tasks#${key}`, at: now(), read: false, requiresAck: false }, ...d.notifications] }));
+      }
+    },
+  };
+
+  /* ───────── finance ───────── */
+  const finance = {
+    save(i: { id?: ID; title: string; category: string; amount: number; source: string; link?: Expense['link'] }): Expense {
+      const me = st.requireUser();
+      if (!(can(me, 'finance.request') || can(me, 'finance.manage'))) throw new Error('غير مصرح برفع طلب صرف');
+      const err = validateExpense(i); if (err) throw new Error(err);
+      const ex = i.id ? st.db.expenses.find((x) => x.id === i.id) : undefined;
+      if (ex && ex.requestedBy !== me.id && !can(me, 'finance.manage')) throw new Error('غير مصرح');
+      if (ex && !['draft', 'rejected'].includes(ex.status)) throw new Error('لا يُعدَّل طلب قيد الاعتماد أو معتمد');
+      const e: Expense = { id: ex?.id ?? newId('ex'), title: i.title.trim(), category: i.category, amount: i.amount, source: i.source.trim(), date: ex?.date ?? now(), requestedBy: ex?.requestedBy ?? me.id, status: 'draft', approvalId: ex?.approvalId, receipts: ex?.receipts ?? [], link: i.link, history: [...(ex?.history ?? []), { at: now(), by: me.id, text: ex ? 'تعديل' : 'إنشاء مسودة' }] };
+      st.commit((d) => ({ ...d, expenses: ex ? d.expenses.map((x) => (x.id === e.id ? e : x)) : [...d.expenses, e] }), { action: 'expense_save', entity: 'expense', entityId: e.id, detail: `${e.title}: ${e.amount}` });
+      return e;
+    },
+    submit(id: ID) {
+      const e = must(st.db.expenses.find((x) => x.id === id), 'الطلب غير موجود');
+      const me = st.requireUser();
+      if (e.requestedBy !== me.id) throw new Error('يرفع الطلب صاحبه');
+      const r = approvals.request({ kind: 'expense', title: `طلب صرف: ${e.title} (${e.amount})`, subject: { type: 'expense', id } });
+      upd('expenses', id, (x) => ({ ...x, status: 'pending', approvalId: r.id, history: [...x.history, { at: now(), by: me.id, text: 'رفع للاعتماد' }] }));
+    },
+    markPaid(id: ID) {
+      const me = st.require('finance.manage');
+      const e = must(st.db.expenses.find((x) => x.id === id), 'الطلب غير موجود');
+      if (e.status !== 'approved') throw new Error('لا يُصرف إلا بعد الاعتماد الكامل');
+      upd('expenses', id, (x) => ({ ...x, status: 'paid', history: [...x.history, { at: now(), by: me.id, text: 'تم الصرف' }] }));
+    },
+    setBudget(period: string, category: string, planned: number) {
+      st.require('finance.manage');
+      if (!Number.isFinite(planned) || planned < 0) throw new Error('قيمة غير صحيحة');
+      st.commit((d) => ({ ...d, budget: d.budget.some((b) => b.period === period && b.category === category) ? d.budget.map((b) => (b.period === period && b.category === category ? { ...b, planned } : b)) : [...d.budget, { id: newId('b'), period, category, planned }] }),
+        { action: 'budget_set', entity: 'budget', entityId: `${period}:${category}`, detail: String(planned) });
+    },
+  };
+
+  /* ───────── gear ───────── */
+  const g = (fn: (it: GearItem, me: Account) => GearItem, id: ID) => { const me = st.requireUser(); upd('gear', id, (x) => fn(x, me)); st.commit((d) => d, { action: 'gear_change', entity: 'gear', entityId: id, detail: '' }); };
+  const gearA = {
+    add(i: { name: string; category: string; serial: string; location: string }) {
+      st.require('gear.manage');
+      if (!i.name.trim()) throw new Error('اسم المعدة مطلوب');
+      st.commit((d) => ({ ...d, gear: [...d.gear, { id: newId('g'), name: i.name.trim(), category: i.category, serial: i.serial.trim(), condition: 'ready', location: i.location, log: [], reservations: [] }] }), { action: 'gear_add', entity: 'gear', entityId: i.serial, detail: i.name });
+    },
+    reserve: (id: ID, from: string, to: string, link?: { type: string; id: string }) => g((it, me) => gear.reserve(it, me, from, to, link), id),
+    checkout: (id: ID, userId: ID, note?: string) => g((it, me) => gear.checkout(it, me, userId, note), id),
+    giveBack: (id: ID, ok: boolean, note?: string) => g((it, me) => gear.giveBack(it, me, ok, note), id),
+    fault: (id: ID, note: string) => g((it, me) => gear.reportFault(it, me, note), id),
+    maintenance: (id: ID, note: string) => g((it, me) => gear.sendToMaintenance(it, me, note), id),
+    repaired: (id: ID, note: string) => g((it, me) => gear.markRepaired(it, me, note), id),
+  };
+
+  /* ───────── archive ───────── */
+  const archive = {
+    add(i: { name: string; mime: string; sizeBytes: number; folder: string; tags: string[]; link?: ArchiveItem['link'] }) {
+      const me = st.require('archive.write');
+      const err = arc.validateUpload({ name: i.name, mime: i.mime, sizeBytes: i.sizeBytes }); if (err) throw new Error(err);
+      const it: ArchiveItem = { id: newId('a'), name: i.name, kind: arc.UPLOAD_POLICY[i.mime].kind, folder: i.folder, tags: i.tags.slice(0, 10), sizeKb: Math.ceil(i.sizeBytes / 1024), mime: i.mime,
+        versions: [{ v: 1, at: now(), by: me.id, note: 'إضافة' }], favoriteBy: [], trashed: false, storage: 'demo-metadata', addedBy: me.id, addedAt: now(), link: i.link };
+      st.commit((d) => ({ ...d, archive: [...d.archive, it] }), { action: 'archive_add', entity: 'archive', entityId: it.id, detail: it.name });
+    },
+    favorite(id: ID) { const me = st.require('archive.view'); upd('archive', id, (x) => arc.toggleFavorite(x, me.id)); },
+    trash(id: ID) { const me = st.requireUser(); upd('archive', id, (x) => arc.trash(x, me)); st.commit((d) => d, { action: 'archive_trash', entity: 'archive', entityId: id, detail: '' }); },
+    restore(id: ID) { const me = st.requireUser(); upd('archive', id, (x) => arc.restore(x, me)); },
+    version(id: ID, note: string) { const me = st.requireUser(); upd('archive', id, (x) => arc.addVersion(x, me, note)); },
+  };
+
+  /* ───────── training / team ───────── */
+  const team = {
+    completeTraining(programId: ID) {
+      const me = st.require('training.view');
+      st.commit((d) => ({ ...d, training: d.training.map((t) => (t.id === programId && !t.completed.includes(me.id) ? { ...t, completed: [...t.completed, me.id] } : t)) }));
+    },
+    requestSkill(skill: string) {
+      const me = st.requireUser();
+      if (!skill.trim()) throw new Error('اكتب المهارة');
+      st.commit((d) => ({ ...d, skillRequests: [...d.skillRequests, { id: newId('sk'), userId: me.id, skill: skill.trim().slice(0, 80), at: now(), status: 'open' }] }));
+    },
+    evaluate(taskId: ID, userId: ID, criteria: { name: string; score: number }[]) {
+      const me = st.require('tasks.review');
+      if (me.id === userId) throw new Error('لا يجوز تقييم نفسك');
+      if (criteria.some((c) => !(c.score >= 1 && c.score <= 5))) throw new Error('الدرجة من 1 إلى 5');
+      st.commit((d) => ({ ...d, evaluations: [...d.evaluations, { id: newId('ev'), userId, taskId, by: me.id, criteria, at: now() }] }), { action: 'evaluation', entity: 'evaluation', entityId: userId, detail: taskId });
+    },
+  };
+
+  void isLeadership; void leaders;
+  return { auth, approvals, plans, decisions, tasks, content, kb, podcast, calendar, messages, notifications, finance, gear: gearA, archive, team };
+}
+export type Actions = ReturnType<typeof makeActions>;
