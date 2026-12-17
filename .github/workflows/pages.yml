@@ -1,13 +1,17 @@
 name: Deploy Preview (Pages)
 # Publishes the PREVIEW build (synthetic data only, no production connection) under /preview/,
-# next to the existing placeholder site at the Pages root.
-# The STABLE app is NEVER deployed from here: it needs the owner's approval (docs/DEPLOYMENT.md).
+# next to the placeholder site at the Pages root. The STABLE app is NEVER built or deployed here.
+#
+# Security model
+#  - build job: read-only token (contents + checks:read). Runs the untrusted build; can NOT publish.
+#  - deploy job: the only job with pages:write / id-token:write. It runs no repository code, only
+#    actions/deploy-pages with the artifact produced by the build job.
+#  - Only commits that (a) are on `develop` and (b) passed the required `check` CI job are built.
 #
 # Triggers
-#  - workflow_run: automatically after CI succeeds on `develop` (deploys exactly the commit CI tested).
-#    NOTE: GitHub only honours `workflow_run` for workflow files on the DEFAULT branch (main).
-#  - workflow_dispatch: manual run. Choose which ref to build (default: develop).
-#  - push to main touching site/: re-publishes the placeholder root, keeping the latest Preview.
+#  - workflow_run: after CI completes on `develop` (deploys exactly the tested commit).
+#    GitHub only fires workflow_run for workflow files on the DEFAULT branch (main).
+#  - workflow_dispatch: manual; optional `ref` (branch/SHA), still subject to the checks above.
 on:
   workflow_run:
     workflows: [CI]
@@ -16,33 +20,51 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Git ref to build the Preview from (branch, tag or SHA)
+        description: Commit on develop to publish (branch or SHA). Must have a passing CI check.
         required: false
         default: develop
-  push:
-    branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
     outputs:
-      page_url: ${{ steps.deployment.outputs.page_url }}
+      sha: ${{ steps.verify.outputs.sha }}
     steps:
-      # Preview is always built from the integration branch (or the tested CI commit), never from main.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || inputs.ref || 'develop' }}
+          ref: develop
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the commit is on develop and passed CI
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [ -n "${RUN_SHA:-}" ]; then
+            sha="$RUN_SHA"
+          else
+            ref="${INPUT_REF:-develop}"
+            case "$ref" in origin/*|refs/*) echo "use a branch name or SHA"; exit 1;; esac
+            sha=$(git rev-parse --verify "origin/${ref}^{commit}" 2>/dev/null || git rev-parse --verify "${ref}^{commit}")
+          fi
+          echo "candidate: $sha"
+          git merge-base --is-ancestor "$sha" origin/develop || { echo "::error::$sha is not on develop"; exit 1; }
+          ok=$(gh api "repos/${REPO}/commits/${sha}/check-runs?per_page=100" --jq '[.check_runs[] | select(.name=="check" and .conclusion=="success")] | length')
+          [ "$ok" -ge 1 ] || { echo "::error::required CI check has not passed for $sha"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          git checkout --detach "$sha"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -59,20 +81,36 @@ jobs:
           cp -r site/. _site/
           cp -r app/dist/. _site/preview/
           touch _site/.nojekyll
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
 
   smoke:
-    needs: deploy
+    needs: [build, deploy]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || inputs.ref || 'develop' }}
+          ref: ${{ needs.build.outputs.sha }}
+          persist-credentials: false
       - name: HTTP smoke test
         env:
           URL: ${{ needs.deploy.outputs.page_url }}preview/
