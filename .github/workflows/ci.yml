@@ -23,6 +23,8 @@ jobs:
       - name: Secret scan (and no internal documents in the public repo)
         working-directory: .
         run: bash scripts/scan-secrets.sh
+      - name: Workflow files are valid YAML
+        run: python3 -c "import glob,yaml;[yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')];print('workflows ok')"
       - name: Site placeholder exists
         working-directory: .
         run: test -f site/index.html
