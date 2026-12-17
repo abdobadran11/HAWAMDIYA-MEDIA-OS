@@ -6,6 +6,7 @@ import { useApp } from './context';
 import type { Permission } from '@/core/roles';
 import { ROLE_LABELS } from '@/core/roles';
 import { SOCIAL } from './config';
+import { trackNavigation } from '@/data/analyticsClient';
 
 export function usePageTransition() {
   const ref = useRef<HTMLDivElement>(null);
@@ -64,6 +65,11 @@ export function PublicLayout() {
   const ref = usePageTransition();
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
+  // aggregate, identifier-free counting; a no-op until Stable installs a client (Preview never does). Honors Do-Not-Track.
+  useEffect(() => {
+    let session: Storage | null = null; try { session = window.sessionStorage; } catch { /* blocked */ }
+    void trackNavigation(pathname, session, { doNotTrack: navigator.doNotTrack === '1' });
+  }, [pathname]);
   return (
     <div className="min-h-screen flex flex-col">
       <a href="#main" className="skip-link">تخطي إلى المحتوى</a>
@@ -112,6 +118,7 @@ const APP_NAV: { group: string; items: NavItem[] }[] = [
     { to: '/app/notifications', label: 'الإشعارات', icon: <Bell size={18} /> },
     { to: '/app/updates', label: 'التحديثات والإصدارات', icon: <Download size={18} /> },
     { to: '/app/demo', label: 'مركز العرض التجريبي', icon: <Play size={18} />, previewOnly: true },
+    { to: '/app/legal', label: 'الوثائق القانونية والموافقات', icon: <Gavel size={18} />, perm: 'legal.view' },
     { to: '/app/developer', label: 'مركز المطوّر', icon: <Code2 size={18} />, perm: 'developer.view' },
   ] },
   { group: 'القيادة والاعتماد', items: [

@@ -68,7 +68,9 @@
 | §5 مركز النشر (CMS) | `core/content.ts` (11 نوعًا، تصنيف، وسوم، غلاف، تثبيت/عاجل، معاينة، ربط فعاليات)، `Cms.tsx`، `ContentView.tsx`، migration 0010 | `cms.test.ts` (وحدة 20)، `db/cms.test.ts` (RLS 17)، `e2e/cms.spec.ts` | ✅ Preview · 0010 على PGlite فقط وغير مطبقة · لا رفع ملفات فعلي (Storage ⬜) · لا مزامنة Meta |
 | §6 إدارة الصفحة الرئيسية | `Site.tsx`, `site.ts` | `site.test` ×2، `site.spec` | ✅ Preview · 🟡 Stable (0008 غير موصولة) |
 | §7 البنرات | `Site.tsx`, `HomeParts.tsx` | `site.test`, `db/site.test`, a11y | ✅ Preview |
-| §8 العدادات العامة | `site.ts`, `publicSite` | `data/site.test` | 🟡 (الحقيقية: المحتوى فقط؛ الزيارات تحتاج عدّادًا يحفظ الخصوصية) |
+| §8 العدادات العامة | `site.ts`, `publicSite`, `analytics.ts`, 0011 | `data/site.test`, `core/analytics.test`, `db/analytics.test` | 🟡 (المحتوى حقيقي؛ الزيارات/المشاهدات/الأعضاء: 0011 جاهزة غير مطبقة وغير موصولة؛ الزوار الفريدون/المتصلون: لن تكون حقيقية) |
+| الوثائق القانونية وسجل الموافقات | `legal.ts`, `Legal.tsx`, `LEGAL-CENTER.md` | `data/legal.test` (15)، `localMigrate` (+2)، `e2e/legal.spec` | 🟡 Preview مكتمل؛ Stable ⬜؛ المسودات بانتظار المالك |
+| تجربة المستودع الخاص | `PRIVATE-REPO-TRIAL.md` | تنفيذ محلي (انظر الوثيقة) | 🟡 معلّقة على Billing وخطوات المالك |
 | §9 تحليلات مجمّعة | — | — | ⬜ |
 | §10 إصلاح تحديث PWA | `pwa.ts`, `UpdateBanner.tsx` | `pwa-upgrade.spec` (A→B فعلي) | ✅ |
 | §11–12 مركز التحديثات/الإصدارات | `Updates.tsx` | `version.test` | 🟡 (مركز المطوّر ⬜) |

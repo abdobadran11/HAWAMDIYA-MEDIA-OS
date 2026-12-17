@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '@/app/context';
 import { Badge, Button, Card, DemoNotice, Empty, Field, Input, Modal, PageHeader, Select, STATUS_TONE, Tabs, Textarea } from '@/ui/kit';
 import { BannerCarousel, Ticker } from '@/pages/public/HomeParts';
+import { COLLECTOR_PROVIDES } from '@/core/analytics';
 import { COUNTER_LABELS, COUNTER_SOURCE, SECTION_LABELS, toPublicBanner, type Banner, type BannerKind } from '@/core/site';
 import { fmtDateTime } from '@/ui/format';
 import { useNames } from '@/app/hooks';
@@ -45,10 +46,10 @@ export default function Site() {
         <Card>
           <ul className="space-y-2">{cfg.counters.map((c) => (
             <li key={c.key} className="glass p-3 flex items-center justify-between gap-2">
-              <span>{COUNTER_LABELS[c.key]} <Badge tone={COUNTER_SOURCE[c.key] === 'content' ? 'green' : 'gold'}>{COUNTER_SOURCE[c.key] === 'content' ? 'من المحتوى المنشور فعليًا' : 'يتطلب عدّادًا يحفظ الخصوصية — تجريبي هنا'}</Badge></span>
+              <span>{COUNTER_LABELS[c.key]} <Badge tone={COUNTER_SOURCE[c.key] === 'content' ? 'green' : COLLECTOR_PROVIDES[c.key] ? 'gold' : 'gray'}>{COUNTER_SOURCE[c.key] === 'content' ? 'من المحتوى المنشور فعليًا' : COLLECTOR_PROVIDES[c.key] ? 'عدّاد مجمّع بلا معرّفات (النسخة الرسمية) — رقم تجريبي هنا' : 'لن يكون حقيقيًا: يتطلب تعريف الزائر أو تتبّع حضوره — رقم تجريبي هنا فقط'}</Badge></span>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!canManage} checked={c.visible} onChange={(e) => run(() => act.site.setCounter(c.key, e.target.checked))} /> إظهار</label>
             </li>))}</ul>
-          <p className="text-xs text-muted mt-3">لا تُعرض أعداد مختلقة على أنها حقيقية: أعداد الزيارات والزوار في Preview صناعية ثابتة، ولن تُعرض في النسخة الرسمية إلى أن يُبنى عدّاد مجمّع بلا بصمات ولا معرّفات دائمة.</p>
+          <p className="text-xs text-muted mt-3">لا تُعرض أعداد مختلقة على أنها حقيقية: أعداد الزيارات والزوار في Preview صناعية ثابتة، وفي النسخة الرسمية تأتي الزيارات والمشاهدات والأعضاء من عدّاد مجمّع يومي بلا بصمات ولا معرّفات (migration 0011، غير مطبّقة). «الزوار الفريدون» و«المتصلون الآن» لن تكون حقيقية لأنها تتطلب تعريف الزائر.</p>
         </Card>
       )}
 
