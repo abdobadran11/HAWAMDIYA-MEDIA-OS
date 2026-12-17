@@ -90,8 +90,11 @@
 | انتظار حالة بدل زمن ثابت (الوصولية) | `e2e/a11y.spec.ts` | 24 اختبارًا × 3 تشغيلات | ✅ |
 | أداة كشف النسخ (§9) | `scripts/ip/similarity.ts`، `COPY-DETECTION.md` | `copy-detection.test.ts` | ✅ |
 | اختبار الصمود والإيجابيات الكاذبة (§10) | `tests/ip/variants.ts` | `copy-detection.test.ts` | ✅ نتائج مقاسة موثّقة |
-| تدقيق الوصول (§11) | `ACCESS-AUDIT.md` | — | ⬜ تصميم |
-| مخزن الأدلة (§12) | `EVIDENCE-VAULT.md` | — | ⬜ تصميم |
-| اكتشاف النسخ العامة (§13) | `COPY-DETECTION.md` | — | 🟡 يدوي فقط |
+| تدقيق الوصول (§11) | `ACCESS-AUDIT.md`، `vault.ts` | `tests/ip/vault.test.ts` | 🟡 للعمليات عبر الأداة؛ بوابة متعددة المستخدمين ⬜ |
+| مخزن الأدلة وسجل التوزيع (§12) | `EVIDENCE-VAULT.md`، `vault.ts` | `vault.test.ts` (21) | ✅ أداة خاصة |
+| اكتشاف النسخ العامة والمراقبة (§13) | `discover.ts`، `docs/proposed/ip-monitor.yml` | `discover.test.ts` (9) | 🟡 أداة؛ مراقبة دورية بعد الانتقال |
+| مركز حماية الملكية الفكرية داخل مركز المطوّر | `Developer.tsx`، `DEVELOPER-CENTER.md` | `core/developer.test.ts`، `e2e/developer.spec.ts`، a11y | ✅ (حالة+محاكاة) |
+| توسيع اختبارات الدقة | `accuracy.test.ts`، `COPY-DETECTION.md` | 16 اختبارًا | ✅ |
+| إعادة استخدام المحرك | `IP-ENGINE-REUSE.md` | — | 🟡 جاهزية فقط |
 | النشر الآمن وحماية المصدر (§14) | `SECURE-DEPLOYMENT.md` | — | ⬜ خطة تنتظر الاعتماد |
 | نموذج التهديد | `SOURCE-PROTECTION-THREAT-MODEL.md` | — | ✅ مسودة |

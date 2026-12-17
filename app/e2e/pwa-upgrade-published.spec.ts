@@ -27,8 +27,8 @@ test.beforeAll(async ({}, info) => {
   const wt = join(root, 'wt');
   sh(`git worktree add --detach ${wt} ${PUBLISHED_REF}`);
   symlinkSync(resolve('node_modules'), join(wt, 'app', 'node_modules'), 'dir');
-  sh(`npx vite build --mode preview --outDir ${join(root, 'a')}`, join(wt, 'app'));
-  sh(`npx vite build --mode preview --outDir ${join(root, 'b')}`, resolve('.'));
+  sh(`npx vite build --bypass-lock --mode preview --outDir ${join(root, 'a')}`, join(wt, 'app'));
+  sh(`npx vite build --bypass-lock --mode preview --outDir ${join(root, 'b')}`, resolve('.'));
   sh(`git worktree remove --force ${wt}`);
   commitA = (JSON.parse(readFileSync(join(root, 'a', 'version.json'), 'utf8')) as { appCommit: string }).appCommit;
   commitB = (JSON.parse(readFileSync(join(root, 'b', 'version.json'), 'utf8')) as { appCommit: string }).appCommit;

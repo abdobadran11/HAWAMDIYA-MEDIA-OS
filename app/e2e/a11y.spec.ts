@@ -8,7 +8,7 @@ import { test, expect, loginAs } from './fixtures';
  * (a supported user setting, honoured by the app), then waits for the page state to settle (see `settle`). No fixed delays.
  */
 const PUBLIC = ['/', '/#/about', '/#/news', '/#/news/ct_8', '/#/news/ct_9', '/#/documents', '/#/videos', '/#/events', '/#/podcast', '/#/login', '/#/invite/inv_1', '/#/invite/inv_none'];
-const APP = ['/#/app', '/#/app/tasks', '/#/app/approvals', '/#/app/calendar', '/#/app/podcast', '/#/app/finance', '/#/app/kb', '/#/app/reports', '/#/app/admin', '/#/app/site', '/#/app/cms'];
+const APP = ['/#/app', '/#/app/tasks', '/#/app/approvals', '/#/app/calendar', '/#/app/podcast', '/#/app/finance', '/#/app/kb', '/#/app/reports', '/#/app/admin', '/#/app/site', '/#/app/cms', '/#/app/developer'];
 
 /**
  * Waits for a settled page by STATE, not by a fixed delay: fonts loaded, and no running finite CSS animation/transition

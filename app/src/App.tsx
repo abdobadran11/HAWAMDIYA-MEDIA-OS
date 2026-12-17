@@ -14,6 +14,7 @@ import SearchPage from '@/pages/app/Search';
 import Profile from '@/pages/app/Profile';
 import Site from '@/pages/app/Site';
 import Updates from '@/pages/app/Updates';
+const Developer = lazy(() => import('@/pages/app/Developer'));
 import Demo from '@/pages/app/Demo';
 
 // Heavy modules (calendar, charts, long forms) are split out of the first load.
@@ -69,6 +70,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
             <Route path="profile" element={<Profile />} />
             <Route path="demo" element={<Demo />} />
           <Route path="updates" element={<Updates />} />
+            <Route path="developer" element={<G perm="developer.view"><Developer /></G>} />
           <Route path="site" element={<G perm={['site.manage', 'content.approve']}><Site /></G>} />
             <Route path="approvals" element={<G perm={['approvals.view_own', 'approvals.view_all']}><Approvals /></G>} />
             <Route path="decisions" element={<G perm="decisions.view"><Decisions /></G>} />

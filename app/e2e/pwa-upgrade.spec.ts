@@ -19,7 +19,9 @@ test.beforeAll(async ({}, info) => {
   test.skip(info.project.name !== 'desktop', 'service-worker upgrade is browser logic; one project is enough');
   root = mkdtempSync(join(tmpdir(), 'hmos-pwa-'));
   for (const [id, commit] of [['a', 'aaaaaaa'], ['b', 'bbbbbbb']] as const) {
-    execSync(`npx vite build --mode preview --outDir ${join(root, id)}`, { env: { ...process.env, APP_COMMIT: commit }, stdio: 'ignore' });
+    // --bypass-lock: another spec file builds in parallel in this same project; each build has its own --outDir.
+    try { execSync(`npx vite build --bypass-lock --mode preview --outDir ${join(root, id)}`, { env: { ...process.env, APP_COMMIT: commit }, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' }); }
+    catch (e) { const x = e as { stderr?: string; stdout?: string; status?: number }; throw new Error(`build ${id} failed (exit ${x.status}): ${(x.stderr || x.stdout || '').slice(-1500)}`, { cause: e }); }   // show WHY, not just "Command failed"
   }
   server = createServer((req, res) => {
     const base = join(root, current);

@@ -64,6 +64,23 @@ describe('forensic marks for separately distributed copies', () => {
   });
 });
 
+describe('cost of the marks: no measurable effect on behaviour, size or stability', () => {
+  const A = issue(registry[0]);
+  it('adds under 0.5% to the code size, and every marked file still compiles with a production compiler', async () => {
+    const { transform } = await import('esbuild');
+    const files = walk(A.d).filter((f) => /\.(tsx?|jsx?)$/.test(f.rel));
+    const before = walk(SRC).filter((f) => /\.(tsx?|jsx?)$/.test(f.rel)).reduce((n, f) => n + f.bytes, 0);
+    const after = files.reduce((n, f) => n + f.bytes, 0);
+    expect((after - before) / before).toBeLessThan(0.005);
+    for (const f of A.m.code) await expect(transform(readFileSync(join(A.d, f), 'utf8'), { loader: /x$/.test(f) ? 'tsx' : 'ts', minify: true, jsx: 'automatic' })).resolves.toBeTruthy();
+  });
+  it('the inert statement is removed by a minifier, so a compiled bundle carries no runtime cost from it', async () => {
+    const { transform } = await import('esbuild'); const f = A.m.code[0];
+    const out = (await transform(readFileSync(join(A.d, f), 'utf8'), { loader: /x$/.test(f) ? 'tsx' : 'ts', minify: true, jsx: 'automatic' })).code;
+    expect(out).not.toMatch(/wm:[0-9a-f]{16}/);
+  });
+});
+
 describe('what survives disguising (measured, not promised)', () => {
   it('stripping comments removes layer L2 but the dead-code layer L3 remains', async () => {
     const { d } = issue(registry[0]); V.stripComments(d);

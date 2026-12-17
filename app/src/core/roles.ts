@@ -90,6 +90,8 @@ export const PERMISSIONS = [
   'accounts.review', 'accounts.manage', 'roles.grant', 'roles.grant_leadership',
   // audit
   'audit.view',
+  // developer centre (build/release/IP-protection status; read-only, never shows secrets)
+  'developer.view',
   // search over people
   'users.search',
 ] as const;
@@ -125,7 +127,7 @@ export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = {
     'tasks.view_all', 'tasks.create', 'tasks.assign', 'tasks.review', 'podcast.manage', 'calendar.manage',
     'messages.write', 'messages.issue', 'finance.view', 'finance.request', 'finance.manage', 'gear.manage', 'gear.reserve',
     'archive.write', 'archive.delete', 'reports.view', 'reports.export', 'team.manage', 'training.manage', 'site.manage',
-    'accounts.review', 'accounts.manage', 'roles.grant', 'audit.view', 'users.search',
+    'accounts.review', 'accounts.manage', 'roles.grant', 'audit.view', 'users.search', 'developer.view',
   ],
   deputy_media_head: [
     ...OPS_VIEW, 'kb.manage', 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request',
@@ -197,6 +199,7 @@ export function canGrantRole(granter: AccountLike, target: AccountLike, role: Ro
 }
 
 export const PERMISSION_LABELS: Record<Permission, string> = {
+  'developer.view': 'مركز المطوّر (حالة الإصدار والحماية، قراءة فقط)',
   'kb.read_internal': 'قراءة الدليل الداخلي', 'kb.manage': 'إدارة محتوى الدليل', 'kb.review': 'مراجعة محتوى الدليل', 'kb.publish': 'اعتماد نشر الدليل للعموم',
   'content.read_drafts': 'الاطلاع على المسودات', 'content.write': 'كتابة المحتوى', 'content.review': 'مراجعة المحتوى', 'content.approve': 'اعتماد المحتوى',
   'content.publish': 'نشر وجدولة المحتوى', 'content.unpublish': 'إلغاء النشر',
