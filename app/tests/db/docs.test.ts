@@ -58,8 +58,8 @@ describe('app_docs: access', () => {
 
 describe('app_docs: tasks row rules', () => {
   beforeAll(async () => {
-    await put('mh', 'tasks', 't_a', { title: 'للعضو', createdBy: U.mh, assigneeIds: [U.m1], responsibleId: U.m1 });
-    await put('mh', 'tasks', 't_b', { title: 'لغيره', createdBy: U.mh, assigneeIds: [U.pm], responsibleId: U.pm });
+    await put('mh', 'tasks', 't_a', { title: 'للعضو', status: 'assigned', createdBy: U.mh, assigneeIds: [U.m1], responsibleId: U.m1 });
+    await put('mh', 'tasks', 't_b', { title: 'لغيره', status: 'assigned', createdBy: U.mh, assigneeIds: [U.pm], responsibleId: U.pm });
   });
   it('a member sees only their own tasks; managers see all', async () => {
     expect(await get('m1', 'tasks')).toEqual(['t_a']);
@@ -67,9 +67,9 @@ describe('app_docs: tasks row rules', () => {
     expect(await get('sg', 'tasks')).toEqual(['t_a', 't_b']);
   });
   it('a member may update their own task but not someone else’s, and cannot create tasks', async () => {
-    expect((await h.q('authenticated', U.m1, `update public.app_docs set data = jsonb_set(data, '{status}', '"in_progress"') where collection='tasks' and id='t_a' returning id`)).rows).toHaveLength(1);
+    expect((await h.q('authenticated', U.m1, `update public.app_docs set data = jsonb_set(data, '{status}', '"acknowledged"') where collection='tasks' and id='t_a' returning id`)).rows).toHaveLength(1);
     expect((await h.q('authenticated', U.m1, `update public.app_docs set data = jsonb_set(data, '{status}', '"done"') where collection='tasks' and id='t_b' returning id`)).rows).toHaveLength(0);
-    expect((await put('m1', 'tasks', 't_new', { title: 'x', createdBy: U.m1 })).error).toBeTruthy();
+    expect((await put('m1', 'tasks', 't_new', { title: 'x', status: 'assigned', createdBy: U.m1 })).error).toBeTruthy();
   });
 });
 
@@ -145,7 +145,12 @@ describe('app_docs: content publishing and public views', () => {
     expect((await put('pb', 'content', 'c_pub2', { type: 'news', title: 'قيد الاعتماد', status: 'published', approvalId: rid })).error).toMatch(/completed approval/);
     expect((await h.q('authenticated', U.pb, `select public.decide_approval($1, 'approve', '')`, [rid])).error).toMatch(/own request/);
     expect((await h.q('authenticated', U.mh, `select public.decide_approval($1, 'approve', '')`, [rid])).error).toBeUndefined();
-    expect((await put('pb', 'content', 'c_pub2', { type: 'news', title: 'منشور معتمد', status: 'published', approvalId: rid })).error).toBeUndefined();
+    // the full workflow: draft -> in_review (writer) -> approved (content.approve) -> published (needs the completed approval too)
+    expect((await put('pb', 'content', 'c_pub2', { type: 'news', title: 'منشور معتمد', status: 'draft' })).error).toBeUndefined();
+    const step = (who: keyof typeof U, status: string) => h.q('authenticated', U[who], `update public.app_docs set data = data || jsonb_build_object('status', $1::text, 'approvalId', $2::text) where collection='content' and id='c_pub2'`, [status, rid]);
+    expect((await step('pb', 'in_review')).error).toBeUndefined();
+    expect((await step('mh', 'approved')).error).toBeUndefined();
+    expect((await step('pb', 'published')).error).toBeUndefined();
     const pub = await h.q('anon', null, 'select id, title from public.public_content');
     expect(pub.rows.map((r) => r.id)).toEqual(['c_pub2']);
     expect((await h.q('anon', null, 'select * from public.app_docs')).error).toBeTruthy();

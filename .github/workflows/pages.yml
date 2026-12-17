@@ -49,10 +49,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_PATH: ${{ github.event.workflow_run.path }}
           INPUT_REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
           if [ -n "${RUN_SHA:-}" ]; then
+            # workflow_run: the triggering run must be THIS repository's CI workflow, on develop, from a push
+            [ "$RUN_REPO" = "$REPO" ] || { echo "::error::CI run comes from another repository ($RUN_REPO)"; exit 1; }
+            [ "$RUN_BRANCH" = "develop" ] || { echo "::error::CI run is not on develop ($RUN_BRANCH)"; exit 1; }
+            [ "$RUN_EVENT" = "push" ] || { echo "::error::CI run was not a push event ($RUN_EVENT)"; exit 1; }
+            [ "$RUN_PATH" = ".github/workflows/ci.yml" ] || { echo "::error::unexpected workflow file ($RUN_PATH)"; exit 1; }
             sha="$RUN_SHA"
           else
             ref="${INPUT_REF:-develop}"
@@ -60,9 +69,11 @@ jobs:
             sha=$(git rev-parse --verify "origin/${ref}^{commit}" 2>/dev/null || git rev-parse --verify "${ref}^{commit}")
           fi
           echo "candidate: $sha"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a full commit SHA"; exit 1; }
           git merge-base --is-ancestor "$sha" origin/develop || { echo "::error::$sha is not on develop"; exit 1; }
-          ok=$(gh api "repos/${REPO}/commits/${sha}/check-runs?per_page=100" --jq '[.check_runs[] | select(.name=="check" and .conclusion=="success")] | length')
-          [ "$ok" -ge 1 ] || { echo "::error::required CI check has not passed for $sha"; exit 1; }
+          # The passing `check` must be produced by GitHub Actions itself (app slug github-actions), for exactly this commit
+          ok=$(gh api "repos/${REPO}/commits/${sha}/check-runs?per_page=100" --jq '[.check_runs[] | select(.name=="check" and .conclusion=="success" and .app.slug=="github-actions" and .head_sha=="'"$sha"'")] | length')
+          [ "$ok" -ge 1 ] || { echo "::error::no passing GitHub Actions check for $sha"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           git checkout --detach "$sha"
       - uses: actions/setup-node@v4

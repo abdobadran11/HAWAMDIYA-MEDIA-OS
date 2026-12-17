@@ -9,6 +9,7 @@ import Notifications from '@/pages/app/Notifications';
 import Decisions from '@/pages/app/Decisions';
 import SearchPage from '@/pages/app/Search';
 import Profile from '@/pages/app/Profile';
+import Demo from '@/pages/app/Demo';
 
 // Heavy modules (calendar, charts, long forms) are split out of the first load.
 const Dashboard = lazy(() => import('@/pages/app/Dashboard'));
@@ -56,6 +57,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
             <Route path="search" element={<SearchPage />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="profile" element={<Profile />} />
+            <Route path="demo" element={<Demo />} />
             <Route path="approvals" element={<G perm={['approvals.view_own', 'approvals.view_all']}><Approvals /></G>} />
             <Route path="decisions" element={<G perm="decisions.view"><Decisions /></G>} />
             <Route path="plans" element={<G perm="plans.view"><Plans /></G>} />

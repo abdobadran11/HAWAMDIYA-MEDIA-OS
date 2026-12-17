@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
-import { Bell, BookOpen, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark } from 'lucide-react';
+import { Bell, BookOpen, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, Play, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark } from 'lucide-react';
 import { useApp } from './context';
 import type { Permission } from '@/core/roles';
 import { ROLE_LABELS } from '@/core/roles';
@@ -104,12 +104,13 @@ export function PublicLayout() {
   );
 }
 
-interface NavItem { to: string; label: string; icon: React.ReactNode; perm?: Permission | Permission[] }
+interface NavItem { to: string; label: string; icon: React.ReactNode; perm?: Permission | Permission[]; previewOnly?: boolean }
 const APP_NAV: { group: string; items: NavItem[] }[] = [
   { group: 'الرئيسية', items: [
     { to: '/app', label: 'لوحة التحكم', icon: <LayoutDashboard size={18} /> },
     { to: '/app/search', label: 'البحث الشامل', icon: <Search size={18} /> },
     { to: '/app/notifications', label: 'الإشعارات', icon: <Bell size={18} /> },
+    { to: '/app/demo', label: 'مركز العرض التجريبي', icon: <Play size={18} />, previewOnly: true },
   ] },
   { group: 'القيادة والاعتماد', items: [
     { to: '/app/approvals', label: 'مركز الموافقات', icon: <ShieldCheck size={18} />, perm: ['approvals.view_own', 'approvals.view_all'] },
@@ -153,7 +154,7 @@ export function AppLayout() {
   const sidebar = (
     <nav aria-label="القائمة الجانبية" className="space-y-5">
       {APP_NAV.map((g) => {
-        const items = g.items.filter((i) => allowed(i.perm));
+        const items = g.items.filter((i) => allowed(i.perm) && (!i.previewOnly || mode === 'preview'));
         if (!items.length) return null;
         return (
           <div key={g.group}>
@@ -184,6 +185,14 @@ export function AppLayout() {
           </form>
           <div className="flex items-center gap-2 ms-auto">
             <Link to="/app/notifications" className="btn btn-ghost !min-h-0 !p-2 relative" aria-label={`الإشعارات${unread ? ` ${unread} غير مقروء` : ''}`}><Bell size={18} />{unread > 0 && <span className="absolute -top-1 -start-1 badge bg-brandred text-white">{unread}</span>}</Link>
+            {mode === 'preview' && (
+              <>
+                <label className="sr-only" htmlFor="demo-switch">تبديل الحساب التجريبي</label>
+                <select id="demo-switch" className="input !min-h-0 !py-1 !w-auto text-xs hidden md:block" value={me.id} onChange={(e) => run(() => act.demo.switchTo(e.target.value), 'تم التبديل')}>
+                  {db.accounts.filter((a) => a.email.endsWith('@demo.invalid') && a.status === 'active').map((a) => <option key={a.id} value={a.id}>{a.name.replace('حساب تجريبي — ', '')}</option>)}
+                </select>
+              </>
+            )}
             <ThemeToggle />
             <Link to="/app/profile" className="btn btn-ghost !min-h-0 !py-1.5 text-xs hidden sm:inline-flex"><UserCircle size={16} />{me.orgTitle}</Link>
             <button className="btn btn-ghost !min-h-0 !p-2" aria-label="تسجيل الخروج" onClick={() => run(() => { act.auth.logout(); nav('/login', { replace: true }); })}><LogOut size={18} /></button>

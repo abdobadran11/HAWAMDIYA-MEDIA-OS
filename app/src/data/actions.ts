@@ -15,7 +15,7 @@ import type { AccountStatus } from '@/core/roles';
 import { parseMediaLink } from '@/core/links';
 import { buildChecklist, OCCASIONS, occasionDate, type ChecklistTemplateKey } from '@/core/checklists';
 import { DEMO_2FA_CODE } from './seed';
-import { newId, type Store } from './store';
+import { APP_MODE, newId, type Store } from './store';
 import type { DB } from './db';
 
 type Lists = {
@@ -668,6 +668,23 @@ export function makeActions(st: Store) {
   };
 
   void isLeadership; void leaders;
-  return { auth, approvals, plans, decisions, tasks, content, kb, podcast, calendar, messages, notifications, finance, gear: gearA, archive, team };
+  /* ───────── demo centre (Preview ONLY: never available in Stable) ───────── */
+  const demo = {
+    /** Instant switch between synthetic accounts, bypassing the demo 2FA. Refuses any non-demo account and Stable builds. */
+    switchTo(userId: ID) {
+      if (APP_MODE !== 'preview') throw new Error('تبديل الحساب متاح في النسخة التجريبية فقط');
+      const a = must(acc(userId), 'الحساب غير موجود');
+      if (!a.email.endsWith('@demo.invalid')) throw new Error('هذا ليس حسابًا تجريبيًا');
+      if (a.status !== 'active') throw new Error('الحساب التجريبي غير نشط');
+      st.commit((d) => d, { actor: userId, action: 'demo_switch', entity: 'account', entityId: userId, detail: 'تبديل تجريبي' });
+      st.setSession({ userId: a.id, pending2fa: null });
+    },
+    reset() {
+      if (APP_MODE !== 'preview') throw new Error('إعادة الضبط متاحة في النسخة التجريبية فقط');
+      st.resetDemo();
+    },
+  };
+
+  return { auth, demo, approvals, plans, decisions, tasks, content, kb, podcast, calendar, messages, notifications, finance, gear: gearA, archive, team };
 }
 export type Actions = ReturnType<typeof makeActions>;
