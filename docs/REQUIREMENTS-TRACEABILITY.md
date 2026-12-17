@@ -78,3 +78,17 @@
 | §27 النسخ الاحتياطي | `docs/BACKUP-RESTORE.md` | — | 🟡 خطة فقط |
 | §28 أمان قاعدة البيانات | 0007، 0008 | `db/state.test`, `db/site.test` | 🟡 (PGlite فقط؛ Supabase معزول ⬜) |
 | ترحيل البيانات المحلية (مراجعة الدفعة 5) | `migrate.ts` | `migrate.test`, `pwa-upgrade.spec` | ✅ |
+
+## حماية الملكية الفكرية والبصمة الرقمية (التكليف الثامن)
+| البند | الملف | الاختبار | الحالة |
+|---|---|---|---|
+| بصمة الكود (§6) | `scripts/ip/fingerprint.ts`، `CODE-FINGERPRINTING.md` | `tests/ip/copy-detection.test.ts` | ✅ أداة؛ البصمة المرجعية الفعلية ⬜ (خاصة) |
+| العلامات الجنائية (§7) | `scripts/ip/watermark.ts`، `FORENSIC-WATERMARKING.md` | `tests/ip/watermark.test.ts` | ✅ أداة؛ سجل التوزيع الفعلي ⬜ |
+| بيان الإصدار والتوقيع (§8) | `scripts/ip/manifest.ts`، `RELEASE-SIGNING.md` | `tests/ip/release-signing.test.ts` | 🟡 أداة جاهزة؛ لا توقيع فعلي (مفتاح المالك) |
+| أداة كشف النسخ (§9) | `scripts/ip/similarity.ts`، `COPY-DETECTION.md` | `copy-detection.test.ts` | ✅ |
+| اختبار الصمود والإيجابيات الكاذبة (§10) | `tests/ip/variants.ts` | `copy-detection.test.ts` | ✅ نتائج مقاسة موثّقة |
+| تدقيق الوصول (§11) | `ACCESS-AUDIT.md` | — | ⬜ تصميم |
+| مخزن الأدلة (§12) | `EVIDENCE-VAULT.md` | — | ⬜ تصميم |
+| اكتشاف النسخ العامة (§13) | `COPY-DETECTION.md` | — | 🟡 يدوي فقط |
+| النشر الآمن وحماية المصدر (§14) | `SECURE-DEPLOYMENT.md` | — | ⬜ خطة تنتظر الاعتماد |
+| نموذج التهديد | `SOURCE-PROTECTION-THREAT-MODEL.md` | — | ✅ مسودة |
