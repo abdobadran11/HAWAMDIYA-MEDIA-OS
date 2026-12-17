@@ -11,6 +11,10 @@ function appCommit(): string {
   if (process.env.APP_COMMIT) return process.env.APP_COMMIT;
   try { return execSync('git log -1 --format=%h -- . ../assets/brand', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || 'dev'; } catch { return 'dev'; }
 }
+/** The checked-out commit (in the Pages workflow: the exact CI-tested develop commit; GITHUB_SHA there is main's, not the built one). */
+function headCommit(fallback: string): string {
+  try { return execSync('git rev-parse HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return fallback; }
+}
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 /** Emits version.json next to index.html. It is deliberately NOT precached: the app fetches it from the network (no-store) to learn what is really published. */
@@ -21,7 +25,7 @@ function versionFile(channel: string, commit: string): Plugin {
     writeBundle(opts) {
       if (!opts.dir) return;
       const out = `${opts.dir}/version.json`;
-      const info = { version: pkg.version, appCommit: commit, headCommit: process.env.GITHUB_SHA ?? commit, builtAt: new Date().toISOString(), channel };
+      const info = { version: pkg.version, appCommit: commit, headCommit: headCommit(commit), builtAt: new Date().toISOString(), channel };
       writeFileSync(out, JSON.stringify(info, null, 2));
     },
   };
