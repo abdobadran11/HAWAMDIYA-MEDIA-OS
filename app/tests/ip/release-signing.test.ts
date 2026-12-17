@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildManifest, generateKeyPair, keyIdOf, signManifest, verifyRelease, type SignedBundle, type TrustedKey } from '../../scripts/ip/manifest.ts';
@@ -90,5 +91,32 @@ describe('release manifest and signature', () => {
   });
   it('the signing and verification code reads only public data: the private key is never stored in the bundle', () => {
     expect(JSON.stringify(bundle)).not.toContain('PRIVATE KEY'); expect(readFileSync(join(dir, 'index.html'), 'utf8')).not.toContain('PRIVATE');
+  });
+
+  it('a source map or a file in a hidden folder added after signing is detected (nothing is skipped in a release)', () => {
+    writeFileSync(join(dir, 'assets/app.js.map'), '{"sources":["src/secret.ts"]}'); mkdirSync(join(dir, '.hidden')); writeFileSync(join(dir, '.hidden/x.js'), 'x');
+    expect(verifyRelease(dir, bundle, { trustedKeys: trusted }).problems).toEqual(expect.arrayContaining([{ type: 'file_unlisted', path: 'assets/app.js.map' }, { type: 'file_unlisted', path: '.hidden/x.js' }]));
+  });
+  it('a symlink in a release is refused when building the manifest and flagged when verifying', () => {
+    symlinkSync('/etc/hostname', join(dir, 'link.txt'));
+    expect(() => buildManifest(dir, meta)).toThrow(/non-regular/);
+    expect(types(verifyRelease(dir, bundle, { trustedKeys: trusted }))).toContain('unsafe_entry');
+  });
+  it('out-of-band key pinning: a key list swapped together with the release is not enough', () => {
+    const forgedKeys: TrustedKey[] = [{ keyId: attacker.keyId, publicKeyPem: attacker.publicKeyPem, status: 'active' }];
+    expect(verifyRelease(dir, bundle, { trustedKeys: trusted, pinnedKeyIds: [keys.keyId] }).ok).toBe(true);
+    writeFileSync(join(dir, 'assets/app.js'), 'evil()');
+    const forged = signManifest(buildManifest(dir, meta), attacker.privateKeyPem);
+    expect(verifyRelease(dir, forged, { trustedKeys: forgedKeys }).ok).toBe(true);                    // trusting only what ships with the release proves nothing
+    expect(types(verifyRelease(dir, forged, { trustedKeys: forgedKeys, pinnedKeyIds: [keys.keyId] }))).toEqual(['key_not_pinned']);
+  });
+  it('CI signing reads the key from the environment only and never prints it; it refuses to run without it', () => {
+    const run = (env: Record<string, string>) => spawnSync('npx', ['tsx', 'scripts/ip/cli.ts', 'sign-env', dir], { env: { ...process.env, ...env, RELEASE_SIGNING_KEY: env.RELEASE_SIGNING_KEY ?? '' }, encoding: 'utf8' });
+    writeFileSync(join(dir, 'release-manifest.json'), JSON.stringify(buildManifest(dir, meta)));
+    const none = run({}); expect(none.status).not.toBe(0);
+    const ok = run({ RELEASE_SIGNING_KEY: keys.privateKeyPem });
+    expect(ok.status).toBe(0); expect(ok.stdout + ok.stderr).not.toContain('PRIVATE KEY'); expect(ok.stdout + ok.stderr).not.toContain(keys.privateKeyPem.split('\n')[1]);
+    const signed = JSON.parse(readFileSync(join(dir, 'release-manifest.sig.json'), 'utf8'));
+    expect(verifyRelease(dir, signed, { trustedKeys: trusted, pinnedKeyIds: [keys.keyId] }).ok).toBe(true);
   });
 });

@@ -1,0 +1,84 @@
+# PROPOSAL — not active. Becomes .github/workflows/pages.yml through an infrastructure PR to main that the OWNER merges,
+# only AFTER the owner has generated the production key and configured the settings listed in docs/RELEASE-SIGNING.md.
+# Differences from the current pages.yml: build produces an artifact + unsigned manifest; a separate `sign` job (protected
+# environment, trusted code from main, files treated as DATA) signs; a `verify` step checks the signature against keys from
+# main AND key ids pinned out of band, BEFORE anything is published.
+name: Deploy Preview (Pages, signed)
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      ref: { description: Commit on develop to publish, required: false, default: develop }
+permissions: {}
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  build:
+    # ... identical to the current build job up to "Assemble site" (read-only token, verifies develop + passing `check`),
+    # then, instead of uploading the Pages artifact directly:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, checks: read }
+    outputs: { sha: '${{ steps.verify.outputs.sha }}' }
+    steps:
+      - run: echo "see pages.yml for the verification steps that precede the build"
+      - name: Upload the built site as plain data for signing
+        uses: actions/upload-artifact@v4
+        with: { name: site-unsigned, path: _site, if-no-files-found: error, retention-days: 1 }
+
+  sign:
+    needs: build
+    if: vars.RELEASE_SIGNING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    # Protected environment: secret RELEASE_SIGNING_KEY exists only here; deployment restricted to `main`-defined workflow runs on develop.
+    environment: release-signing
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }      # TRUSTED signer code: reviewed and merged by the owner
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: cd app && npm ci --ignore-scripts                # no lifecycle scripts run with the key in scope
+      - uses: actions/download-artifact@v4
+        with: { name: site-unsigned, path: _site }           # DATA only: hashed, never executed or imported
+      - name: Build manifest and sign
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}   # only this step sees the key; it is never echoed
+          SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          cd app
+          npx tsx scripts/ip/cli.ts manifest ../_site hmos "run-${GITHUB_RUN_ID}" "$(node -p "require('./package.json').version")" "$SHA" 8
+          npx tsx scripts/ip/cli.ts sign-env ../_site
+      - uses: actions/upload-artifact@v4
+        with: { name: site-signed, path: _site, if-no-files-found: error, retention-days: 1 }
+
+  verify:
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: cd app && npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with: { name: site-signed, path: _site }
+      - name: Verify signature, signer (main's key list AND out-of-band pin) and every file
+        env:
+          RELEASE_TRUSTED_KEY_IDS: ${{ vars.RELEASE_TRUSTED_KEY_IDS }}
+        run: |
+          test -n "$RELEASE_TRUSTED_KEY_IDS" || { echo "::error::RELEASE_TRUSTED_KEY_IDS is not set"; exit 1; }
+          cd app && npx tsx scripts/ip/cli.ts verify ../_site ../security/trusted-keys.json hmos
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+
+  deploy:
+    needs: verify          # nothing is published unless verification passed
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

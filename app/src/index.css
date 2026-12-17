@@ -85,4 +85,8 @@ body {
 @keyframes hm-slide { from { opacity: 0; transform: translateX(24px) } to { opacity: 1; transform: none } }
 .hm-fade { animation: hm-fade .6s ease both }
 .hm-slide { animation: hm-slide .5s ease both }
-@media (prefers-reduced-motion: reduce) { .hm-fade, .hm-slide { animation: none } }
+@media (prefers-reduced-motion: reduce) {
+  .hm-fade, .hm-slide { animation: none }
+  /* users who ask for less motion get no transitions either (tab/theme/hover changes are instant) */
+  *, *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; scroll-behavior: auto !important }
+}

@@ -84,7 +84,10 @@
 |---|---|---|---|
 | بصمة الكود (§6) | `scripts/ip/fingerprint.ts`، `CODE-FINGERPRINTING.md` | `tests/ip/copy-detection.test.ts` | ✅ أداة؛ البصمة المرجعية الفعلية ⬜ (خاصة) |
 | العلامات الجنائية (§7) | `scripts/ip/watermark.ts`، `FORENSIC-WATERMARKING.md` | `tests/ip/watermark.test.ts` | ✅ أداة؛ سجل التوزيع الفعلي ⬜ |
-| بيان الإصدار والتوقيع (§8) | `scripts/ip/manifest.ts`، `RELEASE-SIGNING.md` | `tests/ip/release-signing.test.ts` | 🟡 أداة جاهزة؛ لا توقيع فعلي (مفتاح المالك) |
+| بيان الإصدار والتوقيع (§8) + خطوة CI آمنة | `scripts/ip/manifest.ts`، `RELEASE-SIGNING.md`، `docs/proposed/pages-signed.yml` | `tests/ip/release-signing.test.ts` (18) | 🟡 أداة وتثبيت وفحص كامل جاهزة؛ لا توقيع فعلي (مفتاح المالك) |
+| §14 الانتقال لمستودع خاص | `PRIVATE-REPO-MIGRATION.md`، `scripts/check-deploy-bundle.sh`، `scripts/scan-history.sh` | CI | 🟡 خطة+فحوص؛ تجربة معزولة ⬜ |
+| مراجعة التبعيات | `DEPENDENCY-AUDIT.md` | `npm audit` | ✅ |
+| انتظار حالة بدل زمن ثابت (الوصولية) | `e2e/a11y.spec.ts` | 24 اختبارًا × 3 تشغيلات | ✅ |
 | أداة كشف النسخ (§9) | `scripts/ip/similarity.ts`، `COPY-DETECTION.md` | `copy-detection.test.ts` | ✅ |
 | اختبار الصمود والإيجابيات الكاذبة (§10) | `tests/ip/variants.ts` | `copy-detection.test.ts` | ✅ نتائج مقاسة موثّقة |
 | تدقيق الوصول (§11) | `ACCESS-AUDIT.md` | — | ⬜ تصميم |

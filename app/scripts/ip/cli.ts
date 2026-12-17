@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import { join, resolve } from 'node:path';
 import { fingerprintProject, type ProjectFp } from './fingerprint.ts';
 import { addToBackground, compare, emptyBackground, renderReport } from './similarity.ts';
-import { MANIFEST_NAME, SIGNATURE_NAME, buildManifest, generateKeyPair, loadBundle, signManifest, verifyRelease, type TrustedKey } from './manifest.ts';
+import { MANIFEST_NAME, SIGNATURE_NAME, buildManifest, keyIdOf, generateKeyPair, loadBundle, signManifest, verifyRelease, type TrustedKey } from './manifest.ts';
 import { markDirectory, newDistributionId, traceDirectory, type RegistryEntry } from './watermark.ts';
 
 /**
@@ -12,8 +12,10 @@ import { markDirectory, newDistributionId, traceDirectory, type RegistryEntry } 
  *   fingerprint <dir> <projectId> <out>     reference fingerprint (keep private: it describes your code's structure)
  *   compare <ref.json> <dir> [bgDir...]     similarity report (markdown on stdout)
  *   manifest <dist> <projectId> <buildId> <version> <commit> <dbVersion> [latestMigration]   unsigned manifest into <dist>
+ *   keyid <publicKey.pem>                   prints the key id of a PUBLIC key (for RELEASE_TRUSTED_KEY_IDS / trusted-keys.json)
  *   sign <dist> <privateKeyPemPath>         signs <dist>/release-manifest.json
- *   verify <dist> <trustedKeys.json> [projectId]
+ *   sign-env <dist>                         same, key PEM taken from RELEASE_SIGNING_KEY (CI secret); never printed
+ *   verify <dist> <trustedKeys.json> [projectId]   pins: RELEASE_TRUSTED_KEY_IDS (comma list, set out of band)
  *   mark <releaseDir> <outDir> <beneficiaryLabel> <registry.json>   (secret from IP_WM_SECRET)
  *   trace <suspectDir> <registry.json>      (secret from IP_WM_SECRET)
  */
@@ -41,8 +43,16 @@ switch (cmd) {
     const m = read(join(a[0], MANIFEST_NAME)) as Parameters<typeof signManifest>[0];
     writeFileSync(join(a[0], SIGNATURE_NAME), JSON.stringify(signManifest(m, readFileSync(a[1], 'utf8')), null, 2)); console.log('signed'); break;
   }
+  case 'keyid': console.log(keyIdOf(readFileSync(a[0], 'utf8'))); break;
+  case 'sign-env': {
+    const pem = process.env.RELEASE_SIGNING_KEY;
+    if (!pem || !pem.includes('PRIVATE KEY')) throw new Error('RELEASE_SIGNING_KEY is not set (it must be provided by the protected CI environment)');
+    const m = read(join(a[0], MANIFEST_NAME)) as Parameters<typeof signManifest>[0];
+    const b = signManifest(m, pem); writeFileSync(join(a[0], SIGNATURE_NAME), JSON.stringify(b, null, 2)); console.log(`signed with key ${b.keyId}`); break;
+  }
   case 'verify': {
-    const r = verifyRelease(resolve(a[0]), loadBundle(a[0]), { trustedKeys: read(a[1]) as TrustedKey[], projectId: a[2] });
+    const pins = (process.env.RELEASE_TRUSTED_KEY_IDS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    const r = verifyRelease(resolve(a[0]), loadBundle(a[0]), { trustedKeys: read(a[1]) as TrustedKey[], projectId: a[2], pinnedKeyIds: pins.length ? pins : undefined });
     console.log(JSON.stringify(r, null, 2)); process.exitCode = r.ok ? 0 : 1; break;
   }
   case 'mark': {

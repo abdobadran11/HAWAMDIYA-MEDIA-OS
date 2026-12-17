@@ -23,6 +23,11 @@ jobs:
       - name: Secret scan (and no internal documents in the public repo)
         working-directory: .
         run: bash scripts/scan-secrets.sh
+      - name: Secret scan over the whole git history
+        working-directory: .
+        run: |
+          git fetch --unshallow --quiet || true
+          bash scripts/scan-history.sh
       - name: Workflow files are valid YAML
         run: python3 -c "import glob,yaml;[yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')];print('workflows ok')"
       - name: Site placeholder exists
@@ -48,6 +53,9 @@ jobs:
         run: |
           npm run build
           npm run build:preview
+      - name: Public bundle contains only browser output (no source maps, sources, tests, docs)
+        working-directory: .
+        run: bash scripts/check-deploy-bundle.sh app/dist site
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: E2E (desktop + mobile)

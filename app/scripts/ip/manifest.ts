@@ -1,5 +1,5 @@
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign as edSign, verify as edVerify } from 'node:crypto';
-import { sha256, walk, readBytes, canonicalize } from './util.ts';
+import { sha256, walkRelease, readBytes, canonicalize } from './util.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -30,7 +30,10 @@ export function generateKeyPair(): { privateKeyPem: string; publicKeyPem: string
 }
 
 export function buildManifest(dir: string, meta: Omit<Manifest, 'schema' | 'files'>): Manifest {
-  const files = walk(dir, { skipFile: (rel) => EXCLUDED.has(rel), maxBytes: 64_000_000 }).map((f) => ({ path: f.rel, size: f.bytes, sha256: sha256(readBytes(f.abs)) }));
+  const entries = walkRelease(dir, (rel) => EXCLUDED.has(rel));
+  const bad = entries.find((e) => e.unsafe);
+  if (bad) throw new Error(`release contains a non-regular entry (symlink or special file): ${bad.rel}`);
+  const files = entries.map((f) => ({ path: f.rel, size: f.bytes, sha256: sha256(readBytes(f.abs)) }));
   return { schema: 1, ...meta, files };
 }
 
@@ -42,9 +45,10 @@ export function signManifest(manifest: Manifest, privateKeyPem: string): SignedB
 
 export type Problem =
   | 'malformed_bundle' | 'unknown_key' | 'revoked_key' | 'key_not_valid_at_build_time' | 'signature_invalid'
-  | 'file_modified' | 'file_missing' | 'file_unlisted' | 'wrong_project' | 'version_too_old';
+  | 'file_modified' | 'file_missing' | 'file_unlisted' | 'unsafe_entry' | 'key_not_pinned' | 'wrong_project' | 'version_too_old';
 export interface VerifyResult { ok: boolean; signed: boolean; problems: { type: Problem; path?: string }[] }
-export interface VerifyOptions { trustedKeys: TrustedKey[]; projectId?: string; minVersion?: string }
+/** `pinnedKeyIds`: key ids obtained OUT OF BAND (e.g. a repository variable set by the owner). The signer must be in this list in addition to being in `trustedKeys`, so replacing the key list that ships with a release is not enough to forge trust. */
+export interface VerifyOptions { trustedKeys: TrustedKey[]; projectId?: string; minVersion?: string; pinnedKeyIds?: string[] }
 
 const cmpVersion = (a: string, b: string) => { const x = a.split(/[.+-]/).map(Number); const y = b.split(/[.+-]/).map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 
@@ -56,6 +60,7 @@ export function verifyRelease(dir: string, bundle: unknown, opts: VerifyOptions)
     return { ok: false, signed: false, problems: [{ type: 'malformed_bundle' }] };
   }
   const key = opts.trustedKeys.find((k) => k.keyId === b.keyId);
+  if (opts.pinnedKeyIds && !opts.pinnedKeyIds.includes(b.keyId)) problems.push({ type: 'key_not_pinned' });
   if (!key) problems.push({ type: 'unknown_key' });
   else {
     if (key.status === 'revoked') problems.push({ type: 'revoked_key' });
@@ -68,7 +73,9 @@ export function verifyRelease(dir: string, bundle: unknown, opts: VerifyOptions)
   if (opts.projectId && b.manifest.projectId !== opts.projectId) problems.push({ type: 'wrong_project' });
   if (opts.minVersion && cmpVersion(b.manifest.version, opts.minVersion) < 0) problems.push({ type: 'version_too_old' });
   const listed = new Map(b.manifest.files.map((f) => [f.path, f]));
-  const present = new Map(walk(dir, { skipFile: (rel) => EXCLUDED.has(rel), maxBytes: 64_000_000 }).map((f) => [f.rel, f]));
+  const entries = walkRelease(dir, (rel) => EXCLUDED.has(rel));
+  for (const e of entries) if (e.unsafe) problems.push({ type: 'unsafe_entry', path: e.rel });
+  const present = new Map(entries.filter((e) => !e.unsafe).map((f) => [f.rel, f]));
   for (const [path, f] of listed) {
     const p = present.get(path);
     if (!p) problems.push({ type: 'file_missing', path });

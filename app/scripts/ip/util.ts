@@ -16,6 +16,22 @@ export function canonicalize(value: unknown): string {
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage', 'test-results', 'playwright-report', 'dev-dist', '.tmp']);
 export interface WalkOptions { maxBytes?: number; skipFile?: (rel: string) => boolean }
+export interface ReleaseEntry { rel: string; abs: string; bytes: number; unsafe: boolean }
+/** Every entry of a release directory, nothing skipped (hidden dirs, source maps, big files): a release must be inspected whole. Symlinks and special files are flagged unsafe, never followed. */
+export function walkRelease(root: string, skipFile: (rel: string) => boolean = () => false): ReleaseEntry[] {
+  const out: ReleaseEntry[] = [];
+  const visit = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const abs = join(dir, e.name); const rel = relative(root, abs).split(sep).join('/');
+      if (e.isDirectory()) { visit(abs); continue; }
+      if (skipFile(rel)) continue;
+      const isFile = e.isFile();
+      out.push({ rel, abs, bytes: isFile ? statSync(abs).size : 0, unsafe: !isFile });
+    }
+  };
+  visit(root);
+  return out.sort((a, b) => (a.rel < b.rel ? -1 : 1));
+}
 /** Files below `root` (posix-style relative paths, sorted). Never follows symlinks and never reads files above `maxBytes`. */
 export function walk(root: string, opts: WalkOptions = {}): { rel: string; abs: string; bytes: number }[] {
   const out: { rel: string; abs: string; bytes: number }[] = [];
