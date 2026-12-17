@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { Bell, BookOpen, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark } from 'lucide-react';
 import { useApp } from './context';
@@ -146,8 +146,7 @@ export function AppLayout() {
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => { if (me) act.notifications.scan(); }, [me, act]);
-  useEffect(() => { if (!me) nav('/login', { replace: true }); }, [me, nav]);
-  if (!me) return null;
+  if (!me) return <Navigate to="/login" replace />;
   const unread = db.notifications.filter((n) => n.userId === me.id && !n.read).length;
   const allowed = (p?: NavItem['perm']) => !p || (Array.isArray(p) ? p.some(can) : can(p));
 
@@ -187,7 +186,7 @@ export function AppLayout() {
             <Link to="/app/notifications" className="btn btn-ghost !min-h-0 !p-2 relative" aria-label={`الإشعارات${unread ? ` (${unread} غير مقروء)` : ''}`}><Bell size={18} />{unread > 0 && <span className="absolute -top-1 -start-1 badge bg-brandred text-white">{unread}</span>}</Link>
             <ThemeToggle />
             <Link to="/app/profile" className="btn btn-ghost !min-h-0 !py-1.5 text-xs hidden sm:inline-flex"><UserCircle size={16} />{me.orgTitle}</Link>
-            <button className="btn btn-ghost !min-h-0 !p-2" aria-label="تسجيل الخروج" onClick={() => run(() => { act.auth.logout(); nav('/'); })}><LogOut size={18} /></button>
+            <button className="btn btn-ghost !min-h-0 !p-2" aria-label="تسجيل الخروج" onClick={() => run(() => { act.auth.logout(); nav('/login', { replace: true }); })}><LogOut size={18} /></button>
           </div>
         </div>
       </header>
