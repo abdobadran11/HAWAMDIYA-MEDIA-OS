@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, Mic, Newspaper, CalendarDays, Image as ImageIcon, PlayCircle, Network, ListTree } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Mic, Newspaper, CalendarDays, Image as ImageIcon, PlayCircle, Network, ListTree, FileText } from 'lucide-react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
@@ -10,12 +10,13 @@ import { SOCIAL } from '@/app/config';
 import { Badge, Card, Empty, PageHeader } from '@/ui/kit';
 import { MediaEmbed } from '@/ui/Embed';
 import { fmtDate, fmtDateTime, num } from '@/ui/format';
-import { publicCalendar, publicContent, publicEpisodes, publicKb, publicSite, publicStats } from '@/data/selectors';
+import { publicBreaking, publicCalendar, publicContent, publicEpisodes, publicFacets, publicKb, publicSite, publicStats } from '@/data/selectors';
 import type { HomeSectionId } from '@/core/site';
 import { APP_MODE } from '@/data/store';
 import { BannerCarousel, CounterStrip, Ticker } from './HomeParts';
 import type { PublicContent } from '@/core/content';
-import { CONTENT_TYPE_LABELS } from '@/core/content';
+import { CONTENT_CATEGORY_LABELS, CONTENT_TYPE_LABELS } from '@/core/content';
+import { BreakingStrip, ContentArticle } from './ContentView';
 import { IntroVideo } from './IntroVideo';
 
 const Wrap = ({ children }: { children: React.ReactNode }) => <div className="max-w-6xl mx-auto px-4 py-8">{children}</div>;
@@ -24,8 +25,8 @@ const Demo = ({ on }: { on: boolean }) => (on ? <Badge tone="red">نموذج ت�
 function ContentCard({ c, base }: { c: PublicContent; base: string }) {
   return (
     <Link to={`${base}/${c.id}`} className="glass p-4 block hover:shadow-glow transition">
-      {c.images[0] && <img src={c.images[0]} alt="" loading="lazy" className="w-full h-40 object-cover rounded-xl mb-3" />}
-      <div className="flex items-center gap-2 mb-2"><Badge tone="gold">{CONTENT_TYPE_LABELS[c.type]}</Badge><Demo on={c.demoSample} /></div>
+      {(c.cover ?? c.images[0]) && <img src={c.cover ?? c.images[0]} alt="" loading="lazy" className="w-full h-40 object-cover rounded-xl mb-3" />}
+      <div className="flex flex-wrap items-center gap-2 mb-2"><Badge tone="gold">{CONTENT_TYPE_LABELS[c.type]}</Badge>{c.breaking && <Badge tone="red">عاجل</Badge>}{c.pinned && <Badge tone="green">مثبّت</Badge>}<Demo on={c.demoSample} /></div>
       <h3 className="font-bold">{c.title}</h3>
       <p className="text-sm text-muted mt-1 line-clamp-2">{c.summary}</p>
       <p className="text-xs text-muted mt-2">{fmtDate(c.publishedAt)}</p>
@@ -36,7 +37,8 @@ function ContentCard({ c, base }: { c: PublicContent; base: string }) {
 export function Home() {
   const { db } = useApp();
   const site = publicSite(db);
-  const news = publicContent(db, ['news', 'announcement', 'article']).slice(0, 3);
+  const news = publicContent(db, ['news', 'announcement', 'article', 'press_release']).slice(0, 3);
+  const breaking = publicBreaking(db);
   const eps = publicEpisodes(db).slice(0, 3);
   const events = publicCalendar(db).filter((e) => new Date(e.startAt) >= new Date()).slice(0, 3);
   const photos = publicContent(db, ['album', 'photo']).slice(0, 6);
@@ -79,6 +81,7 @@ export function Home() {
     <>
       <IntroVideo />
       <Ticker items={site.ticker} />
+      <BreakingStrip items={breaking} />
       {site.sections.includes('hero') && sections.hero}
       {site.sections.includes('banners') && sections.banners}
       <Wrap><div className="space-y-2">{body.map((id) => <div key={id}>{sections[id]}</div>)}</div></Wrap>
@@ -101,35 +104,38 @@ export function About() {
 
 function ListPage({ title, types, base, icon }: { title: string; types: Parameters<typeof publicContent>[1]; base: string; icon: React.ReactNode }) {
   const { db } = useApp();
-  const items = publicContent(db, types);
+  const all = publicContent(db, types);
+  const { cats, tags } = publicFacets(all);
+  const [cat, setCat] = useState(''); const [tag, setTag] = useState('');
+  const items = all.filter((c) => (!cat || c.category === cat) && (!tag || c.tags.includes(tag)));
   return (
     <Wrap>
       <PageHeader title={title} />
+      {(cats.length > 1 || tags.length > 0) && (
+        <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="تصفية المحتوى">
+          <select aria-label="التصنيف" className="input !w-44" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">كل التصنيفات</option>{cats.map((k) => <option key={k} value={k}>{CONTENT_CATEGORY_LABELS[k]}</option>)}</select>
+          <select aria-label="الوسم" className="input !w-44" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">كل الوسوم</option>{tags.map((t) => <option key={t} value={t}>{t}</option>)}</select>
+        </div>
+      )}
       {items.length ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{items.map((c) => <ContentCard key={c.id} c={c} base={base} />)}</div> : <Card><Empty icon={icon} title="لا يوجد محتوى منشور بعد" text="يظهر هنا المحتوى بعد مراجعته واعتماده فقط." /></Card>}
     </Wrap>
   );
 }
-export const News = () => <ListPage title="الأخبار والإعلانات" types={['news', 'announcement', 'article']} base="/news" icon={<Newspaper />} />;
+export const News = () => <ListPage title="الأخبار والإعلانات" types={['news', 'announcement', 'article', 'press_release', 'initiative']} base="/news" icon={<Newspaper />} />;
 export const Events = () => <ListPage title="الفعاليات" types={['event']} base="/events" icon={<CalendarDays />} />;
 export const Gallery = () => <ListPage title="معرض الصور" types={['photo', 'album']} base="/news" icon={<ImageIcon />} />;
-export const Videos = () => <ListPage title="معرض الفيديو" types={['video']} base="/news" icon={<PlayCircle />} />;
+export const Videos = () => <ListPage title="معرض الفيديو" types={['video', 'reel']} base="/news" icon={<PlayCircle />} />;
+export const Documents = () => <ListPage title="المستندات" types={['document']} base="/news" icon={<FileText />} />;
 
 export function ContentDetail() {
   const { id } = useParams();
   const { db } = useApp();
-  const c = publicContent(db, ['news', 'announcement', 'article', 'event', 'photo', 'album', 'video']).find((x) => x.id === id);
+  const c = publicContent(db, ['news', 'announcement', 'article', 'event', 'photo', 'album', 'video', 'press_release', 'initiative', 'reel', 'document']).find((x) => x.id === id);
   if (!c) return <Wrap><Card><Empty title="المحتوى غير متاح" text="قد يكون غير منشور أو لم يُعتمد بعد." /><div className="text-center"><Link className="link" to="/news">العودة للأخبار</Link></div></Card></Wrap>;
   return (
     <Wrap>
-      <article className="glass p-5 md:p-8 max-w-3xl mx-auto">
-        <div className="flex items-center gap-2 mb-3"><Badge tone="gold">{CONTENT_TYPE_LABELS[c.type]}</Badge><Demo on={c.demoSample} /></div>
-        <h1 className="text-3xl font-black mb-2">{c.title}</h1>
-        <p className="text-xs text-muted mb-4">{fmtDate(c.publishedAt)}</p>
-        {c.images.map((src) => <img key={src} src={src} alt="" className="w-full rounded-xl mb-4" loading="lazy" />)}
-        <p className="leading-8 whitespace-pre-line">{c.body}</p>
-        <div className="space-y-4 mt-6">{c.media.map((m) => <MediaEmbed key={m.url} link={m} title={c.title} />)}</div>
-        <Link to="/news" className="link inline-flex items-center gap-1 mt-6 text-sm"><ArrowLeft size={14} /> العودة للأخبار</Link>
-      </article>
+      <ContentArticle c={c} />
+      <p className="max-w-3xl mx-auto"><Link to="/news" className="link inline-flex items-center gap-1 mt-6 text-sm"><ArrowLeft size={14} /> العودة للأخبار</Link></p>
     </Wrap>
   );
 }

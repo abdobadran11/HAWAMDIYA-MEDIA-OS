@@ -16,11 +16,17 @@ export type RawDb = Record<string, unknown> & { version: number };
 type Step = (db: RawDb, seed: DB) => RawDb;
 
 export const MIN_SUPPORTED = 5;
-/** Key N upgrades vN → vN+1. v5→v6 introduced the public-site configuration, v6→v7 invitations. */
+/** Key N upgrades vN → vN+1. v5→v6 introduced the public-site configuration, v6→v7 invitations, v7→v8 richer content metadata. */
 export const STEPS: Record<number, Step> = {
   5: (db, seed) => ({ ...db, site: db.site ?? seed.site, version: 6 }),
   /** v6→v7: invitations (the seed carries synthetic demo invitations; the user's own accounts and requests are untouched). */
   6: (db, seed) => ({ ...db, invitations: db.invitations ?? seed.invitations, version: 7 }),
+  /** v7→v8: content gains category, tags, cover, pinned/breaking flags and related events. Existing items keep every field and get neutral defaults. */
+  7: (db) => ({
+    ...db,
+    content: ((db.content as Record<string, unknown>[] | undefined) ?? []).map((c) => ({ category: 'general', tags: [], pinned: false, breaking: false, relatedEventIds: [], ...c })),
+    version: 8,
+  }),
 };
 
 export const STORAGE_PREFIX = 'hmos.preview.db';

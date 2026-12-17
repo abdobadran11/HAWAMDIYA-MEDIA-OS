@@ -171,7 +171,7 @@ describe('archive uploads', () => {
 });
 
 describe('cms', () => {
-  const item = (o: Partial<ContentItem> = {}): ContentItem => ({ id: 'c', type: 'news', title: 't', summary: '', body: '', media: [], images: [], status: 'draft', author: 'w', createdAt: '', updatedAt: '', demoSample: true, revisions: [], ...o });
+  const item = (o: Partial<ContentItem> = {}): ContentItem => ({ id: 'c', type: 'news', title: 't', summary: '', body: '', media: [], images: [], category: 'general', tags: [], pinned: false, breaking: false, relatedEventIds: [], status: 'draft', author: 'w', createdAt: '', updatedAt: '', demoSample: true, revisions: [], ...o });
   const now = new Date('2026-12-17T10:00:00Z');
   it('public visibility: only published or due scheduled; internal fields stripped', () => {
     expect(CN.isPublic(item({ status: 'draft' }), now)).toBe(false);

@@ -90,11 +90,17 @@ export interface Decision {
 }
 
 /* ───────── CMS ───────── */
-export type ContentType = 'news' | 'article' | 'photo' | 'video' | 'announcement' | 'event' | 'album';
+export type ContentType = 'news' | 'article' | 'photo' | 'video' | 'announcement' | 'event' | 'album' | 'press_release' | 'initiative' | 'reel' | 'document';
+export type ContentCategory = 'general' | 'events' | 'initiatives' | 'podcast' | 'services' | 'national' | 'training';
 export type ContentStatus = 'draft' | 'in_review' | 'approved' | 'scheduled' | 'published' | 'unpublished';
 export interface ContentItem {
   id: ID; type: ContentType; title: string; summary: string; body: string;
   media: ParsedLink[]; images: string[];
+  category: ContentCategory; tags: string[]; cover?: string;
+  /** Public-site emphasis. Only people with content.publish may change these; breaking is for news-like types only. */
+  pinned: boolean; breaking: boolean;
+  /** Calendar items (events) this piece relates to; shown publicly only when the event itself is public. */
+  relatedEventIds: ID[];
   status: ContentStatus; scheduledAt?: ISODate; publishedAt?: ISODate;
   approvalId?: ID; author: ID; createdAt: ISODate; updatedAt: ISODate;
   demoSample: boolean;                       // clearly labelled synthetic content

@@ -226,3 +226,18 @@ describe('restore', () => {
     expect(st.db.tasks.length).toBeGreaterThan(0);
   });
 });
+
+describe('v7 → v8 (richer content metadata)', () => {
+  it('existing content keeps every field and gets neutral defaults; a v5 snapshot chains through all steps', () => {
+    const base = seed() as unknown as Mut;
+    const old = (base.content as Record<string, unknown>[]).map((c) => { const { category: _a, tags: _b, pinned: _c, breaking: _d, relatedEventIds: _e, ...rest } = c; void _a; void _b; void _c; void _d; void _e; return rest; });
+    old[0] = { ...old[0], id: 'ct_old', title: 'خبر قديم' };
+    localStorage.setItem('hmos.preview.db.v7', JSON.stringify({ ...base, version: 7, content: old }));
+    const st = new Store({ persist: true, now: NOW });
+    expect(st.db.version).toBe(DB_VERSION);
+    const c = st.db.content.find((x) => x.id === 'ct_old')!;
+    expect(c.title).toBe('خبر قديم'); expect(c.category).toBe('general'); expect(c.tags).toEqual([]); expect(c.pinned).toBe(false); expect(c.breaking).toBe(false); expect(c.relatedEventIds).toEqual([]);
+    expect(st.db.content).toHaveLength(old.length);
+    expect(st.localData.status).toBe('migrated');
+  });
+});

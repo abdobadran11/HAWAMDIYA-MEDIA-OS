@@ -47,8 +47,8 @@ describe('task state machine enforced by the database', () => {
 describe('content workflow enforced by the database', () => {
   beforeAll(async () => { await ins('pb', 'content', 'c1', { type: 'news', title: 'خبر', status: 'draft' }); });
   it('cannot start published, cannot jump draft -> published', async () => {
-    expect((await ins('pb', 'content', 'cx', { type: 'news', status: 'approved' })).error).toMatch(/initial state/);
-    expect((await ins('pb', 'content', 'cy', { type: 'news', status: 'published' })).error).toBeTruthy();
+    expect((await ins('pb', 'content', 'cx', { type: 'news', title: 'خبر اختبار', status: 'approved' })).error).toMatch(/initial state/);
+    expect((await ins('pb', 'content', 'cy', { type: 'news', title: 'خبر اختبار', status: 'published' })).error).toBeTruthy();
     expect((await setStatus('pb', 'content', 'c1', 'published')).error).toBeTruthy();
     expect(await statusOf('content', 'c1')).toBe('draft');
   });

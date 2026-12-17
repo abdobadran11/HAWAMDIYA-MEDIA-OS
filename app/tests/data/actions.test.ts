@@ -219,8 +219,8 @@ describe('CMS & KB through the store', () => {
   });
   it('rejects unsupported media links on content', () => {
     const w = setup('u_cw');
-    expect(() => w.act.content.create({ type: 'video', title: 'v', summary: '', body: '', links: ['https://evil.example/v'] })).toThrow();
-    expect(w.act.content.create({ type: 'video', title: 'v', summary: '', body: '', links: ['https://youtu.be/bbbbbbbbbbb'] }).media).toHaveLength(1);
+    expect(() => w.act.content.create({ type: 'video', title: 'فيديو اختبار', summary: '', body: '', links: ['https://evil.example/v'] })).toThrow(/رابط غير صالح/);
+    expect(w.act.content.create({ type: 'video', title: 'فيديو اختبار', summary: '', body: '', links: ['https://youtu.be/bbbbbbbbbbb'] }).media).toHaveLength(1);
   });
   it('manual Facebook links are normalised, deduplicated and always start as drafts', () => {
     const w = setup('u_cw');

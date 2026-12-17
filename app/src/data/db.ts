@@ -38,4 +38,4 @@ export interface DB {
   site: SiteConfig;
   audit: AuditEntry[];
 }
-export const DB_VERSION = 7;
+export const DB_VERSION = 8;

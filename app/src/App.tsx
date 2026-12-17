@@ -6,7 +6,7 @@ import { DataNotice } from '@/ui/DataNotice';
 import { AppProvider } from '@/app/context';
 import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
 import { AcceptInvite, Login, NotFound } from '@/pages/Auth';
-import { About, CalendarPublic, ContentDetail, DirectoryPublic, Events, Gallery, Home, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
+import { About, CalendarPublic, ContentDetail, DirectoryPublic, Documents, Events, Gallery, Home, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
 import Approvals from '@/pages/app/Approvals';
 import Notifications from '@/pages/app/Notifications';
 import Decisions from '@/pages/app/Decisions';
@@ -52,6 +52,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
             <Route path="events/:id" element={<ContentDetail />} />
             <Route path="gallery" element={<Gallery />} />
             <Route path="videos" element={<Videos />} />
+            <Route path="documents" element={<Documents />} />
             <Route path="podcast" element={<PodcastPublic />} />
             <Route path="podcast/:id" element={<PodcastEpisodePublic />} />
             <Route path="org" element={<OrgPublic />} />

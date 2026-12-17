@@ -43,13 +43,16 @@ export function moveSection(sections: HomeSection[], id: HomeSectionId, dir: -1 
 }
 
 const MAX = { title: 120, text: 280 };
+/** The only image sources the public site may show: brand/icon assets or the project's own public storage (never third-party hosts). */
+export const isAllowedImage = (src: string): boolean =>
+  /^(brand|icons)\/(?!.*\.\.)[A-Za-z0-9._/-]{1,120}\.(jpg|jpeg|png|webp|svg)$/.test(src) || /^https:\/\/[a-z0-9]{20}\.supabase\.co\/storage\/v1\/object\/public\/[A-Za-z0-9._/-]{1,200}\.(jpg|jpeg|png|webp)$/.test(src);
 /** Validation for the admin form; returns an Arabic error or null. No HTML is ever accepted (text is rendered as text). */
 export function validateBanner(b: Pick<Banner, 'kind' | 'title' | 'text' | 'image' | 'durationMs' | 'startAt' | 'endAt'> & { mediaUrl?: string }): string | null {
   if (!b.title.trim()) return 'العنوان مطلوب';
   if (b.title.length > MAX.title || b.text.length > MAX.text) return 'النص أطول من المسموح';
   if (/<[a-z!/][^>]*>|javascript:|data:text\/html/i.test(`${b.title} ${b.text}`)) return 'لا يُسمح بوسوم HTML أو روابط برمجية في النص';
   if (b.kind === 'image' && !b.image) return 'اختر صورة للبنر';
-  if (b.image && !/^(brand|icons)\/(?!.*\.\.)[A-Za-z0-9._/-]{1,120}\.(jpg|jpeg|png|webp|svg)$/.test(b.image) && !/^https:\/\/[a-z0-9]{20}\.supabase\.co\/storage\/v1\/object\/public\/[A-Za-z0-9._/-]{1,200}\.(jpg|jpeg|png|webp)$/.test(b.image)) return 'مسار الصورة غير مسموح (صور الهوية أو مخزن المشروع فقط)';
+  if (b.image && !isAllowedImage(b.image)) return 'مسار الصورة غير مسموح (صور الهوية أو مخزن المشروع فقط)';
   if (b.kind === 'video') { const p = parseMediaLink(b.mediaUrl ?? ''); if (!p.ok) return `رابط الفيديو: ${p.error}`; if (!p.embeddable) return 'يلزم رابط فيديو قابل للتضمين الرسمي'; }
   if (b.durationMs < 2000 || b.durationMs > 30000) return 'مدة العرض بين 2 و30 ثانية';
   if (b.startAt && b.endAt && b.endAt <= b.startAt) return 'نهاية العرض يجب أن تكون بعد بدايته';

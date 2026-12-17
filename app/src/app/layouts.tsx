@@ -55,7 +55,7 @@ function InstallButton() {
 
 const PUBLIC_NAV = [
   { to: '/', label: 'الرئيسية', end: true }, { to: '/about', label: 'عن الأمانة' }, { to: '/news', label: 'الأخبار' }, { to: '/events', label: 'الفعاليات' },
-  { to: '/podcast', label: 'صوت الأمانات' }, { to: '/gallery', label: 'الصور' }, { to: '/videos', label: 'الفيديو' }, { to: '/org', label: 'الهيكل' }, { to: '/directory', label: 'دليل الأمانات' }, { to: '/calendar', label: 'التقويم' }, { to: '/stats', label: 'إحصائيات' },
+  { to: '/podcast', label: 'صوت الأمانات' }, { to: '/gallery', label: 'الصور' }, { to: '/videos', label: 'الفيديو' }, { to: '/documents', label: 'المستندات' }, { to: '/org', label: 'الهيكل' }, { to: '/directory', label: 'دليل الأمانات' }, { to: '/calendar', label: 'التقويم' }, { to: '/stats', label: 'إحصائيات' },
 ];
 
 export function PublicLayout() {

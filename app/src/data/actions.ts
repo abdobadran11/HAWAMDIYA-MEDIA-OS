@@ -454,26 +454,46 @@ export function makeActions(st: Store) {
 
   /* ───────── CMS ───────── */
   const content = {
-    create(i: { type: ContentItem['type']; title: string; summary: string; body: string; links?: string[] }): ContentItem {
-      const me = st.require('content.write');
-      if (!i.title.trim()) throw new Error('العنوان مطلوب');
-      const media = (i.links ?? []).filter((l) => l.trim()).map((l) => { const p = parseMediaLink(l); if (!p.ok) throw new Error(`${l}: ${p.error}`); return p; });
-      // No duplicates: the normalised source URL is the key (within the item and across existing items). Page links are references and may repeat.
-      const seen = new Set(st.db.content.flatMap((x) => x.media.filter((m) => m.kind !== 'facebook_page').map((m) => m.url)));
-      for (const m of media) {
+    /** Parses and de-duplicates media links. The normalised source URL is the key (within the item and across other items); page links are references and may repeat. */
+    _links(links: string[] | undefined, exceptId?: ID) {
+      const media = (links ?? []).filter((l) => l.trim()).map((l) => parseMediaLink(l));
+      const bad = media.find((m) => !m.ok);
+      if (bad && !bad.ok) throw new Error(`رابط غير صالح: ${bad.error}`);
+      const parsed = media.filter((m): m is Extract<typeof m, { ok: true }> => m.ok);
+      const seen = new Set(st.db.content.filter((x) => x.id !== exceptId).flatMap((x) => x.media.filter((m) => m.kind !== 'facebook_page').map((m) => m.url)));
+      for (const m of parsed) {
         if (m.kind === 'facebook_page') continue;
         if (seen.has(m.url)) throw new Error(`الرابط مكرر ومسجَّل مسبقًا: ${m.url}`);
         seen.add(m.url);
       }
-      const c: ContentItem = { id: newId('ct'), type: i.type, title: i.title.trim(), summary: i.summary.trim(), body: i.body.trim(), media, images: [], status: 'draft', author: me.id, createdAt: now(), updatedAt: now(), demoSample: false, revisions: [{ at: now(), by: me.id, note: 'إنشاء', title: i.title.trim() }] };
+      return parsed;
+    },
+    create(i: { type: ContentItem['type']; title: string; summary: string; body: string; links?: string[]; category?: ContentItem['category']; tags?: string[]; cover?: string; relatedEventIds?: ID[] }): ContentItem {
+      const me = st.require('content.write');
+      const media = content._links(i.links);
+      const meta = { type: i.type, title: i.title, summary: i.summary.trim(), body: i.body.trim(), category: i.category ?? 'general', tags: i.tags ?? [], cover: i.cover || undefined, media };
+      const err = cnt.validateContent(meta); if (err) throw new Error(err);
+      const c: ContentItem = { id: newId('ct'), ...meta, title: meta.title.trim(), images: [], pinned: false, breaking: false, relatedEventIds: i.relatedEventIds ?? [], status: 'draft', author: me.id, createdAt: now(), updatedAt: now(), demoSample: false, revisions: [{ at: now(), by: me.id, note: 'إنشاء', title: meta.title.trim() }] };
       st.commit((d) => ({ ...d, content: [...d.content, c] }), { action: 'content_create', entity: 'content', entityId: c.id, detail: c.title });
       return c;
     },
-    edit(id: ID, patch: { title?: string; summary?: string; body?: string; links?: string[] }, material = true) {
+    /** `material` is derived from what actually changed unless the caller states it: tags, category and related events never invalidate an approval. */
+    edit(id: ID, patch: { title?: string; summary?: string; body?: string; links?: string[]; category?: ContentItem['category']; tags?: string[]; cover?: string; relatedEventIds?: ID[] }, material?: boolean) {
       const me = st.requireUser();
       const c = must(st.db.content.find((x) => x.id === id), 'المحتوى غير موجود');
-      const media = patch.links ? patch.links.filter((l) => l.trim()).map((l) => { const p = parseMediaLink(l); if (!p.ok) throw new Error(`${l}: ${p.error}`); return p; }) : undefined;
-      upd('content', id, () => cnt.editContent(c, { title: patch.title, summary: patch.summary, body: patch.body, ...(media ? { media } : {}) } as never, me, material));
+      const media = patch.links ? content._links(patch.links, id) : undefined;
+      const next = { title: patch.title ?? c.title, summary: patch.summary ?? c.summary, body: patch.body ?? c.body, category: patch.category ?? c.category, tags: patch.tags ?? c.tags, cover: patch.cover === undefined ? c.cover : patch.cover || undefined, media: media ?? c.media };
+      const err = cnt.validateContent({ type: c.type, ...next }); if (err) throw new Error(err);
+      const isMaterial = material ?? cnt.isMaterialChange(c, { title: next.title.trim(), summary: next.summary, body: next.body, cover: next.cover, media: next.media });
+      upd('content', id, () => cnt.editContent(c, { title: next.title.trim(), summary: next.summary, body: next.body, category: next.category, tags: next.tags, cover: next.cover, media: next.media, ...(patch.relatedEventIds ? { relatedEventIds: patch.relatedEventIds } : {}) }, me, isMaterial));
+      st.commit((d) => d, { action: 'content_edit', entity: 'content', entityId: id, detail: c.title });
+    },
+    /** Pin / breaking: publishing authority only (content.publish). */
+    setFlags(id: ID, flags: { pinned?: boolean; breaking?: boolean }) {
+      const me = st.requireUser();
+      const c = must(st.db.content.find((x) => x.id === id), 'المحتوى غير موجود');
+      upd('content', id, () => cnt.setFlags(c, flags, me, st.db.content));
+      st.commit((d) => d, { action: 'content_flags', entity: 'content', entityId: id, detail: `${c.title} · pinned=${flags.pinned ?? c.pinned} breaking=${flags.breaking ?? c.breaking}` });
     },
     move(id: ID, to: ContentStatus, scheduledAt?: string) {
       const me = st.requireUser();

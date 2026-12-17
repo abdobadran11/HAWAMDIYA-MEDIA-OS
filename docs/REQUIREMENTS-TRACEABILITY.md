@@ -65,7 +65,7 @@
 | §3 لوحات القيادات + بيانات غنية | `dashboards.tsx`, `seedExtra.ts`, `kpis.ts` | `seedExtra/kpis.test`, `dashboards.spec` | ✅ |
 | §3 دعوات/أدوار إضافية/حساب مرفوض | `core/invitations.ts`, `Admin.tsx`, `Auth.tsx` (AcceptInvite), migration 0009 | `invitations.test.ts` (وحدة 36 + RLS 27), `invitations.spec.ts`, `a11y.spec.ts` | ✅ Preview · 0009 على PGlite فقط وغير مطبقة |
 | §4 فيسبوك | `links.ts` (`facebook_page`), `FACEBOOK-REVIEW.md` | `workflows.test` | 🟡 (0 مواد قابلة للاستخراج؛ إضافة يدوية) |
-| §5 مركز النشر (CMS) | `Cms.tsx` الحالي | — | 🟡 (توسيع الأنواع/الوسوم/العاجل ⬜) |
+| §5 مركز النشر (CMS) | `core/content.ts` (11 نوعًا، تصنيف، وسوم، غلاف، تثبيت/عاجل، معاينة، ربط فعاليات)، `Cms.tsx`، `ContentView.tsx`، migration 0010 | `cms.test.ts` (وحدة 20)، `db/cms.test.ts` (RLS 17)، `e2e/cms.spec.ts` | ✅ Preview · 0010 على PGlite فقط وغير مطبقة · لا رفع ملفات فعلي (Storage ⬜) · لا مزامنة Meta |
 | §6 إدارة الصفحة الرئيسية | `Site.tsx`, `site.ts` | `site.test` ×2، `site.spec` | ✅ Preview · 🟡 Stable (0008 غير موصولة) |
 | §7 البنرات | `Site.tsx`, `HomeParts.tsx` | `site.test`, `db/site.test`, a11y | ✅ Preview |
 | §8 العدادات العامة | `site.ts`, `publicSite` | `data/site.test` | 🟡 (الحقيقية: المحتوى فقط؛ الزيارات تحتاج عدّادًا يحفظ الخصوصية) |
