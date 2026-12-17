@@ -14,10 +14,18 @@ export interface Evidence { path: string; matchedIn?: string; kind: 'exact' | 'n
 export interface Report {
   reference: string; suspect: string;
   exact: number; normalized: number; structure: number; components: number; assets: number;
-  score: number; verdict: Verdict; confidence: string; evidence: Evidence[]; notes: string[];
+  haystack: boolean; score: number; verdict: Verdict; confidence: string; evidence: Evidence[]; notes: string[];
 }
 
 export const THRESHOLDS = { weak: 0.15, probable: 0.3, strong: 0.6 } as const;
+/**
+ * Haystack guard. Structural containment ("how much of the reference's syntax patterns appear in the suspect") grows with the suspect's size:
+ * a very large unrelated code base contains almost any common pattern by chance. When the suspect has more than this many times the
+ * reference's distinct patterns, structure alone is not evidence; exact, normalized and component matches still count.
+ * Cost (documented): a heavily disguised copy hidden inside a much larger host is not flagged by structure alone.
+ * Origin: introduced after a held-out check showed a ~12x larger unrelated bundle scoring "probable"; the value 10 is a round number, not fitted.
+ */
+export const HAYSTACK_RATIO = 10;
 const frac = (hit: number, total: number) => (total === 0 ? 0 : hit / total);
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -59,15 +67,18 @@ export function compare(ref: ProjectFp, sus: ProjectFp, bg: Background = emptyBa
   assetHits.slice(0, 5).forEach((a) => evidence.push({ path: a.path, kind: 'asset', detail: 'أصل مطابق (بايتات أو بعد تطبيع SVG/CSS)' }));
 
   const exact = frac(exactBytes, totalBytes); const normalized = frac(normBytes, totalBytes); const assets = frac(assetHits.length, refAssets.length);
-  const score = Math.max(exact, normalized, structure, components);
+  const refAll = new Set(ref.files.flatMap((f) => f.shingles)).size;
+  const haystack = susShingles.size > HAYSTACK_RATIO * Math.max(refAll, 1);
+  const score = Math.max(exact, normalized, haystack ? 0 : structure, components);
   const verdict: Verdict = score >= THRESHOLDS.strong ? 'strong' : score >= THRESHOLDS.probable ? 'probable' : score >= THRESHOLDS.weak ? 'weak' : 'none';
   const notes = [
+    ...(haystack && structure >= THRESHOLDS.weak ? [`النسخة المشتبه بها أكبر من المرجع بأكثر من ${HAYSTACK_RATIO} أضعاف؛ تشابه البنية وحده لا يُعدّ دليلًا لأن أي كود ضخم يحتوي أنماطًا شائعة بالصدفة (يُحتسب فقط التطابق الدقيق/المُطبَّع/المكوّنات).`] : []),
     'التشابه ليس إثباتًا للنسخ ولا لهوية من نسخ؛ كل تطابق يحتاج مراجعة بشرية قبل أي إجراء.',
     'تُستبعد البنى الموجودة في الكود العام/غير المرتبط (الخلفية) من الأدلة؛ تشابه المكتبات العامة ليس دليلًا.',
     'الأصول المعاد ترميزها (تغيير حجم/ضغط صورة) لا تُكتشف بالتجزئة الدقيقة؛ هذا حد معروف.',
   ];
   return {
-    reference: ref.projectId, suspect: sus.projectId, exact: round(exact), normalized: round(normalized), structure: round(structure), components: round(components), assets: round(assets),
+    reference: ref.projectId, suspect: sus.projectId, exact: round(exact), normalized: round(normalized), structure: round(structure), components: round(components), assets: round(assets), haystack,
     score: round(score), verdict, confidence: verdict === 'none' ? 'لا دليل' : verdict === 'weak' ? 'ضعيفة — تشابه جزئي قد يكون عرَضيًا' : verdict === 'probable' ? 'متوسطة — مراجعة بشرية لازمة' : 'عالية — مراجعة بشرية قبل أي إجراء', evidence, notes,
   };
 }

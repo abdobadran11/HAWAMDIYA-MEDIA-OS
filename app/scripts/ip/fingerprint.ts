@@ -121,7 +121,7 @@ export function fingerprintCode(path: string, bytes: Uint8Array): FileFp {
   const text = Buffer.from(bytes).toString('utf8');
   const sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, scriptKind(path));
   const seq: number[] = [];
-  sf.statements.forEach((s) => seq.push(...structureOf(s)));
+  for (const st of sf.statements) for (const k of structureOf(st)) seq.push(k);        // no spread: a bundled file can have 10^5+ nodes
   return { path, bytes: bytes.length, exact: sha256(bytes), normalized: sha256(normalizedTokens(text, path)), nodes: seq.length, units: unitsOf(sf), shingles: winnow(seq) };
 }
 
@@ -141,7 +141,11 @@ export function fingerprintAsset(path: string, bytes: Uint8Array): AssetFp {
 export function fingerprintProject(root: string, projectId: string): ProjectFp {
   const files: FileFp[] = []; const assets: AssetFp[] = [];
   for (const f of walk(root)) {
-    if (CODE_EXT.test(f.rel) && !/\.d\.ts$/.test(f.rel)) files.push(fingerprintCode(f.rel, readBytes(f.abs)));
+    if (CODE_EXT.test(f.rel) && !/\.d\.ts$/.test(f.rel)) {
+      const bytes = readBytes(f.abs);
+      try { files.push(fingerprintCode(f.rel, bytes)); }
+      catch { files.push({ path: f.rel, bytes: bytes.length, exact: sha256(bytes), normalized: sha256(bytes), nodes: 0, units: [], shingles: [] }); }   // pathological input (e.g. extreme nesting): hashes only, never a crash
+    }
     else if (ASSET_EXT.test(f.rel)) assets.push(fingerprintAsset(f.rel, readBytes(f.abs)));
   }
   return { schema: FP_SCHEMA, projectId, files, assets };

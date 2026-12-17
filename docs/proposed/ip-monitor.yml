@@ -1,0 +1,35 @@
+# PROPOSAL — for the PRIVATE source repository after the migration is approved. Do NOT enable in the public repository:
+# there, workflow artifacts and issues are visible to everyone and would reveal what is being searched for.
+name: IP monitor (public-copy discovery)
+on:
+  schedule: [{ cron: '17 5 * * 1' }]       # weekly; the official search API is rate-limited, and the tool paces itself
+  workflow_dispatch: {}
+permissions: { contents: read }
+concurrency: { group: ip-monitor, cancel-in-progress: false }
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ip-monitor                 # holds IP_PROBES (json) and IP_REFERENCE_FP (json) as secrets, never in the repo
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: cd app && npm ci --ignore-scripts
+      - name: Search public sources and record candidates (no action is taken)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}         # read-only, repository-scoped
+          IP_PROBES: ${{ secrets.IP_PROBES }}
+          IP_REFERENCE_FP: ${{ secrets.IP_REFERENCE_FP }}
+          IP_OWN_REPOS: ${{ github.repository }}
+        run: |
+          umask 077; mkdir -p "$RUNNER_TEMP/v"
+          printf '%s' "$IP_PROBES" > "$RUNNER_TEMP/probes.json"; printf '%s' "$IP_REFERENCE_FP" > "$RUNNER_TEMP/ref.json"
+          cd app && npx tsx scripts/ip/cli.ts monitor "$RUNNER_TEMP/v" "$RUNNER_TEMP/probes.json" "$RUNNER_TEMP/ref.json" scheduler
+          npx tsx scripts/ip/cli.ts vault-report "$RUNNER_TEMP/v" > "$RUNNER_TEMP/report.md"
+          # alert = the job summary of the PRIVATE repo; a person reads it and decides. Nothing is posted publicly.
+          { echo '## IP monitor'; cat "$RUNNER_TEMP/report.md"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep this run's vault (private repository artifact; download, review, then merge into the owner's long-lived vault by hand)
+        uses: actions/upload-artifact@v4
+        with: { name: ip-monitor-vault, path: '${{ runner.temp }}/v', retention-days: 30, if-no-files-found: error }

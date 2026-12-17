@@ -100,6 +100,7 @@ insert into public.role_permissions (role_key, permission) values
   ('media_head', 'content.unpublish'),
   ('media_head', 'content.write'),
   ('media_head', 'decisions.view'),
+  ('media_head', 'developer.view'),
   ('media_head', 'finance.manage'),
   ('media_head', 'finance.request'),
   ('media_head', 'finance.view'),
