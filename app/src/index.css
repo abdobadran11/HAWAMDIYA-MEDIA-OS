@@ -79,3 +79,10 @@ body {
 
 .link { color: rgb(var(--c-gold-text, 230 203 110)); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
 [data-theme='light'] .link { color: #7a5c00; }
+
+/* Banner transitions: disabled entirely for users who prefer reduced motion. */
+@keyframes hm-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes hm-slide { from { opacity: 0; transform: translateX(24px) } to { opacity: 1; transform: none } }
+.hm-fade { animation: hm-fade .6s ease both }
+.hm-slide { animation: hm-slide .5s ease both }
+@media (prefers-reduced-motion: reduce) { .hm-fade, .hm-slide { animation: none } }

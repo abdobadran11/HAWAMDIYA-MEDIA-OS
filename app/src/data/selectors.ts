@@ -4,6 +4,7 @@ import { isPublicEpisode } from '@/core/podcast';
 import { canExecute } from '@/core/approvals';
 import type { CalItem, ContentType } from '@/core/types';
 import { APP_MODE } from './store';
+import { bannerLive, COUNTER_LABELS, COUNTER_SOURCE, toPublicBanner, type CounterKey, type HomeSectionId, type PublicBanner } from '@/core/site';
 
 /**
  * Everything the public site may read. Each selector returns whitelisted public shapes only:
@@ -40,4 +41,25 @@ export function publicKb(db: DB, section: 'structure' | 'secretariats') {
 export function publicStats(db: DB, now = new Date()) {
   const c = publicContent(db, ['news', 'article', 'photo', 'video', 'announcement', 'event', 'album'], now);
   return { published: c.length, episodes: publicEpisodes(db).length, events: publicCalendar(db).filter((e) => e.kind === 'event').length };
+}
+
+
+export interface PublicCounter { key: CounterKey; label: string; value: number; synthetic: boolean }
+export interface PublicSite { sections: HomeSectionId[]; banners: PublicBanner[]; ticker: PublicBanner[]; counters: PublicCounter[]; autoplay: boolean }
+/** Home-page configuration the visitor may see: visible sections in order, approved+live banners, and counters that are real or explicitly synthetic (Preview only). */
+export function publicSite(db: DB, now = new Date()): PublicSite {
+  if (APP_MODE === 'stable') return { sections: [], banners: [], ticker: [], counters: [], autoplay: false };
+  const live = db.site.banners.filter((b) => bannerLive(b, now));
+  const real: Partial<Record<CounterKey, number>> = {
+    news: publicContent(db, ['news', 'announcement', 'article'], now).length, events: publicCalendar(db).filter((e) => new Date(e.startAt) >= now).length, episodes: publicEpisodes(db).length,
+  };
+  // Preview-only synthetic figures: fixed, clearly flagged. Stable shows only collector-backed counters once a privacy-preserving collector exists.
+  const demo: Partial<Record<CounterKey, number>> = { visits: 12480, visitors: 3150, members: 30, online: 7, views: 40210 };
+  return {
+    sections: db.site.sections.filter((s) => s.visible).map((s) => s.id),
+    banners: live.filter((b) => b.kind !== 'ticker').map(toPublicBanner),
+    ticker: live.filter((b) => b.kind === 'ticker').map(toPublicBanner),
+    counters: db.site.counters.filter((c) => c.visible).map((c) => ({ key: c.key, label: COUNTER_LABELS[c.key], value: (COUNTER_SOURCE[c.key] === 'content' ? real[c.key] : demo[c.key]) ?? 0, synthetic: COUNTER_SOURCE[c.key] === 'collector' })),
+    autoplay: db.site.autoplay,
+  };
 }

@@ -8,6 +8,7 @@ import type { RoleKey } from '@/core/roles';
 import type { DB } from './db';
 import { DB_VERSION } from './db';
 import { extendDemoData } from './seedExtra';
+import { defaultSiteConfig } from '@/core/site';
 
 /**
  * 100% synthetic Preview data. No real people, no real contacts, no real figures.
@@ -246,6 +247,6 @@ export function buildSeed(now: Date): DB {
   return extendDemoData({
     version: DB_VERSION, seededAt: iso, accounts, passwords, joinRequests: [{ id: 'jr_1', name: 'متقدم تجريبي', email: 'applicant@demo.invalid', wantedRole: 'عضو فريق', note: 'طلب انضمام تجريبي', at: day(-1), status: 'pending' }],
     sessions: [], roleChanges: [], approvals, plans, decisions, tasks, content, kb: kbs, episodes, guests, calendar, messages, templates, notifications, budget, expenses, gear, archive,
-    training, skillRequests: [], evaluations: [], audit: [{ id: 'au0', at: iso, actor: 'system', action: 'seed', entity: 'db', entityId: 'demo', detail: 'تهيئة بيانات Preview الصناعية' }],
+    site: defaultSiteConfig(iso), training, skillRequests: [], evaluations: [], audit: [{ id: 'au0', at: iso, actor: 'system', action: 'seed', entity: 'db', entityId: 'demo', detail: 'تهيئة بيانات Preview الصناعية' }],
   }, now);
 }
