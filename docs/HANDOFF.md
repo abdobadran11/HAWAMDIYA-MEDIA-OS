@@ -30,3 +30,8 @@ Update this file at the end of every working session.
   - V1 uses tables `users, secretariats, episodes, expenses, complaints` and loads Supabase, Tailwind CDN and Cairo from CDNs.
 - Pages: `main` deploys `site/` (stable). Preview/stable split is an open decision (Pages allows one site per repo).
 - Supabase schema review: do NOT run it in public Actions logs/artifacts (public repo = world-readable). Run it from the Claude Code Web session with the token held as a private environment secret.
+
+## Update (2026-12-17, session 2)
+- Schema/RLS review is **still blocked**: no Supabase token available in the Claude Code Web session (credential request was not approved: "organization tool policy could not be checked"). Owner must add a private environment secret `SUPABASE_ACCESS_TOKEN` (and `SUPABASE_PROJECT_REF=cjpdmewpzzjtogxyibro`) to the Claude Code Web environment, or run the read-only queries in the Supabase SQL editor and paste the result. Never in public Actions.
+- Added `docs/V1_DATA_MODEL.md`: expected tables/columns/roles inferred from V1 code, plus RLS concerns to verify (self-assigned role/status on sign-up, client-side admin check).
+- Still pending from owner: higher-resolution logo, cover image, Pages preview/stable decision.
