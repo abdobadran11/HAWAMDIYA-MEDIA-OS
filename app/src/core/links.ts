@@ -4,7 +4,7 @@
  * Nothing is fetched here: previews that need a network call are produced later, when the platform allows it.
  */
 export type LinkKind =
-  | 'facebook_video' | 'facebook_reel' | 'facebook_post'
+  | 'facebook_video' | 'facebook_reel' | 'facebook_post' | 'facebook_page'
   | 'youtube_video' | 'youtube_short'
   | 'google_drive_file' | 'google_drive_folder';
 
@@ -25,7 +25,7 @@ const DRIVE_HOSTS = new Set(['drive.google.com']);
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 
 export const KIND_LABELS: Record<LinkKind, string> = {
-  facebook_video: 'فيديو فيسبوك', facebook_reel: 'ريل فيسبوك', facebook_post: 'منشور فيسبوك',
+  facebook_video: 'فيديو فيسبوك', facebook_reel: 'ريل فيسبوك', facebook_post: 'منشور فيسبوك', facebook_page: 'صفحة فيسبوك',
   youtube_video: 'فيديو يوتيوب', youtube_short: 'يوتيوب شورتس', google_drive_file: 'ملف Google Drive', google_drive_folder: 'مجلد Google Drive',
 };
 
@@ -59,6 +59,14 @@ export function parseMediaLink(raw: string): ParsedLink | InvalidLink {
     const isReel = /\/reel\//.test(path) || /\/share\/r\//.test(path);
     const isVideo = /\/videos?\//.test(path) || host === 'fb.watch' || path === '/watch' || /\/share\/v\//.test(path);
     const isPost = /\/posts\//.test(path) || /\/permalink/.test(path) || path === '/permalink.php' || /\/share\/p\//.test(path) || /story\.php/.test(path);
+    // A page/profile link (numeric id, /people/<name>/<id>, profile.php?id=, or a /share/<token>/ root) is a source reference only.
+    const numericId = path.match(/^\/(?:people\/[^/]+\/)?(\d{8,})\/?$/)?.[1] ?? (path === '/profile.php' ? u.searchParams.get('id') : null);
+    const idOk = numericId !== null && /^\d{8,}$/.test(numericId);
+    const isShareRoot = /^\/share\/[A-Za-z0-9]{6,}\/?$/.test(path);
+    if (!isReel && !isVideo && !isPost && (idOk || isShareRoot)) {
+      const pageUrl = idOk ? `https://www.facebook.com/profile.php?id=${numericId}` : `https://www.facebook.com${path}`;
+      return { ok: true, kind: 'facebook_page', id: idOk ? numericId : undefined, url: pageUrl, embeddable: false, label: KIND_LABELS.facebook_page };
+    }
     const kind: LinkKind | null = isReel ? 'facebook_reel' : isVideo ? 'facebook_video' : isPost ? 'facebook_post' : null;
     if (!kind) return { ok: false, error: 'رابط فيسبوك غير معروف النوع (فيديو أو ريل أو منشور)' };
     const url = host === 'fb.watch' ? text : clean;

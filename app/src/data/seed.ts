@@ -90,8 +90,6 @@ export function buildSeed(now: Date): DB {
   ];
 
   /* ── content (all sample) ── */
-  const fb = parseMediaLink('https://www.facebook.com/61593211148892/');
-  void fb;
   const yt = parseMediaLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
   const ct = (id: string, type: ContentItem['type'], title: string, status: ContentItem['status'], extra: Partial<ContentItem> = {}): ContentItem => ({
     id, type, title, summary: 'محتوى نموذجي لأغراض العرض — ليس خبرًا حقيقيًا.', body: 'هذا نص تجريبي يوضح شكل الصفحة، ولا يمثل أي خبر أو فعالية حقيقية.', media: [], images: [], status,

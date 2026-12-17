@@ -220,7 +220,20 @@ describe('CMS & KB through the store', () => {
   it('rejects unsupported media links on content', () => {
     const w = setup('u_cw');
     expect(() => w.act.content.create({ type: 'video', title: 'v', summary: '', body: '', links: ['https://evil.example/v'] })).toThrow();
-    expect(w.act.content.create({ type: 'video', title: 'v', summary: '', body: '', links: ['https://youtu.be/dQw4w9WgXcQ'] }).media).toHaveLength(1);
+    expect(w.act.content.create({ type: 'video', title: 'v', summary: '', body: '', links: ['https://youtu.be/bbbbbbbbbbb'] }).media).toHaveLength(1);
+  });
+  it('manual Facebook links are normalised, deduplicated and always start as drafts', () => {
+    const w = setup('u_cw');
+    const post = 'https://www.facebook.com/somepage/posts/pfbid0abc123?utm=x';
+    const c = w.act.content.create({ type: 'news', title: 'خبر من رابط', summary: '', body: '', links: [post] });
+    expect(c.status).toBe('draft'); expect(c.demoSample).toBe(false);
+    expect(c.media[0].embedUrl).toContain('https://www.facebook.com/plugins/post.php');
+    expect(() => w.act.content.create({ type: 'news', title: 'نفس الرابط', summary: '', body: '', links: [post] })).toThrow(/مكرر/);
+    expect(() => w.act.content.create({ type: 'news', title: 'تكرار داخلي', summary: '', body: '', links: ['https://youtu.be/aaaaaaaaaaa', 'https://www.youtube.com/watch?v=aaaaaaaaaaa'] })).toThrow(/مكرر/);
+    // page links are references and may repeat
+    const page = 'https://www.facebook.com/profile.php?id=61593211148892';
+    w.act.content.create({ type: 'news', title: 'مرجع 1', summary: '', body: '', links: [page] });
+    expect(() => w.act.content.create({ type: 'news', title: 'مرجع 2', summary: '', body: '', links: [page] })).not.toThrow();
   });
   it('KB review cycle cannot skip steps; sample content never goes public', () => {
     const mh = setup('u_mh');

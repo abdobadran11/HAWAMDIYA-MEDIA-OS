@@ -342,6 +342,13 @@ export function makeActions(st: Store) {
       const me = st.require('content.write');
       if (!i.title.trim()) throw new Error('العنوان مطلوب');
       const media = (i.links ?? []).filter((l) => l.trim()).map((l) => { const p = parseMediaLink(l); if (!p.ok) throw new Error(`${l}: ${p.error}`); return p; });
+      // No duplicates: the normalised source URL is the key (within the item and across existing items). Page links are references and may repeat.
+      const seen = new Set(st.db.content.flatMap((x) => x.media.filter((m) => m.kind !== 'facebook_page').map((m) => m.url)));
+      for (const m of media) {
+        if (m.kind === 'facebook_page') continue;
+        if (seen.has(m.url)) throw new Error(`الرابط مكرر ومسجَّل مسبقًا: ${m.url}`);
+        seen.add(m.url);
+      }
       const c: ContentItem = { id: newId('ct'), type: i.type, title: i.title.trim(), summary: i.summary.trim(), body: i.body.trim(), media, images: [], status: 'draft', author: me.id, createdAt: now(), updatedAt: now(), demoSample: false, revisions: [{ at: now(), by: me.id, note: 'إنشاء', title: i.title.trim() }] };
       st.commit((d) => ({ ...d, content: [...d.content, c] }), { action: 'content_create', entity: 'content', entityId: c.id, detail: c.title });
       return c;
