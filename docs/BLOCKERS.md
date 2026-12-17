@@ -14,7 +14,7 @@
 ## عوائق تقنية/بيئية
 | # | البند | الحالة |
 |---|---|---|
-| T1 | **نشر Preview على Pages فشل بعد دمج PR #6** (تشغيل `Deploy Pages` على `048112a` انتهى بفشل دون أي job، وهو النمط المعتاد عند رفض قاعدة بيئة `github-pages` للفرع أو عدم ضبط مصدر Pages على «GitHub Actions») | واجهات Pages/Environments محجوبة عن الجلسة فلا يمكن التحقق. **إجراء المالك**: Settings ← Pages ← Source = GitHub Actions، وSettings ← Environments ← github-pages ← Deployment branches: أضف `develop` (و`main`). ثم أعد تشغيل workflow «Deploy Pages» (Run workflow) |
+| T1 | ~~فشل نشر Pages~~ **محلول**: السبب الحقيقي YAML غير صالح في `pages.yml` (نقطتان داخل اسم خطوة) فكان التشغيل ينتهي بلا jobs ويُرفض التشغيل اليدوي. أُصلح في PR #8 وأُضيف فحص YAML في CI | Preview منشور (انظر DEPLOYMENT). **متبقٍ**: دمج PR #9 (البنية التحتية) في main كي يعمل النشر التلقائي بعد CI (`workflow_run` يتطلب الملف على الفرع الافتراضي) |
 | T2 | OCR آلي للمستندات | غير متاح في البيئة؛ قُرئت الصفحات بصريًا |
 | T3 | تكاملات خارجية (بريد، واتساب، Meta Graph، Google Calendar، Web Push، Realtime) | تتطلب مصادقة/اعتماد؛ الواجهة تصرّح بأنها غير مفعّلة |
 | T4 | طبقة بيانات Stable على Supabase (مستودع بيانات فوق supabase-js) وmigrations للمهام والخطط وCMS والتقويم… | غير منفَّذة بعد |
