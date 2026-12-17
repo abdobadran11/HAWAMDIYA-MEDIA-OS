@@ -177,13 +177,13 @@ export function AppLayout() {
       <header className="app-header sticky top-0 z-40 glass !rounded-none border-x-0 border-t-0">
         <div className="px-3 md:px-5 h-16 flex items-center gap-3">
           <button className="lg:hidden btn btn-ghost !min-h-0 !p-2" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
-          <Link to="/" className="flex items-center gap-2" aria-label="الموقع العام"><img src="brand/logo.jpg" alt="الشعار" width={36} height={36} className="rounded-full ring-2 ring-gold/60" /><span className="font-black text-sm hidden sm:block">منظومة الإعلام</span></Link>
+          <Link to="/" className="flex items-center gap-2" aria-label="منظومة الإعلام — الموقع العام"><img src="brand/logo.jpg" alt="الشعار" width={36} height={36} className="rounded-full ring-2 ring-gold/60" /><span className="font-black text-sm hidden sm:block">منظومة الإعلام</span></Link>
           <form className="flex-1 max-w-md mx-auto hidden md:block" role="search" onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q'); nav(`/app/search?q=${encodeURIComponent(String(q ?? ''))}`); }}>
             <label className="sr-only" htmlFor="gq">بحث شامل</label>
             <input id="gq" name="q" className="input" placeholder="بحث شامل في المهام والتقارير والدليل…" />
           </form>
           <div className="flex items-center gap-2 ms-auto">
-            <Link to="/app/notifications" className="btn btn-ghost !min-h-0 !p-2 relative" aria-label={`الإشعارات${unread ? ` (${unread} غير مقروء)` : ''}`}><Bell size={18} />{unread > 0 && <span className="absolute -top-1 -start-1 badge bg-brandred text-white">{unread}</span>}</Link>
+            <Link to="/app/notifications" className="btn btn-ghost !min-h-0 !p-2 relative" aria-label={`الإشعارات${unread ? ` ${unread} غير مقروء` : ''}`}><Bell size={18} />{unread > 0 && <span className="absolute -top-1 -start-1 badge bg-brandred text-white">{unread}</span>}</Link>
             <ThemeToggle />
             <Link to="/app/profile" className="btn btn-ghost !min-h-0 !py-1.5 text-xs hidden sm:inline-flex"><UserCircle size={16} />{me.orgTitle}</Link>
             <button className="btn btn-ghost !min-h-0 !p-2" aria-label="تسجيل الخروج" onClick={() => run(() => { act.auth.logout(); nav('/login', { replace: true }); })}><LogOut size={18} /></button>

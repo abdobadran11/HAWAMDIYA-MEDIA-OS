@@ -1,3 +1,4 @@
+import type { ChecklistItem } from './checklists';
 import type { AccountStatus, RoleKey } from './roles';
 import type { ParsedLink } from './links';
 
@@ -144,6 +145,7 @@ export interface CalItem {
   attendees: { userId: ID; rsvp: 'invited' | 'confirmed' | 'declined'; attended?: boolean; excuse?: string }[];
   minutes?: string; decisions: { id: ID; text: string; taskId?: ID }[];
   outcomeReport?: string; link?: { type: string; id: ID }; isPublic: boolean; reminders: number[];
+  checklist?: ChecklistItem[];
 }
 
 /* ───────── correspondence ───────── */

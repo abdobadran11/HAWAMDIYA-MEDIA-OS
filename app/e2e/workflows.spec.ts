@@ -69,6 +69,17 @@ test.describe('سير العمل الأساسي', () => {
     expect(d.suggestedFilename()).toMatch(/\.ics$/);
   });
 
+  test('التقويم: المناسبات الوطنية الثابتة تُضاف مرة واحدة فقط', async ({ page }) => {
+    await loginAs(page, 'u_mh');
+    await page.goto('/#/app/calendar');
+    await expect(page.getByRole('heading', { name: 'المناسبات الوطنية الثابتة' })).toBeVisible();
+    const first = page.getByRole('button', { name: 'إضافة', exact: true }).first();
+    await first.click();
+    await expect(page.getByText('أُضيفت إلى التقويم')).toBeVisible();
+    await first.click();
+    await expect(page.getByText(/مضافة بالفعل/)).toBeVisible();
+  });
+
   test('المراسلات: لا تظهر حالة إرسال للبريد أو واتساب', async ({ page }) => {
     await loginAs(page, 'u_mh');
     await page.goto('/#/app/messages');

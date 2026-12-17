@@ -13,6 +13,7 @@ import { googleCalendarUrl, toICS } from '@/core/calendar';
 import { download } from '@/core/report';
 import { statusOf } from '@/core/approvals';
 import type { CalItem, CalKind } from '@/core/types';
+import { CHECKLIST_LABELS, checklistProgress, overdueChecklist, PHASE_LABELS, upcomingOccasions, type ChecklistPhase, type ChecklistTemplateKey } from '@/core/checklists';
 
 const KIND: Record<CalKind, string> = { meeting: 'اجتماع', event: 'فعالية', shoot: 'تصوير', episode: 'حلقة بودكاست', deadline: 'موعد نهائي', training: 'تدريب' };
 const COLOR: Record<CalKind, string> = { meeting: '#1A2A7A', event: '#D4AF37', shoot: '#C8102E', episode: '#7B3FA0', deadline: '#E0701B', training: '#1D8F6E' };
@@ -30,10 +31,11 @@ export default function CalendarPage() {
         actions={<><Button variant="ghost" onClick={() => download('hawamdiya-calendar.ics', 'text/calendar;charset=utf-8', toICS(items))}><Download size={16} /> تصدير ICS</Button>{can('calendar.manage') && <Button onClick={() => setNeu(true)}><Plus size={16} /> موعد جديد</Button>}</>} />
       <div role="group" aria-label="طريقة العرض" className="flex gap-1 mb-3">{([['dayGridMonth', 'شهري'], ['timeGridWeek', 'أسبوعي'], ['timeGridDay', 'يومي']] as const).map(([k, l]) => <button key={k} aria-pressed={view === k} onClick={() => setView(k)} className={`px-3 py-1.5 rounded-lg text-sm font-bold ${view === k ? 'bg-gold text-navy-900' : 'btn-ghost border border-gold/30'}`}>{l}</button>)}</div>
       <Card>
-        <FullCalendar key={view} plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]} locale={arLocale} direction="rtl" initialView={view} height="auto" firstDay={6} headerToolbar={{ start: 'title', end: 'prev,today,next' }}
+        <FullCalendar key={view} plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]} locale={arLocale} direction="rtl" initialView={view} height="auto" firstDay={6} buttonIcons={false} buttonText={{ prev: 'السابق', next: 'التالي', today: 'اليوم' }} headerToolbar={{ start: 'title', end: 'prev,today,next' }}
           events={items.map((c) => ({ id: c.id, title: c.title, start: c.startAt, end: c.endAt, color: COLOR[c.kind] }))} eventClick={(i) => setOpen(i.event.id)} />
         <ul className="flex flex-wrap gap-3 text-xs mt-3">{Object.entries(KIND).map(([k, v]) => <li key={k} className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded" style={{ background: COLOR[k as CalKind] }} />{v}</li>)}</ul>
       </Card>
+      {can('calendar.manage') && <Occasions />}
       {cur && <ItemModal item={cur} onClose={() => setOpen(null)} />}
       {neu && <NewItem onClose={() => setNeu(false)} />}
     </>
@@ -81,6 +83,7 @@ function ItemModal({ item: c, onClose }: { item: CalItem; onClose: () => void })
         {mgr && c.status !== 'cancelled' && <Button variant="red" onClick={() => { if (window.confirm('إلغاء الموعد؟')) run(() => act.calendar.cancel(c.id), 'أُلغي الموعد'); }}>إلغاء</Button>}
       </div>
       {mine && <div className="glass p-3 mb-3"><h3 className="font-bold text-sm mb-2">دعوتك: {{ invited: 'بانتظار ردك', confirmed: 'تم تأكيد حضورك', declined: 'اعتذرت' }[mine.rsvp]}</h3><div className="flex flex-wrap gap-2"><Button onClick={() => run(() => act.calendar.rsvp(c.id, 'confirmed'), 'تم تأكيد الحضور')}>تأكيد الحضور</Button><Input aria-label="سبب الاعتذار" className="!w-48" placeholder="سبب الاعتذار" value={ex} onChange={(e) => setEx(e.target.value)} /><Button variant="ghost" onClick={() => run(() => act.calendar.rsvp(c.id, 'declined', ex), 'سُجّل الاعتذار')}>اعتذار</Button></div></div>}
+      <ChecklistPanel item={c} mgr={mgr} canTick={mgr || c.organizer === me.id || !!mine} />
       <h3 className="font-bold text-sm mb-1">المدعوون والحضور</h3>
       <table className="tbl mb-3"><thead><tr><th>الاسم</th><th>الرد</th><th>الحضور الفعلي</th></tr></thead><tbody>{c.attendees.map((a) => <tr key={a.userId}><td>{name(a.userId)}</td><td>{{ invited: 'لم يرد', confirmed: 'مؤكد', declined: `اعتذر${a.excuse ? ` — ${a.excuse}` : ''}` }[a.rsvp]}</td><td>{mgr ? <input type="checkbox" aria-label={`حضور ${name(a.userId)}`} checked={!!a.attended} onChange={(e) => run(() => act.calendar.attendance(c.id, a.userId, e.target.checked))} /> : a.attended ? 'حضر' : '—'}</td></tr>)}</tbody></table>
       {(mgr || c.minutes) && <><h3 className="font-bold text-sm mb-1">المحضر</h3>{mgr ? <><Textarea aria-label="محضر الاجتماع" rows={3} value={min} onChange={(e) => setMin(e.target.value)} /><Button className="mt-1" variant="ghost" onClick={() => run(() => act.calendar.minutes(c.id, min), 'حُفظ المحضر')}>حفظ المحضر</Button></> : <p className="text-sm">{c.minutes}</p>}</>}
@@ -89,5 +92,46 @@ function ItemModal({ item: c, onClose }: { item: CalItem; onClose: () => void })
       {mgr && <div className="grid sm:grid-cols-4 gap-2"><div className="sm:col-span-2"><Input aria-label="نص القرار" placeholder="نص القرار" value={d.text} onChange={(e) => setD({ ...d, text: e.target.value })} /></div><Select aria-label="المكلَّف" value={d.assignee} onChange={(e) => setD({ ...d, assignee: e.target.value })}><option value="">بدون تكليف</option>{users.map((u) => <option key={u.id} value={u.id}>{name(u.id)}</option>)}</Select><Input aria-label="موعد التكليف" type="datetime-local" value={d.due} onChange={(e) => setD({ ...d, due: e.target.value })} /><Button variant="ghost" onClick={() => run(() => { act.calendar.addDecision(c.id, d.text, d.assignee || undefined, d.assignee ? fromInputDateTime(d.due) : undefined); setD({ ...d, text: '' }); }, 'سُجّل القرار')}>تسجيل القرار</Button></div>}
       {(mgr || c.outcomeReport) && c.kind === 'event' && <><h3 className="font-bold text-sm mt-3 mb-1">تقرير نتائج الفعالية</h3>{mgr ? <><Textarea aria-label="تقرير النتائج" rows={3} value={out} onChange={(e) => setOut(e.target.value)} /><Button className="mt-1" variant="ghost" onClick={() => run(() => act.calendar.outcome(c.id, out), 'حُفظ التقرير')}>حفظ التقرير</Button></> : <p className="text-sm">{c.outcomeReport}</p>}</>}
     </Modal>
+  );
+}
+
+function ChecklistPanel({ item: c, mgr, canTick }: { item: CalItem; mgr: boolean; canTick: boolean }) {
+  const { act, run } = useApp();
+  const prog = checklistProgress(c.checklist); const late = overdueChecklist(c.checklist).length;
+  const phases: ChecklistPhase[] = ['before', 'during', 'after', 'general'];
+  if (!c.checklist?.length && !mgr) return null;
+  return (
+    <section className="glass p-3 mb-3" aria-label="قوائم المراجعة">
+      <div className="flex flex-wrap items-center gap-2 mb-2">
+        <h3 className="font-bold text-sm">قوائم المراجعة</h3>
+        {prog.total > 0 && <Badge tone={prog.pct === 100 ? 'green' : 'blue'}>{prog.done}/{prog.total} ({prog.pct}%)</Badge>}
+        {late > 0 && <Badge tone="red">{late} متأخر</Badge>}
+      </div>
+      {phases.map((ph) => { const items = (c.checklist ?? []).filter((i) => i.phase === ph); if (!items.length) return null; return (
+        <fieldset key={ph} className="mb-2"><legend className="text-xs text-gold/80 mb-1">{PHASE_LABELS[ph]}</legend>
+          <ul className="space-y-1">{items.map((i) => (
+            <li key={i.id}><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={i.done} disabled={!canTick} onChange={() => run(() => act.calendar.toggleChecklist(c.id, i.id))} className="mt-1" /><span className={i.done ? 'line-through opacity-60' : ''}>{i.text}</span></label></li>
+          ))}</ul>
+        </fieldset>
+      ); })}
+      {mgr && <div className="flex flex-wrap gap-2 mt-2">{(Object.keys(CHECKLIST_LABELS) as ChecklistTemplateKey[]).map((k) => <Button key={k} variant="ghost" onClick={() => run(() => act.calendar.applyChecklist(c.id, k), 'أُضيفت القائمة')}>+ {CHECKLIST_LABELS[k]}</Button>)}</div>}
+    </section>
+  );
+}
+
+function Occasions() {
+  const { act, run } = useApp();
+  const list = useMemo(() => upcomingOccasions(new Date(), 400), []);
+  return (
+    <Card className="mt-4">
+      <h2 className="font-black mb-1">المناسبات الوطنية الثابتة</h2>
+      <p className="text-xs text-muted mb-2">تذكير بالتخطيط للمحتوى قبل كل مناسبة. المناسبات الدينية تتغير تواريخها: أضفها يدويًا بتاريخها الصحيح.</p>
+      <ul className="grid sm:grid-cols-2 gap-2">{list.map(({ occasion, date }) => (
+        <li key={occasion.key + date.getUTCFullYear()} className="glass p-3 text-sm flex items-start justify-between gap-2">
+          <span><b>{occasion.name}</b> — {fmtDateTime(date.toISOString()).split('،')[0]}<br /><span className="text-muted text-xs">{occasion.suggestion}</span></span>
+          <Button variant="ghost" onClick={() => run(() => act.calendar.addOccasion(occasion.key, date.getUTCFullYear()), 'أُضيفت إلى التقويم')}>إضافة</Button>
+        </li>
+      ))}</ul>
+    </Card>
   );
 }
