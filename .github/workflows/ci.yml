@@ -1,11 +1,18 @@
 name: CI
 on:
   push:
-    branches: [main, develop]
+    branches: [develop, "feature/**", "fix/**", "release/**"]
   pull_request:
 jobs:
-  placeholder:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: echo "Phase 0: no build yet. Lint, test and build steps arrive with the app scaffold."
+      - name: Site placeholder exists
+        run: test -f site/index.html
+      - name: No secrets committed
+        run: |
+          if grep -rIEn "service_role|sbp_[A-Za-z0-9]{20,}" --exclude-dir=.git --exclude-dir=.github . ; then
+            echo "Possible secret found"; exit 1
+          fi
+      # Lint, Vitest, Playwright and build steps arrive with the app scaffold.

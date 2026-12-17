@@ -21,3 +21,12 @@ Update this file at the end of every working session.
 2. Read-only schema/RLS review workflow.
 3. Receive V1 code, logo and cover images from owner.
 4. Decide Pages hosting (public repo vs paid plan vs alternative).
+
+## Update (2026-12-17)
+- Owner decision: repo is **public** (free GitHub Pages). Do not commit anything internal: no backups, no data exports, no secrets.
+- `reference/v1/` holds the V1 code and assets, read-only reference (source: `abdobadran11/hawamdiya-media`, which must not be modified).
+  - V1 `intro.mp4` in that repo is broken (2 bytes); the real 2.5 MB video was recovered from git history (commit 4ec22f1).
+  - V1 `logo.webp` is really a 148x148 JPEG, so it is saved as `logo.jpg`. A higher-resolution logo and the cover image are still needed.
+  - V1 uses tables `users, secretariats, episodes, expenses, complaints` and loads Supabase, Tailwind CDN and Cairo from CDNs.
+- Pages: `main` deploys `site/` (stable). Preview/stable split is an open decision (Pages allows one site per repo).
+- Supabase schema review: do NOT run it in public Actions logs/artifacts (public repo = world-readable). Run it from the Claude Code Web session with the token held as a private environment secret.
