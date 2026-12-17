@@ -4,6 +4,7 @@ import { newStages } from '@/core/podcast';
 import type { RoleKey } from '@/core/roles';
 import type { DB } from './db';
 import type { Banner } from '@/core/site';
+import type { Invitation } from '@/core/invitations';
 
 /**
  * Enriches the base Preview seed to the demo targets (about 30 members, 50 tasks, 12 plans, 10 events, 10 meetings,
@@ -183,6 +184,22 @@ export function extendDemoData(db: DB, now: Date): DB {
     notifications.push({ id: `n_x${i + 1}`, userId: pick(['u_mh', 'u_sg', 'u_sb', ...pool.slice(0, 6)], i), category, priority: i % 7 === 0 ? 'high' : 'normal', title: `إشعار تجريبي ${i + 3}`, body: 'محتوى إشعار تجريبي مرتبط ببيانات العرض.', link: pick(['/app/tasks', '/app/approvals', '/app/calendar', '/app/cms', '/app/podcast'], i), at: day(-(i % 14)), read: i % 3 === 0, requiresAck: i % 11 === 0 });
   }
 
+  /* ── invitations (every state) + one rejected account, for the invitations/accounts demo ── */
+  const inv = (id: string, email: string, roles: RoleKey[], status: Invitation['status'], dAt: number, dExp: number, extra: Partial<Invitation> = {}): Invitation =>
+    ({ id, email, roles, invitedBy: 'u_mh', at: day(dAt), expiresAt: day(dExp), status, ...extra });
+  const awaiting: Account = { id: 'u_await', name: 'حساب تجريبي — مدعو بانتظار تأكيد القيادة', email: 'u_await@demo.invalid', orgTitle: 'مدعو', roles: [], status: 'pending', twoFactor: false, skills: [], createdAt: day(-2) };
+  const rejected: Account = { id: 'u_rej', name: 'حساب تجريبي — طلب مرفوض', email: 'u_rej@demo.invalid', orgTitle: 'طالب انضمام', roles: [], status: 'rejected', statusReason: 'بيانات الطلب غير مكتملة (سبب تجريبي).', twoFactor: false, skills: [], createdAt: day(-9) };
+  accounts.push(awaiting, rejected);
+  passwords[awaiting.email] = 'Demo#2026'; passwords[rejected.email] = 'Demo#2026';
+  const invitations: Invitation[] = [
+    inv('inv_1', 'invitee1@demo.invalid', ['member'], 'pending', -1, 6),
+    inv('inv_2', 'invitee2@demo.invalid', ['trainee'], 'pending', -9, -2),
+    inv('inv_3', 'u_await@demo.invalid', ['production_manager'], 'awaiting_review', -2, 5, { acceptedBy: 'u_await' }),
+    inv('inv_4', 'invitee4@demo.invalid', ['member'], 'revoked', -5, 2, { resolvedBy: 'u_mh', resolvedAt: day(-4) }),
+    inv('inv_5', 'invitee5@demo.invalid', ['member'], 'declined', -6, 1, { resolvedAt: day(-5) }),
+    inv('inv_6', 'u_m1@demo.invalid', ['member'], 'accepted', -30, -23, { acceptedBy: 'u_m1', resolvedAt: day(-29) }),
+  ];
+
   /* ── site: demo banners (one of every kind and review state) + the demo counters switched on ── */
   const rev = (by: string, note: string) => [{ at: day(-3), by, note }];
   const banner = (b: Partial<Banner> & Pick<Banner, 'id' | 'kind' | 'title'>): Banner => ({ text: '', active: true, durationMs: 6000, transition: 'fade', showOn: 'all', status: 'approved', revisions: rev('u_mh', 'إنشاء (تجريبي)'), ...b });
@@ -199,5 +216,5 @@ export function extendDemoData(db: DB, now: Date): DB {
     counters: db.site.counters.map((c) => ({ ...c, visible: ['news', 'episodes', 'events', 'visits'].includes(c.key) })),
     sections: db.site.sections.map((s) => ({ ...s, visible: s.visible || ['counters', 'gallery', 'videos'].includes(s.id) })),
   };
-  return { ...db, site, accounts, passwords, approvals, plans, tasks, episodes, calendar, content, decisions, gear, expenses, archive, messages, notifications };
+  return { ...db, site, invitations, accounts, passwords, approvals, plans, tasks, episodes, calendar, content, decisions, gear, expenses, archive, messages, notifications };
 }

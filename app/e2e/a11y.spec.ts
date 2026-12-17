@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, loginAs } from './fixtures';
 
 /** Automated accessibility audit (WCAG 2.1 A/AA). Fails on serious/critical violations in dark and light themes. */
-const PUBLIC = ['/', '/#/about', '/#/news', '/#/events', '/#/podcast', '/#/login'];
+const PUBLIC = ['/', '/#/about', '/#/news', '/#/events', '/#/podcast', '/#/login', '/#/invite/inv_1', '/#/invite/inv_none'];
 const APP = ['/#/app', '/#/app/tasks', '/#/app/approvals', '/#/app/calendar', '/#/app/podcast', '/#/app/finance', '/#/app/kb', '/#/app/reports', '/#/app/admin', '/#/app/site'];
 
 async function audit(page: Page, label: string) {
@@ -24,6 +24,11 @@ for (const theme of ['dark', 'light'] as const) {
     test('صفحات التطبيق (أمين الإعلام)', async ({ page }) => {
       await loginAs(page, 'u_mh');
       for (const p of APP) { await page.goto(p); await page.waitForLoadState('networkidle'); await page.waitForTimeout(300); await audit(page, `${theme} ${p}`); }
+    });
+    test('الدعوات (أمين الإعلام)', async ({ page }) => {
+      await loginAs(page, 'u_mh');
+      await page.goto('/#/app/admin'); await page.getByRole('tab', { name: /الدعوات/ }).click(); await page.waitForTimeout(300);
+      await audit(page, `${theme} admin invites`);
     });
     for (const who of ['u_sg', 'u_sb']) {
       test(`لوحة القيادة (${who})`, async ({ page }) => {

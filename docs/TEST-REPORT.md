@@ -1,14 +1,14 @@
 # تقرير الاختبارات (TEST-REPORT)
 
-آخر تشغيل كامل: 2026-12-17 بعد الدفعة 6. نفس الخطوات تعمل في CI (job `check`)، ونجحت على آخر commit مدفوع قبل هذه الوثائق.
+آخر تشغيل كامل: 2026-12-17 بعد الدفعة 7 (الدعوات). نفس الخطوات تعمل في CI (job `check`)، ونجحت على آخر commit مدفوع قبل هذه الوثائق.
 
 | الفئة | الأمر | النتيجة |
 |---|---|---|
 | Lint | `npm run lint` | نظيف |
 | TypeScript | `npm run typecheck` | نظيف |
-| Unit + Integration (بلا RLS) | `npm run test:unit` | **186 / 186** ناجح (15 ملفًا) |
-| PostgreSQL RLS على **PGlite** | `npm run test:rls` | **106 / 106** ناجح (4 ملفات: rls، docs، state، site). ليست اختبارًا على Supabase الحقيقي |
-| E2E (Chromium، سطح مكتب + هاتف **محاكى**) | `npm run test:e2e` | **97 ناجح، 0 فاشل، 3 متخطّى** (التفصيل أدناه). لا اختبار على هاتف حقيقي |
+| Unit + Integration (بلا RLS) | `npm run test:unit` | **223 / 223** ناجح (17 ملفًا) |
+| PostgreSQL RLS على **PGlite** | `npm run test:rls` | **133 / 133** ناجح (5 ملفات: rls، docs، state، site، invitations). ليست اختبارًا على Supabase الحقيقي |
+| E2E (Chromium، سطح مكتب + هاتف **محاكى**) | `npm run test:e2e` | **107 ناجح، 0 فاشل، 3 متخطّى** (التفصيل أدناه). لا اختبار على هاتف حقيقي |
 | Smoke على الرابط المنشور | `E2E_BASE_URL=… playwright test` | يعمل تلقائيًا بعد كل نشر (HTTP + تنقل + دخول تجريبي) |
 | بناء Stable | `npm run build` | ناجح |
 | بناء Preview | `npm run build:preview` | ناجح (PWA: 27 ملف precache) |

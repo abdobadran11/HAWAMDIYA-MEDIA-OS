@@ -24,7 +24,7 @@ export interface AuthClient {
   from(table: 'users' | 'user_roles'): { select(cols: string): PromiseLike<{ data: Record<string, unknown>[] | null; error: Err }> };
 }
 
-const STATUSES: AccountStatus[] = ['pending', 'active', 'suspended', 'banned'];
+const STATUSES: AccountStatus[] = ['pending', 'active', 'suspended', 'banned', 'rejected'];
 
 /** Pure mapping from the identity tables to app accounts. Unknown roles/statuses are dropped, never trusted. */
 export function mapAccounts(users: Record<string, unknown>[], roleRows: Record<string, unknown>[], myId: string, myEmail: string): Account[] {
