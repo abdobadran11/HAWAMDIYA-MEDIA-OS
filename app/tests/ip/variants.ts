@@ -145,3 +145,15 @@ export function heavyRewrite(dir: string) { restructure(dir); renameIdentifiers(
 /** 15. a deterministic slice of files: only files at positions where `i % every === 0` are kept (the rest deleted), i.e. a PARTIAL copy. */
 export function keepFraction(dir: string, every: number) { codeFiles(dir).forEach((f, i) => { if (i % every !== 0) rmSync(f.abs); }); }
 export const writeFile = (path: string, text: string) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); };
+
+/** Copies selected files (paths relative to `from`) into `host/vendor-part/` under neutral names: a small part of a project pasted into another one. */
+export function copyFilesInto(host: string, from: string, rels: string[]) {
+  mkdirSync(join(host, 'vendor-part'), { recursive: true });
+  rels.forEach((r, i) => { const abs = join(from, r); if (!existsSync(abs)) throw new Error(`fixture missing: ${r}`); writeFileSync(join(host, 'vendor-part', `p${i}.${r.split('.').pop()}`), readFileSync(abs)); });
+}
+
+/** Copies every code file found under `fromDir` (whatever the disguise renamed them to) into `host/vendor-part/`. */
+export function copyCodeInto(host: string, fromDir: string) {
+  mkdirSync(join(host, 'vendor-part'), { recursive: true });
+  codeFiles(fromDir).forEach((f, i) => writeFileSync(join(host, 'vendor-part', `q${i}.${f.rel.split('.').pop()}`), readFileSync(f.abs)));
+}
