@@ -30,3 +30,13 @@ Update this file at the end of every working session.
   - V1 uses tables `users, secretariats, episodes, expenses, complaints` and loads Supabase, Tailwind CDN and Cairo from CDNs.
 - Pages: `main` deploys `site/` (stable). Preview/stable split is an open decision (Pages allows one site per repo).
 - Supabase schema review: do NOT run it in public Actions logs/artifacts (public repo = world-readable). Run it from the Claude Code Web session with the token held as a private environment secret.
+
+## Owner decisions (2026-12-17)
+- Repo stays **Public** (GitHub Pages + branch protection on the free plan). Re-evaluate hosting before storing anything sensitive. Never commit internal data, backups or secrets.
+- `main` and `develop` are protected: PR + passing `check` required. Do not use admin bypass to skip tests.
+- All work goes through `feature/*` / `fix/*` branches and PRs into `develop`; releases go `develop` -> `main` by PR.
+- Two environments: **Preview** (synthetic data only) and **Stable** (not deployed without explicit owner approval). Preview/Stable split on Pages is still to be built.
+- Supabase: read-only database review only; no schema/data changes, no dropped tables. Token lives in the Claude Code Web environment and in the protected GitHub environment `supabase-readonly`; never in untrusted workflows or logs.
+- Do not block on missing logo/cover or missing Supabase access: build against an isolated synthetic dataset meanwhile and use V1 assets as placeholders.
+- Full development runs in Claude Code Web (cloud), not on the owner's machine.
+- Old repo `hawamdiya-media` is read-only reference.
