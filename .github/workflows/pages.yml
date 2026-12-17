@@ -1,7 +1,10 @@
-name: Deploy Pages (stable)
+name: Deploy Pages
+# Root of the Pages site stays the existing placeholder (`site/`).
+# The PREVIEW build (synthetic data only, no production connection) is published under /preview/.
+# The STABLE build is NEVER deployed from here; it needs the owner's approval (see docs/DEPLOYMENT.md).
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,9 +21,37 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Build preview (relative base: works under /preview/)
+        working-directory: app
+        run: |
+          npm ci
+          npm run build:preview
+      - name: Assemble site
+        run: |
+          mkdir -p _site/preview
+          cp -r site/. _site/
+          cp -r app/dist/. _site/preview/
+          touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Smoke test the deployed preview
+        run: |
+          url="${{ steps.deployment.outputs.page_url }}preview/"
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /tmp/index.html -w '%{http_code}' "$url" || true)
+            [ "$code" = "200" ] && break; sleep 10
+          done
+          test "$code" = "200"
+          grep -q 'id="root"' /tmp/index.html
+          for f in sw.js manifest.webmanifest brand/logo.jpg; do
+            c=$(curl -s -o /dev/null -w '%{http_code}' "${url}${f}"); echo "$f -> $c"; test "$c" = "200"
+          done

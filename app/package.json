@@ -7,11 +7,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:preview": "tsc -b && vite build --mode preview",
-    "typecheck": "tsc -b --noEmit",
+    "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
-    "docs:permissions": "tsx scripts/gen-permissions-doc.ts"
+    "docs:permissions": "tsx scripts/gen-permissions-doc.ts",
+    "db:gen": "tsx scripts/gen-rbac-sql.ts",
+    "test:unit": "vitest run --exclude tests/db",
+    "test:rls": "vitest run tests/db"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.22",

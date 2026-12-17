@@ -3,16 +3,59 @@ on:
   push:
     branches: [develop, "feature/**", "fix/**", "release/**"]
   pull_request:
+permissions:
+  contents: read
 jobs:
+  # NOTE: the job id/name `check` is the REQUIRED status check on main and develop. Do not rename it.
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Secret scan (and no internal documents in the public repo)
+        working-directory: .
+        run: bash scripts/scan-secrets.sh
       - name: Site placeholder exists
+        working-directory: .
         run: test -f site/index.html
-      - name: No secrets committed
+      - name: Install
+        run: npm ci
+      - name: Dependency audit (production, high+)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Generated files are up to date
         run: |
-          if grep -rIEn "service_role|sbp_[A-Za-z0-9]{20,}" --exclude-dir=.git --exclude-dir=.github . ; then
-            echo "Possible secret found"; exit 1
-          fi
-      # Lint, Vitest, Playwright and build steps arrive with the app scaffold.
+          npm run db:gen && npm run docs:permissions
+          git diff --exit-code -- ../supabase ../docs/PERMISSIONS-MATRIX.md
+      - name: Lint
+        run: npm run lint
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Unit + integration tests
+        run: npm run test:unit
+      - name: PostgreSQL RLS / privilege-escalation tests (isolated PGlite, migrations from supabase/migrations)
+        run: npm run test:rls
+      - name: Production build (stable) and preview build
+        run: |
+          npm run build
+          npm run build:preview
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E (desktop + mobile)
+        run: npx playwright test --trace off
+        env:
+          CI: "true"
+      - name: Upload E2E report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: app/test-results
+          retention-days: 7
