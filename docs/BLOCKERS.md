@@ -14,7 +14,7 @@
 ## عوائق تقنية/بيئية
 | # | البند | الحالة |
 |---|---|---|
-| T1 | التحقق من قواعد بيئة `github-pages` (فروع النشر المسموحة) | واجهة Pages/Environments محجوبة من بيئة الجلسة؛ قد يفشل نشر Pages من `develop` إن لم تكن مسموحة — يتحقق المالك |
+| T1 | **نشر Preview على Pages فشل بعد دمج PR #6** (تشغيل `Deploy Pages` على `048112a` انتهى بفشل دون أي job، وهو النمط المعتاد عند رفض قاعدة بيئة `github-pages` للفرع أو عدم ضبط مصدر Pages على «GitHub Actions») | واجهات Pages/Environments محجوبة عن الجلسة فلا يمكن التحقق. **إجراء المالك**: Settings ← Pages ← Source = GitHub Actions، وSettings ← Environments ← github-pages ← Deployment branches: أضف `develop` (و`main`). ثم أعد تشغيل workflow «Deploy Pages» (Run workflow) |
 | T2 | OCR آلي للمستندات | غير متاح في البيئة؛ قُرئت الصفحات بصريًا |
 | T3 | تكاملات خارجية (بريد، واتساب، Meta Graph، Google Calendar، Web Push، Realtime) | تتطلب مصادقة/اعتماد؛ الواجهة تصرّح بأنها غير مفعّلة |
 | T4 | طبقة بيانات Stable على Supabase (مستودع بيانات فوق supabase-js) وmigrations للمهام والخطط وCMS والتقويم… | غير منفَّذة بعد |
