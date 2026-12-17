@@ -4,7 +4,7 @@ import { test, expect, loginAs } from './fixtures';
 
 /** Automated accessibility audit (WCAG 2.1 A/AA). Fails on serious/critical violations in dark and light themes. */
 const PUBLIC = ['/', '/#/about', '/#/news', '/#/events', '/#/podcast', '/#/login'];
-const APP = ['/#/app', '/#/app/tasks', '/#/app/approvals', '/#/app/calendar', '/#/app/podcast', '/#/app/finance', '/#/app/kb', '/#/app/reports', '/#/app/admin'];
+const APP = ['/#/app', '/#/app/tasks', '/#/app/approvals', '/#/app/calendar', '/#/app/podcast', '/#/app/finance', '/#/app/kb', '/#/app/reports', '/#/app/admin', '/#/app/site'];
 
 async function audit(page: Page, label: string) {
   let b = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);

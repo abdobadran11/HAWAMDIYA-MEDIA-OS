@@ -124,6 +124,7 @@ const APP_NAV: { group: string; items: NavItem[] }[] = [
     { to: '/app/calendar', label: 'التقويم والفعاليات', icon: <Calendar size={18} />, perm: 'calendar.view' },
     { to: '/app/messages', label: 'المراسلات', icon: <Mail size={18} />, perm: 'messages.view' },
     { to: '/app/cms', label: 'إدارة المحتوى', icon: <Newspaper size={18} />, perm: 'content.read_drafts' },
+    { to: '/app/site', label: 'الصفحة الرئيسية والبنرات', icon: <LayoutDashboard size={18} />, perm: ['site.manage', 'content.approve'] },
   ] },
   { group: 'الموارد', items: [
     { to: '/app/finance', label: 'المصروفات والميزانية', icon: <Wallet size={18} />, perm: ['finance.view', 'finance.view_own'] },

@@ -10,7 +10,10 @@ import { SOCIAL } from '@/app/config';
 import { Badge, Card, Empty, PageHeader } from '@/ui/kit';
 import { MediaEmbed } from '@/ui/Embed';
 import { fmtDate, fmtDateTime, num } from '@/ui/format';
-import { publicCalendar, publicContent, publicEpisodes, publicKb, publicStats } from '@/data/selectors';
+import { publicCalendar, publicContent, publicEpisodes, publicKb, publicSite, publicStats } from '@/data/selectors';
+import type { HomeSectionId } from '@/core/site';
+import { APP_MODE } from '@/data/store';
+import { BannerCarousel, CounterStrip, Ticker } from './HomeParts';
 import type { PublicContent } from '@/core/content';
 import { CONTENT_TYPE_LABELS } from '@/core/content';
 import { IntroVideo } from './IntroVideo';
@@ -32,12 +35,15 @@ function ContentCard({ c, base }: { c: PublicContent; base: string }) {
 
 export function Home() {
   const { db } = useApp();
+  const site = publicSite(db);
   const news = publicContent(db, ['news', 'announcement', 'article']).slice(0, 3);
   const eps = publicEpisodes(db).slice(0, 3);
   const events = publicCalendar(db).filter((e) => new Date(e.startAt) >= new Date()).slice(0, 3);
-  return (
-    <>
-      <IntroVideo />
+  const photos = publicContent(db, ['album', 'photo']).slice(0, 6);
+  const videos = publicContent(db, ['video']).slice(0, 3);
+  const H2 = ({ children, first }: { children: React.ReactNode; first?: boolean }) => <h2 className={`text-2xl font-black mb-4 gold-text ${first ? '' : 'mt-10'}`}>{children}</h2>;
+  const sections: Record<HomeSectionId, React.ReactNode> = {
+    hero: (
       <section className="relative overflow-hidden">
         <img src="brand/cover.jpg" alt="غلاف أمانة مدينة الحوامدية — حزب حماة الوطن" className="w-full h-[46vh] md:h-[62vh] object-cover" fetchPriority="high" />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgb(7 11 46 / .15), rgb(7 11 46 / .92))' }} />
@@ -51,19 +57,31 @@ export function Home() {
           </div>
         </div>
       </section>
-      <Wrap>
-        <div className="grid md:grid-cols-3 gap-4 mb-10">
-          {[{ i: <Newspaper />, t: 'الأخبار المعتمدة', d: 'كل خبر يمر بمراجعة واعتماد قبل نشره.', to: '/news' }, { i: <Mic />, t: 'صوت الأمانات', d: 'حوارات مع الأمانات النوعية لخدمة أهالي الحوامدية.', to: '/podcast' }, { i: <CalendarDays />, t: 'الفعاليات والتقويم', d: 'مواعيد الفعاليات العامة المعتمدة.', to: '/calendar' }].map((x) => (
-            <Link key={x.to} to={x.to} className="glass p-5 hover:shadow-glow transition"><div className="text-gold mb-2">{x.i}</div><h2 className="font-black">{x.t}</h2><p className="text-sm text-muted mt-1">{x.d}</p></Link>
-          ))}
-        </div>
-        <h2 className="text-2xl font-black mb-4 gold-text">آخر الأخبار</h2>
-        {news.length ? <div className="grid md:grid-cols-3 gap-4">{news.map((c) => <ContentCard key={c.id} c={c} base="/news" />)}</div> : <Card><Empty title="لا توجد أخبار منشورة بعد" text="تظهر هنا الأخبار بعد اعتمادها." /></Card>}
-        <h2 className="text-2xl font-black mt-10 mb-4 gold-text">حلقات البودكاست</h2>
-        {eps.length ? <div className="grid md:grid-cols-3 gap-4">{eps.map((e) => <Link key={e.id} to={`/podcast/${e.id}`} className="glass p-4"><Badge tone="gold">الحلقة {num(e.number)}</Badge> <Demo on={e.demoSample} /><h3 className="font-bold mt-2">{e.title}</h3></Link>)}</div> : <Card><Empty title="لا توجد حلقات معتمدة منشورة بعد" /></Card>}
-        <h2 className="text-2xl font-black mt-10 mb-4 gold-text">فعاليات قادمة</h2>
-        {events.length ? <div className="grid md:grid-cols-3 gap-4">{events.map((e) => <Card key={e.id}><h3 className="font-bold">{e.title}</h3><p className="text-sm text-muted mt-1">{fmtDateTime(e.startAt)}</p><p className="text-sm text-muted">{e.place}</p></Card>)}</div> : <Card><Empty title="لا توجد فعاليات عامة معتمدة قادمة" /></Card>}
-      </Wrap>
+    ),
+    banners: <BannerCarousel banners={site.banners} autoplay={site.autoplay} />,
+    quick: (
+      <div className="grid md:grid-cols-3 gap-4 mb-10">
+        {[{ i: <Newspaper />, t: 'الأخبار المعتمدة', d: 'كل خبر يمر بمراجعة واعتماد قبل نشره.', to: '/news' }, { i: <Mic />, t: 'صوت الأمانات', d: 'حوارات مع الأمانات النوعية لخدمة أهالي الحوامدية.', to: '/podcast' }, { i: <CalendarDays />, t: 'الفعاليات والتقويم', d: 'مواعيد الفعاليات العامة المعتمدة.', to: '/calendar' }].map((x) => (
+          <Link key={x.to} to={x.to} className="glass p-5 hover:shadow-glow transition"><div className="text-gold mb-2">{x.i}</div><h2 className="font-black">{x.t}</h2><p className="text-sm text-muted mt-1">{x.d}</p></Link>
+        ))}
+      </div>
+    ),
+    news: <><H2 first>آخر الأخبار</H2>{news.length ? <div className="grid md:grid-cols-3 gap-4">{news.map((c) => <ContentCard key={c.id} c={c} base="/news" />)}</div> : <Card><Empty title="لا توجد أخبار منشورة بعد" text="تظهر هنا الأخبار بعد اعتمادها." /></Card>}</>,
+    podcast: <><H2>حلقات البودكاست</H2>{eps.length ? <div className="grid md:grid-cols-3 gap-4">{eps.map((e) => <Link key={e.id} to={`/podcast/${e.id}`} className="glass p-4"><Badge tone="gold">الحلقة {num(e.number)}</Badge> <Demo on={e.demoSample} /><h3 className="font-bold mt-2">{e.title}</h3></Link>)}</div> : <Card><Empty title="لا توجد حلقات معتمدة منشورة بعد" /></Card>}</>,
+    events: <><H2>فعاليات قادمة</H2>{events.length ? <div className="grid md:grid-cols-3 gap-4">{events.map((e) => <Card key={e.id}><h3 className="font-bold">{e.title}</h3><p className="text-sm text-muted mt-1">{fmtDateTime(e.startAt)}</p><p className="text-sm text-muted">{e.place}</p></Card>)}</div> : <Card><Empty title="لا توجد فعاليات عامة معتمدة قادمة" /></Card>}</>,
+    gallery: <><H2>معرض الصور</H2>{photos.length ? <div className="grid md:grid-cols-3 gap-4">{photos.map((c) => <ContentCard key={c.id} c={c} base="/news" />)}</div> : <Card><Empty title="لا توجد صور منشورة بعد" /></Card>}<p className="mt-2"><Link className="link" to="/gallery">كل الصور</Link></p></>,
+    videos: <><H2>معرض الفيديوهات</H2>{videos.length ? <div className="grid md:grid-cols-3 gap-4">{videos.map((c) => <ContentCard key={c.id} c={c} base="/news" />)}</div> : <Card><Empty title="لا توجد فيديوهات منشورة بعد" /></Card>}<p className="mt-2"><Link className="link" to="/videos">كل الفيديوهات</Link></p></>,
+    counters: <CounterStrip counters={site.counters} demo={APP_MODE === 'preview'} />,
+    links: <Card><h2 className="font-black mb-2">الروابط الرسمية</h2><a className="link" href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer">الصفحة الرسمية على فيسبوك</a></Card>,
+  };
+  const body = site.sections.filter((id) => !['hero', 'banners'].includes(id));
+  return (
+    <>
+      <IntroVideo />
+      <Ticker items={site.ticker} />
+      {site.sections.includes('hero') && sections.hero}
+      {site.sections.includes('banners') && sections.banners}
+      <Wrap><div className="space-y-2">{body.map((id) => <div key={id}>{sections[id]}</div>)}</div></Wrap>
     </>
   );
 }

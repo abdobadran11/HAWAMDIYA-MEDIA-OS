@@ -1,3 +1,4 @@
+import type { SiteConfig } from '@/core/site';
 import type {
   Account, ApprovalRequest, ArchiveItem, AuditEntry, BudgetLine, CalItem, ContentItem, Decision, Episode, Evaluation, Expense, GearItem,
   GuestSheet, JoinRequest, KbArticle, Message, MessageTemplate, Notification, Plan, RoleChange, SkillRequest, Task, TrainingProgram,
@@ -32,6 +33,7 @@ export interface DB {
   training: TrainingProgram[];
   skillRequests: SkillRequest[];
   evaluations: Evaluation[];
+  site: SiteConfig;
   audit: AuditEntry[];
 }
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;

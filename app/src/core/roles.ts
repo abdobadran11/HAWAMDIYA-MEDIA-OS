@@ -60,6 +60,8 @@ export const PERMISSIONS = [
   'kb.read_internal', 'kb.manage', 'kb.review', 'kb.publish',
   // CMS
   'content.read_drafts', 'content.write', 'content.review', 'content.approve', 'content.publish', 'content.unpublish',
+  // public site management (home sections, banners, counters)
+  'site.manage',
   // plans
   'plans.view', 'plans.write', 'plans.submit',
   // approvals
@@ -122,13 +124,13 @@ export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = {
     'plans.write', 'plans.submit', 'approvals.view_all', 'approvals.request',
     'tasks.view_all', 'tasks.create', 'tasks.assign', 'tasks.review', 'podcast.manage', 'calendar.manage',
     'messages.write', 'messages.issue', 'finance.view', 'finance.request', 'finance.manage', 'gear.manage', 'gear.reserve',
-    'archive.write', 'archive.delete', 'reports.view', 'reports.export', 'team.manage', 'training.manage',
+    'archive.write', 'archive.delete', 'reports.view', 'reports.export', 'team.manage', 'training.manage', 'site.manage',
     'accounts.review', 'accounts.manage', 'roles.grant', 'audit.view', 'users.search',
   ],
   deputy_media_head: [
     ...OPS_VIEW, 'kb.manage', 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request',
     'tasks.view_all', 'tasks.create', 'tasks.assign', 'tasks.review', 'podcast.manage', 'calendar.manage', 'messages.write',
-    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search',
+    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search', 'site.manage',
   ],
   production_manager: [
     ...OPS_VIEW, 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request', 'tasks.create', 'tasks.assign', 'tasks.review',
@@ -198,6 +200,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'kb.read_internal': 'قراءة الدليل الداخلي', 'kb.manage': 'إدارة محتوى الدليل', 'kb.review': 'مراجعة محتوى الدليل', 'kb.publish': 'اعتماد نشر الدليل للعموم',
   'content.read_drafts': 'الاطلاع على المسودات', 'content.write': 'كتابة المحتوى', 'content.review': 'مراجعة المحتوى', 'content.approve': 'اعتماد المحتوى',
   'content.publish': 'نشر وجدولة المحتوى', 'content.unpublish': 'إلغاء النشر',
+  'site.manage': 'إدارة الصفحة الرئيسية والبنرات والعدادات',
   'plans.view': 'عرض الخطط', 'plans.write': 'إعداد الخطط', 'plans.submit': 'رفع الخطط للاعتماد',
   'approvals.view_all': 'عرض كل الموافقات', 'approvals.view_own': 'عرض موافقاتي', 'approvals.request': 'رفع طلب اعتماد',
   'decisions.view': 'عرض القرارات', 'decisions.issue': 'إصدار القرارات والتوجيهات',

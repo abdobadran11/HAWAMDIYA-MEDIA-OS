@@ -3,6 +3,7 @@ import { activeStage, canDecide, createRequest, decide, statusOf } from '@/core/
 import { newStages } from '@/core/podcast';
 import type { RoleKey } from '@/core/roles';
 import type { DB } from './db';
+import type { Banner } from '@/core/site';
 
 /**
  * Enriches the base Preview seed to the demo targets (about 30 members, 50 tasks, 12 plans, 10 events, 10 meetings,
@@ -182,5 +183,21 @@ export function extendDemoData(db: DB, now: Date): DB {
     notifications.push({ id: `n_x${i + 1}`, userId: pick(['u_mh', 'u_sg', 'u_sb', ...pool.slice(0, 6)], i), category, priority: i % 7 === 0 ? 'high' : 'normal', title: `إشعار تجريبي ${i + 3}`, body: 'محتوى إشعار تجريبي مرتبط ببيانات العرض.', link: pick(['/app/tasks', '/app/approvals', '/app/calendar', '/app/cms', '/app/podcast'], i), at: day(-(i % 14)), read: i % 3 === 0, requiresAck: i % 11 === 0 });
   }
 
-  return { ...db, accounts, passwords, approvals, plans, tasks, episodes, calendar, content, decisions, gear, expenses, archive, messages, notifications };
+  /* ── site: demo banners (one of every kind and review state) + the demo counters switched on ── */
+  const rev = (by: string, note: string) => [{ at: day(-3), by, note }];
+  const banner = (b: Partial<Banner> & Pick<Banner, 'id' | 'kind' | 'title'>): Banner => ({ text: '', active: true, durationMs: 6000, transition: 'fade', showOn: 'all', status: 'approved', revisions: rev('u_mh', 'إنشاء (تجريبي)'), ...b });
+  const site = {
+    ...db.site,
+    banners: [
+      banner({ id: 'bn_1', kind: 'image', title: 'أهلًا بكم في منظومة أمانة الحوامدية (بنر تجريبي)', text: 'بنر صورة معتمد يظهر للعموم في العرض التجريبي.', image: 'brand/cover.jpg', approvedBy: 'u_sb', submittedBy: 'u_mh' }),
+      banner({ id: 'bn_2', kind: 'text', title: 'بودكاست صوت الأمانات — حلقات جديدة قريبًا (تجريبي)', text: 'نص متحرك معتمد.', link: { type: 'episode', id: 'ep_1' }, durationMs: 5000, transition: 'slide', approvedBy: 'u_sb', submittedBy: 'u_mh' }),
+      banner({ id: 'bn_t1', kind: 'ticker', title: 'شريط عاجل تجريبي: هذا النص لأغراض العرض فقط', approvedBy: 'u_sg', submittedBy: 'u_mh' }),
+      banner({ id: 'bn_3', kind: 'image', title: 'بنر قيد المراجعة (تجريبي)', image: 'brand/logo.jpg', status: 'in_review', submittedBy: 'u_mh' }),
+      banner({ id: 'bn_4', kind: 'text', title: 'بنر مسودة (تجريبي)', status: 'draft' }),
+      banner({ id: 'bn_5', kind: 'text', title: 'بنر معتمد منتهي المدة (تجريبي)', endAt: day(-2), approvedBy: 'u_sb', submittedBy: 'u_mh' }),
+    ],
+    counters: db.site.counters.map((c) => ({ ...c, visible: ['news', 'episodes', 'events', 'visits'].includes(c.key) })),
+    sections: db.site.sections.map((s) => ({ ...s, visible: s.visible || ['counters', 'gallery', 'videos'].includes(s.id) })),
+  };
+  return { ...db, site, accounts, passwords, approvals, plans, tasks, episodes, calendar, content, decisions, gear, expenses, archive, messages, notifications };
 }
