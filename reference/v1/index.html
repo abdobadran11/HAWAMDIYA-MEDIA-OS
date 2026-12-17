@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أمانة الإعلام — حزب حماة الوطن (امانة الحوامدية)</title>
+
+  <!-- وسوم المعاينة لواتساب وفيسبوك (Open Graph) -->
+  <meta property="og:title" content="أمانة الإعلام — حزب حماة الوطن (قسم الحوامدية)" />
+  <meta property="og:description" content="البوابة الرقمية الرسمية وبودكاست «صوت الأمانات» — معاً نحميه .. معاً نبنيه" />
+  <meta property="og:image" content="logo.webp" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0d0d0d" />
+  <link rel="icon" href="logo.webp" type="image/webp" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --gold: #D4AF37; --crimson: #C8102E; --bg: #080808; --card: #121212; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg);
+      color: #f5f5f5;
+      overflow-x: hidden;
+    }
+    .gold { color: var(--gold); }
+    .bg-gold { background-color: var(--gold); }
+    .border-gold { border-color: var(--gold); }
+    .bg-crimson { background-color: var(--crimson); }
+    .glass {
+      background: rgba(18, 18, 18, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+    }
+    .card {
+      background: linear-gradient(145deg, #161616, #0f0f0f);
+      border: 1px solid #262626;
+      border-radius: 14px;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .card:hover {
+      border-color: rgba(212, 175, 55, 0.65);
+      box-shadow: 0 10px 30px rgba(212, 175, 55, 0.08);
+      transform: translateY(-2px);
+    }
+    .input {
+      background-color: #0b0b0b;
+      border: 1px solid #333;
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      width: 100%;
+      transition: border-color 0.2s;
+    }
+    .input:focus { outline: none; border-color: var(--gold); }
+    .gold-btn {
+      background: linear-gradient(135deg, #D4AF37, #b38f24);
+      color: #000;
+      font-weight: 800;
+      border-radius: 10px;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+    .gold-btn:hover { opacity: 0.92; transform: scale(1.01); }
+    .fade-in { animation: fadeIn 0.45s ease forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes marquee {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    .marquee-track { display: inline-block; white-space: nowrap; animation: marquee 28s linear infinite; }
+    #bgCanvas { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    /* شريط تمرير أنيق */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d0d0d; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- خلفية جسيمات ذهبية تفاعلية -->
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- شاشة التحميل السينمائية بفيديو الانترو -->
+  <div id="introOverlay" class="fixed inset-0 z-[9999] bg-black flex flex-col items-center justify-center transition-opacity duration-700">
+    <video id="introVideo" src="intro.mp4" autoplay muted playsinline class="w-full h-full object-contain"></video>
+    <button onclick="closeIntro()" class="absolute bottom-8 left-1/2 -translate-x-1/2 px-6 py-2 rounded-full border border-[#D4AF37] text-[#D4AF37] bg-black/75 text-sm font-bold hover:bg-[#D4AF37] hover:text-black transition">
+      تخطي المقدمة
+    </button>
+  </div>
+
+  <!-- الشريط العلوي (Navbar) -->
+  <header class="sticky top-0 z-40 glass border-b border-yellow-500/20">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigate('home')">
+        <img src="logo.webp" alt="لوجو حزب حماة الوطن" onerror="this.style.display='none'" class="w-11 h-11 rounded-full border border-gold object-cover bg-black shadow-lg" />
+        <div>
+          <h1 class="text-base md:text-lg font-extrabold gold leading-tight">أمانة الإعلام — قسم الحوامدية</h1>
+          <p class="text-[11px] text-gray-300">حزب حماة الوطن • معاً نحميه .. معاً نبنيه</p>
+        </div>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-1 text-sm font-bold">
+        <button onclick="navigate('home')" class="nav-btn px-3 py-1.5 rounded-lg hover:text-[#D4AF37]" data-page="home">الرئيسية</button>
+        <button onclick="navigate('podcast')" class="nav-btn px-3 py-1.5 rounded-lg hover:text-[#D4AF37]" data-page="podcast">بودكاست صوت الأمانات</button>
+        <button onclick="navigate('structure')" class="nav-btn px-3 py-1.5 rounded-lg hover:text-[#D4AF37]" data-page="structure">الهيكل التنظيمي</button>
+        <button onclick="navigate('complaints')" class="nav-btn px-3 py-1.5 rounded-lg hover:text-[#D4AF37]" data-page="complaints">بوابة الشكاوى</button>
+        <button onclick="navigate('portal')" class="nav-btn px-4 py-1.5 rounded-lg gold-btn text-black" data-page="portal">بوابة الإدارة والأعضاء</button>
+      </nav>
+
+      <!-- زر القائمة للموبايل -->
+      <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" class="lg:hidden border border-gold/50 px-3 py-1.5 rounded-lg gold text-sm font-bold">القائمة</button>
+    </div>
+
+    <!-- قائمة الموبايل -->
+    <div id="mobileMenu" class="hidden lg:hidden border-t border-neutral-800 bg-black/95 px-4 py-3 space-y-2 text-sm font-bold">
+      <button onclick="navigate('home');toggleMobile()" class="block w-full text-right py-2 hover:text-[#D4AF37]">الرئيسية</button>
+      <button onclick="navigate('podcast');toggleMobile()" class="block w-full text-right py-2 hover:text-[#D4AF37]">بودكاست صوت الأمانات</button>
+      <button onclick="navigate('structure');toggleMobile()" class="block w-full text-right py-2 hover:text-[#D4AF37]">الهيكل التنظيمي</button>
+      <button onclick="navigate('complaints');toggleMobile()" class="block w-full text-right py-2 hover:text-[#D4AF37]">بوابة الشكاوى</button>
+      <button onclick="navigate('portal');toggleMobile()" class="block w-full text-center py-2 gold-btn text-black">بوابة الإدارة والأعضاء</button>
+    </div>
+
+    <!-- شريط الأخبار المتحرك -->
+    <div class="bg-[#C8102E] text-white text-xs font-bold py-1.5 overflow-hidden">
+      <div class="marquee-track">
+        مرحباً بكم في البوابة الرقمية الرسمية لأمانة الإعلام — حزب حماة الوطن (قسم الحوامدية) &nbsp;•&nbsp; ترقبوا الحلقات الجديدة من بودكاست «صوت الأمانات» &nbsp;•&nbsp; يمكنكم تقديم الشكاوى ومتابعتها عبر بوابة الشكاوى برقم التذكرة &nbsp;•&nbsp; « معاً نحميه .. معاً نبنيه »
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
+
+    <!-- 1. الصفحة الرئيسية -->
+    <section id="page-home" class="page-view fade-in space-y-12">
+      <div class="card border-gold/40 p-8 md:p-14 text-center relative overflow-hidden">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(212,175,55,0.16),transparent_65%)] pointer-events-none"></div>
+        <img src="logo.webp" alt="حزب حماة الوطن" onerror="this.style.display='none'" class="w-24 h-24 md:w-28 md:h-28 rounded-full border-2 border-gold mx-auto mb-5 shadow-[0_0_30px_rgba(212,175,55,0.3)] object-cover bg-black" />
+        <span class="inline-block bg-crimson text-white text-xs font-bold px-4 py-1 rounded-full mb-4">المنصة الإعلامية الرسمية</span>
+        <h2 class="text-3xl md:text-5xl font-black gold mb-4 leading-tight">أمانة الإعلام — قسم الحوامدية</h2>
+        <p class="text-gray-300 max-w-2xl mx-auto text-sm md:text-base mb-8 leading-relaxed">
+          المركز الرقمي المتكامل لإدارة الفعاليات، بودكاست <strong>«صوت الأمانات»</strong>، استقبال شكاوى المواطنين، وتنسيق العمل التنظيمي بين أمانات الحزب بقسم الحوامدية.
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button onclick="navigate('podcast')" class="gold-btn px-7 py-3 text-sm">استكشف البودكاست</button>
+          <button onclick="navigate('complaints')" class="px-7 py-3 rounded-lg border border-red-600 text-red-400 hover:bg-red-900/30 font-bold text-sm transition">تقديم شكوى مواطن</button>
+          <button onclick="navigate('portal')" class="px-7 py-3 rounded-lg border border-gold/50 gold hover:bg-yellow-500/10 font-bold text-sm transition">دخول الأعضاء والأمناء</button>
+        </div>
+      </div>
+
+      <!-- إحصائيات سريعة -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="card p-5 text-center border-b-2 border-gold">
+          <div class="text-3xl font-black gold" id="homeStatSec">--</div>
+          <div class="text-xs text-gray-400 mt-1">الأمانات واللجان</div>
+        </div>
+        <div class="card p-5 text-center border-b-2 border-gold">
+          <div class="text-3xl font-black text-white" id="homeStatEp">--</div>
+          <div class="text-xs text-gray-400 mt-1">حلقات صوت الأمانات</div>
+        </div>
+        <div class="card p-5 text-center border-b-2 border-red-600">
+          <div class="text-3xl font-black text-red-400" id="homeStatComp">--</div>
+          <div class="text-xs text-gray-400 mt-1">الشكاوى المسجلة</div>
+        </div>
+        <div class="card p-5 text-center border-b-2 border-gold">
+          <div class="text-3xl font-black gold">24/7</div>
+          <div class="text-xs text-gray-400 mt-1">خدمة التواصل الرقمي</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. صفحة بودكاست صوت الأمانات -->
+    <section id="page-podcast" class="page-view hidden fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
+        <div>
+          <h2 class="text-2xl font-black gold">بودكاست «صوت الأمانات»</h2>
+          <p class="text-sm text-gray-400">حلقات حوارية مع أمناء الأمانات النوعية واللجان بقسم الحوامدية</p>
+        </div>
+      </div>
+      <div id="publicEpisodesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="card p-6 text-center text-gray-400 col-span-full">جارٍ تحميل الحلقات...</div>
+      </div>
+    </section>
+
+    <!-- 3. صفحة الهيكل التنظيمي -->
+    <section id="page-structure" class="page-view hidden fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
+        <div>
+          <h2 class="text-2xl font-black gold">الهيكل التنظيمي</h2>
+          <p class="text-sm text-gray-400">الأمانات النوعية، هيئة المكتب، اللجان، المساعدون والمستشارون</p>
+        </div>
+        <input id="secSearch" oninput="renderPublicSecretariats()" class="input max-w-xs" placeholder="ابحث عن أمانة أو مسؤول..." />
+      </div>
+      <div id="publicSecretariatsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="card p-6 text-center text-gray-400 col-span-full">جارٍ تحميل الهيكل التنظيمي...</div>
+      </div>
+    </section>
+
+    <!-- 4. بوابة شكاوى المواطنين -->
+    <section id="page-complaints" class="page-view hidden fade-in max-w-2xl mx-auto space-y-6">
+      <div class="card p-6 md:p-8 border-gold/40">
+        <h2 class="text-2xl font-black gold mb-1">بوابة شكاوى المواطنين</h2>
+        <p class="text-sm text-gray-400 mb-6">سجّل شكواك أو مقترحك ليتم تحويله للأمانة المختصة بقسم الحوامدية</p>
+        <div id="publicCompMsg" class="hidden p-3 rounded-lg text-sm mb-4"></div>
+        <form id="publicCompForm" class="space-y-4">
+          <input id="pubCompName" required class="input" placeholder="الاسم بالكامل" />
+          <select id="pubCompPlatform" class="input">
+            <option>الموقع الرسمي</option>
+            <option>فيسبوك</option>
+            <option>واتساب</option>
+            <option>مقابلة شخصية</option>
+          </select>
+          <textarea id="pubCompDetails" required rows="4" class="input" placeholder="اكتب تفاصيل الشكوى أو الطلب بوضوح..."></textarea>
+          <button type="submit" class="w-full bg-crimson hover:opacity-90 text-white font-bold py-3 rounded-lg transition">إرسال الشكوى</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 5. بوابة الإدارة والأعضاء (Supabase) -->
+    <section id="page-portal" class="page-view hidden fade-in">
+      <!-- شاشة الدخول والتسجيل -->
+      <div id="authScreen" class="max-w-md mx-auto card border-gold p-8 text-center">
+        <img src="logo.webp" alt="لوجو الحزب" onerror="this.style.display='none'" class="w-16 h-16 rounded-full border border-gold mx-auto mb-3 object-cover bg-black" />
+        <h2 class="text-2xl font-black gold mb-1">بوابة الإدارة والأمناء</h2>
+        <p class="text-xs text-gray-400 mb-5">سجّل دخولك أو اطلب حساباً جديداً ليتم تفعيله من أمين الإعلام</p>
+
+        <div class="flex gap-1 mb-5 bg-black p-1 rounded-lg border border-neutral-800">
+          <button id="btnShowLogin" onclick="toggleAuthMode('login')" class="flex-1 py-1.5 rounded text-xs font-bold bg-gold text-black">دخول</button>
+          <button id="btnShowSignup" onclick="toggleAuthMode('signup')" class="flex-1 py-1.5 rounded text-xs font-bold text-gray-300">حساب جديد</button>
+          <button id="btnShowReset" onclick="toggleAuthMode('reset')" class="flex-1 py-1.5 rounded text-xs font-bold text-gray-300">نسيت الباسورد</button>
+        </div>
+
+        <div id="authMsg" class="hidden text-xs p-2.5 rounded-lg mb-4"></div>
+
+        <form id="loginForm" class="space-y-3 text-right">
+          <input type="email" id="loginEmail" required class="input" placeholder="البريد الإلكتروني" />
+          <input type="password" id="loginPassword" required class="input" placeholder="كلمة المرور" />
+          <button type="submit" class="w-full gold-btn py-2.5 text-sm">تسجيل الدخول</button>
+        </form>
+
+        <form id="signupForm" class="hidden space-y-3 text-right">
+          <input type="text" id="signupName" required class="input" placeholder="الاسم بالكامل" />
+          <input type="text" id="signupTitle" required class="input" placeholder="الصفة (مثال: أمين أمانة الشباب / أمين القسم)" />
+          <input type="email" id="signupEmail" required class="input" placeholder="البريد الإلكتروني" />
+          <input type="password" id="signupPassword" required minlength="6" class="input" placeholder="كلمة المرور (6 أحرف على الأقل)" />
+          <button type="submit" class="w-full gold-btn py-2.5 text-sm">إرسال طلب التسجيل</button>
+        </form>
+
+        <form id="resetForm" class="hidden space-y-3 text-right">
+          <input type="email" id="resetEmail" required class="input" placeholder="أدخل بريدك الإلكتروني المسجل" />
+          <button type="submit" class="w-full gold-btn py-2.5 text-sm">إرسال رابط استعادة كلمة المرور</button>
+        </form>
+      </div>
+
+      <!-- شاشة الانتظار أو الحظر -->
+      <div id="statusScreen" class="hidden max-w-md mx-auto card border-gold p-8 text-center space-y-4">
+        <div id="statusIcon" class="text-5xl">⏳</div>
+        <h2 id="statusTitle" class="text-xl font-bold gold">حسابك قيد المراجعة</h2>
+        <p id="statusDesc" class="text-sm text-gray-300">تم استلام طلبك بنجاح. سيقوم أمين الإعلام بمراجعة صفتك وتفعيل الحساب قريباً.</p>
+        <button onclick="logout()" class="bg-crimson text-white px-6 py-2 rounded-lg text-sm font-bold">تسجيل الخروج</button>
+      </div>
+
+      <!-- لوحة التحكم الداخلية -->
+      <div id="appScreen" class="hidden space-y-6">
+        <div class="card p-4 flex flex-wrap items-center justify-between gap-3 border-gold/40">
+          <div>
+            <h2 class="text-lg font-extrabold gold">لوحة التحكم المركزية</h2>
+            <p class="text-xs text-gray-400" id="userBadge"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="hawamdiya-media-kit.zip" download class="text-xs bg-neutral-800 border border-gold/50 gold px-3 py-1.5 rounded-lg font-bold">تحميل الحقيبة (ZIP)</a>
+            <button onclick="exportBackup()" class="text-xs bg-neutral-800 border border-neutral-600 px-3 py-1.5 rounded-lg hover:border-gold">نسخة احتياطية JSON</button>
+            <button onclick="loadAll()" class="text-xs bg-neutral-800 border border-neutral-600 px-3 py-1.5 rounded-lg hover:border-gold">تحديث</button>
+            <button onclick="logout()" class="text-xs bg-crimson px-3 py-1.5 rounded-lg font-bold">خروج</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto pb-1 text-sm font-bold">
+          <button onclick="switchTab('secretariats')" class="tab-btn px-4 py-2 rounded-lg bg-gold text-black" data-tab="secretariats">الهيكل التنظيمي</button>
+          <button onclick="switchTab('episodes')" class="tab-btn px-4 py-2 rounded-lg bg-neutral-900 border border-neutral-700" data-tab="episodes">البودكاست</button>
+          <button onclick="switchTab('complaints')" class="tab-btn px-4 py-2 rounded-lg bg-neutral-900 border border-neutral-700" data-tab="complaints">الشكاوى</button>
+          <button onclick="switchTab('expenses')" class="tab-btn px-4 py-2 rounded-lg bg-neutral-900 border border-neutral-700" data-tab="expenses">المالية</button>
+          <button id="adminTabBtn" onclick="switchTab('users')" class="hidden tab-btn px-4 py-2 rounded-lg bg-neutral-900 border border-gold text-gold" data-tab="users">إدارة الأعضاء والصلاحيات</button>
+        </div>
+
+        <!-- تبويب الأمانات -->
+        <div id="tab-secretariats" class="tab-panel space-y-4">
+          <div class="card p-4">
+            <h3 class="gold font-bold mb-3 text-sm">إضافة أمانة / لجنة / هيئة مكتب</h3>
+            <form id="secForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input id="secName" required class="input" placeholder="اسم الأمانة" />
+              <select id="secCat" class="input"><option>أمانة نوعية</option><option>هيئة مكتب</option><option>لجنة نوعية</option><option>مساعد</option><option>مستشار</option></select>
+              <input id="secHead" class="input" placeholder="اسم الأمين / المسؤول" />
+              <button class="gold-btn py-2 text-sm">+ حفظ</button>
+            </form>
+          </div>
+          <div class="card p-4 overflow-x-auto"><table class="w-full text-sm text-right"><thead class="text-gold border-b border-neutral-700"><tr><th class="p-2">الاسم</th><th class="p-2">الفئة</th><th class="p-2">المسؤول</th><th class="p-2">الحالة</th></tr></thead><tbody id="secTable" class="divide-y divide-neutral-800"></tbody></table></div>
+        </div>
+
+        <!-- تبويب البودكاست -->
+        <div id="tab-episodes" class="tab-panel hidden space-y-4">
+          <div class="card p-4">
+            <h3 class="gold font-bold mb-3 text-sm">إضافة حلقة بودكاست «صوت الأمانات»</h3>
+            <form id="epForm" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+              <input id="epTitle" required class="input" placeholder="عنوان الحلقة" />
+              <select id="epStatus" class="input"><option>مسودة</option><option>تمت الدعوة</option><option>تم التصوير</option><option>قيد المونتاج</option><option>تم النشر</option></select>
+              <input id="epDate" type="date" class="input" />
+              <input id="epLink" class="input" placeholder="رابط YouTube أو Drive (اختياري)" />
+              <button class="gold-btn py-2 text-sm">+ إضافة</button>
+            </form>
+          </div>
+          <div class="card p-4 overflow-x-auto"><table class="w-full text-sm text-right"><thead class="text-gold border-b border-neutral-700"><tr><th class="p-2">العنوان</th><th class="p-2">الحالة</th><th class="p-2">تاريخ التصوير</th><th class="p-2">الرابط</th></tr></thead><tbody id="epTable" class="divide-y divide-neutral-800"></tbody></table></div>
+        </div>
+
+        <!-- تبويب الشكاوى -->
+        <div id="tab-complaints" class="tab-panel hidden space-y-4">
+          <div class="card p-4">
+            <h3 class="gold font-bold mb-3 text-sm">تسجيل شكوى جديدة</h3>
+            <form id="compForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input id="compName" required class="input" placeholder="اسم المواطن" />
+              <input id="compDetails" required class="input md:col-span-2" placeholder="تفاصيل الشكوى" />
+              <button class="bg-crimson text-white font-bold rounded-lg py-2 text-sm">+ تسجيل</button>
+            </form>
+          </div>
+          <div class="card p-4 overflow-x-auto"><table class="w-full text-sm text-right"><thead class="text-gold border-b border-neutral-700"><tr><th class="p-2">المواطن</th><th class="p-2">المنصة</th><th class="p-2">التفاصيل</th><th class="p-2">الحالة</th></tr></thead><tbody id="compTable" class="divide-y divide-neutral-800"></tbody></table></div>
+        </div>
+
+        <!-- تبويب المالية -->
+        <div id="tab-expenses" class="tab-panel hidden space-y-4">
+          <div class="card p-4">
+            <h3 class="gold font-bold mb-3 text-sm">تسجيل مصروف تشغيلي</h3>
+            <form id="expForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input id="expCat" required class="input" placeholder="البند" />
+              <input id="expAmount" type="number" step="0.01" required class="input" placeholder="المبلغ (ج.م)" />
+              <input id="expSource" class="input" placeholder="مصدر التمويل" />
+              <button class="gold-btn py-2 text-sm">+ حفظ</button>
+            </form>
+          </div>
+          <div class="card p-4 overflow-x-auto"><table class="w-full text-sm text-right"><thead class="text-gold border-b border-neutral-700"><tr><th class="p-2">البند</th><th class="p-2">المبلغ</th><th class="p-2">المصدر</th></tr></thead><tbody id="expTable" class="divide-y divide-neutral-800"></tbody></table></div>
+        </div>
+
+        <!-- تبويب إدارة الأعضاء والصلاحيات -->
+        <div id="tab-users" class="tab-panel hidden space-y-4">
+          <div class="card p-4 overflow-x-auto">
+            <h3 class="gold font-bold mb-3 text-sm">إدارة طلبات الانضمام وتحديد صلاحيات الأعضاء</h3>
+            <table class="w-full text-sm text-right">
+              <thead class="text-gold border-b border-neutral-700">
+                <tr><th class="p-2">الاسم</th><th class="p-2">الصفة</th><th class="p-2">الدور (الصلاحية)</th><th class="p-2">الحالة</th><th class="p-2">إجراء</th></tr>
+              </thead>
+              <tbody id="usersTable" class="divide-y divide-neutral-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- نافذة تشغيل الفيديو الذكية -->
+  <div id="videoModal" class="hidden fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl card border-gold overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-neutral-800">
+        <h3 id="videoModalTitle" class="font-bold gold text-sm">معاينة الحلقة</h3>
+        <button onclick="closeVideoModal()" class="text-xs bg-crimson px-3 py-1 rounded font-bold">إغلاق</button>
+      </div>
+      <div class="aspect-video bg-black">
+        <iframe id="videoIframe" class="w-full h-full" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <footer class="border-t border-neutral-800 bg-black/80 py-5 text-center text-xs text-gray-400">
+    <p class="gold font-bold mb-1">« معاً نحميه .. معاً نبنيه »</p>
+    <p>أمانة الإعلام — حزب حماة الوطن (قسم الحوامدية) © 2026</p>
+  </footer>
+
+  <script>
+    const SUPABASE_URL = "https://cjpdmewpzzjtogxyibro.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_4oJW366y_QrlrOitbRZIBg_NmhbiEv2";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentProfile = null;
+    let cachedSecs = [];
+
+    // إنهاء فيديو الانترو
+    function closeIntro() {
+      const overlay = document.getElementById('introOverlay');
+      if (!overlay) return;
+      overlay.style.opacity = '0';
+      setTimeout(() => overlay.remove(), 700);
+    }
+    const introVid = document.getElementById('introVideo');
+    if (introVid) {
+      introVid.addEventListener('ended', closeIntro);
+      introVid.addEventListener('error', closeIntro);
+      setTimeout(closeIntro, 7000);
+    }
+
+    // خلفية جسيمات ذهبية
+    (function initParticles() {
+      const canvas = document.getElementById('bgCanvas');
+      const ctx = canvas.getContext('2d');
+      let w, h, particles = [];
+      function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+      window.addEventListener('resize', resize); resize();
+      for (let i = 0; i < 45; i++) {
+        particles.push({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.8 + 0.5, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3 });
+      }
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(212,175,55,0.45)';
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // التنقل بين الصفحات
+    function navigate(page) {
+      document.querySelectorAll('.page-view').forEach(p => p.classList.add('hidden'));
+      document.getElementById('page-' + page).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        if (b.dataset.page === 'portal') return;
+        b.classList.toggle('gold', b.dataset.page === page);
+      });
+      if (page === 'portal') checkSession();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function toggleMobile() { document.getElementById('mobileMenu').classList.add('hidden'); }
+
+    // المحوّل الذكي لروابط YouTube و Google Drive
+    function smartEmbedUrl(url) {
+      if (!url) return '';
+      if (url.includes('youtube.com/watch?v=')) return url.replace('watch?v=', 'embed/').split('&')[0];
+      if (url.includes('youtu.be/')) return 'https://www.youtube.com/embed/' + url.split('youtu.be/')[1].split('?')[0];
+      if (url.includes('youtube.com/shorts/')) return url.replace('/shorts/', '/embed/').split('?')[0];
+      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([^\/]+)/);
+      if (driveMatch) return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+      return url;
+    }
+
+    function openVideoModal(title, url) {
+      document.getElementById('videoModalTitle').textContent = title;
+      document.getElementById('videoIframe').src = smartEmbedUrl(url);
+      document.getElementById('videoModal').classList.remove('hidden');
+    }
+    function closeVideoModal() {
+      document.getElementById('videoIframe').src = '';
+      document.getElementById('videoModal').classList.add('hidden');
+    }
+
+    // جلب البيانات العامة للرئيسية والصفحات
+    async function loadPublicData() {
+      const [{ data: secs }, { data: eps }, { data: comps }] = await Promise.all([
+        db.from('secretariats').select('*').order('id', { ascending: false }),
+        db.from('episodes').select('*').order('id', { ascending: false }),
+        db.from('complaints').select('id')
+      ]);
+
+      cachedSecs = secs || [];
+      document.getElementById('homeStatSec').textContent = cachedSecs.length;
+      document.getElementById('homeStatEp').textContent = (eps || []).length;
+      document.getElementById('homeStatComp').textContent = (comps || []).length;
+
+      renderPublicSecretariats();
+
+      const epGrid = document.getElementById('publicEpisodesGrid');
+      if (!eps || eps.length === 0) {
+        epGrid.innerHTML = '<div class="card p-6 text-center text-gray-400 col-span-full">سيتم نشر الحلقات قريباً...</div>';
+      } else {
+        epGrid.innerHTML = eps.map(e => `
+          <div class="card p-5 flex flex-col justify-between gap-4">
+            <div>
+              <span class="inline-block text-[11px] bg-yellow-500/10 border border-gold/40 gold px-2.5 py-0.5 rounded-full mb-2">${e.status || 'قريباً'}</span>
+              <h3 class="font-bold text-base text-white">${e.title}</h3>
+              <p class="text-xs text-gray-400 mt-1">تاريخ التصوير: ${e.shoot_date || 'غير محدد'}</p>
+            </div>
+            ${e.drive_folder_url ? `<button onclick="openVideoModal('${e.title.replace(/'/g, '')}', '${e.drive_folder_url}')" class="gold-btn py-2 text-xs">▶ تشغيل / معاينة الحلقة</button>` : `<div class="text-xs text-gray-500">لا يوجد رابط فيديو حالياً</div>`}
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderPublicSecretariats() {
+      const q = (document.getElementById('secSearch').value || '').trim().toLowerCase();
+      const filtered = cachedSecs.filter(s => (s.name || '').toLowerCase().includes(q) || (s.head_name || '').toLowerCase().includes(q));
+      const grid = document.getElementById('publicSecretariatsGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="card p-6 text-center text-gray-400 col-span-full">لا توجد بيانات مطابقة حالياً</div>';
+        return;
+      }
+      grid.innerHTML = filtered.map(s => `
+        <div class="card p-4 border-r-2 border-gold">
+          <div class="text-xs text-gray-400">${s.category}</div>
+          <h3 class="font-bold gold text-base mt-1">${s.name}</h3>
+          <div class="text-sm text-gray-300 mt-1">المسؤول: ${s.head_name || 'غير محدد'}</div>
+        </div>
+      `).join('');
+    }
+
+    // تقديم شكوى عامة
+    document.getElementById('publicCompForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('publicCompMsg');
+      const { error } = await db.from('complaints').insert([{
+        citizen_name: document.getElementById('pubCompName').value,
+        platform: document.getElementById('pubCompPlatform').value,
+        details: document.getElementById('pubCompDetails').value,
+        status: 'جديدة'
+      }]);
+      msg.classList.remove('hidden');
+      if (error) {
+        msg.className = 'p-3 rounded-lg text-sm mb-4 bg-red-900/50 border border-red-500 text-red-200';
+        msg.textContent = 'تنبيه: يرجى التواصل مع أمانة الإعلام (تحتاج صلاحية تسجيل دخول للإضافة المباشرة).';
+      } else {
+        msg.className = 'p-3 rounded-lg text-sm mb-4 bg-green-900/50 border border-green-500 text-green-200';
+        msg.textContent = 'تم استلام شكواك بنجاح وجارٍ تحويلها للأمانة المختصة.';
+        e.target.reset();
+        loadPublicData();
+      }
+    });
+
+    // المصادقة (دخول / تسجيل / استعادة باسورد)
+    function toggleAuthMode(mode) {
+      document.getElementById('authMsg').classList.add('hidden');
+      document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
+      document.getElementById('signupForm').classList.toggle('hidden', mode !== 'signup');
+      document.getElementById('resetForm').classList.toggle('hidden', mode !== 'reset');
+      ['Login', 'Signup', 'Reset'].forEach(k => {
+        const active = k.toLowerCase() === mode;
+        document.getElementById('btnShow' + k).className = active ? 'flex-1 py-1.5 rounded text-xs font-bold bg-gold text-black' : 'flex-1 py-1.5 rounded text-xs font-bold text-gray-300';
+      });
+    }
+
+    function showAuthMsg(text, isErr) {
+      const box = document.getElementById('authMsg');
+      box.textContent = text;
+      box.className = `text-xs p-2.5 rounded-lg mb-4 ${isErr ? 'bg-red-900/50 border border-red-500 text-red-200' : 'bg-green-900/50 border border-green-500 text-green-200'}`;
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await db.auth.signInWithPassword({ email: loginEmail.value, password: loginPassword.value });
+      if (error) showAuthMsg('خطأ في الدخول: ' + error.message, true);
+      else checkSession();
+    });
+
+    document.getElementById('signupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { data, error } = await db.auth.signUp({ email: signupEmail.value, password: signupPassword.value });
+      if (error) return showAuthMsg('خطأ: ' + error.message, true);
+      if (data.user) {
+        await db.from('users').insert([{ id: data.user.id, name: signupName.value, title: signupTitle.value, role: 'moderator', status: 'pending' }]);
+        showAuthMsg('تم إرسال طلبك! حسابك الآن قيد مراجعة أمين الإعلام.', false);
+        checkSession();
+      }
+    });
+
+    document.getElementById('resetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await db.auth.resetPasswordForEmail(resetEmail.value);
+      if (error) showAuthMsg('خطأ: ' + error.message, true);
+      else showAuthMsg('تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني.', false);
+    });
+
+    async function logout() { await db.auth.signOut(); checkSession(); }
+
+    async function checkSession() {
+      const { data: { session } } = await db.auth.getSession();
+      authScreen.classList.add('hidden');
+      statusScreen.classList.add('hidden');
+      appScreen.classList.add('hidden');
+
+      if (!session) { authScreen.classList.remove('hidden'); return; }
+
+      const { data: profile } = await db.from('users').select('*').eq('id', session.user.id).maybeSingle();
+      currentProfile = profile;
+
+      if (!profile || profile.status === 'pending') {
+        statusIcon.textContent = '⏳';
+        statusTitle.textContent = 'حسابك قيد المراجعة';
+        statusDesc.textContent = 'تم استلام طلبك بنجاح. سيقوم أمين الإعلام بمراجعة صفتك وتفعيل الحساب قريباً.';
+        statusScreen.classList.remove('hidden');
+        return;
+      }
+      if (profile.status === 'banned') {
+        statusIcon.textContent = '🚫';
+        statusTitle.textContent = 'تم حظر هذا الحساب';
+        statusDesc.textContent = 'تم رفض أو حظر هذا الحساب من قبل إدارة أمانة الإعلام.';
+        statusScreen.classList.remove('hidden');
+        return;
+      }
+
+      appScreen.classList.remove('hidden');
+      userBadge.textContent = `${profile.name} (${profile.title || profile.role})`;
+      adminTabBtn.classList.toggle('hidden', profile.role !== 'admin');
+      loadAll();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('bg-gold', b.dataset.tab === tab);
+        b.classList.toggle('text-black', b.dataset.tab === tab);
+      });
+    }
+
+    async function loadAll() {
+      const [{ data: secs }, { data: eps }, { data: comps }, { data: exps }] = await Promise.all([
+        db.from('secretariats').select('*').order('id', { ascending: false }),
+        db.from('episodes').select('*').order('id', { ascending: false }),
+        db.from('complaints').select('*').order('id', { ascending: false }),
+        db.from('expenses').select('*').order('id', { ascending: false }),
+      ]);
+
+      secTable.innerHTML = (secs || []).map(s => `<tr><td class="p-2 font-semibold">${s.name}</td><td class="p-2">${s.category}</td><td class="p-2">${s.head_name || '-'}</td><td class="p-2 gold">${s.media_status || 'لم يُستضف'}</td></tr>`).join('');
+      epTable.innerHTML = (eps || []).map(e => `<tr><td class="p-2 font-semibold">${e.title}</td><td class="p-2 gold">${e.status}</td><td class="p-2">${e.shoot_date || '-'}</td><td class="p-2">${e.drive_folder_url ? `<button onclick="openVideoModal('${e.title.replace(/'/g, '')}','${e.drive_folder_url}')" class="text-xs underline gold">معاينة</button>` : '-'}</td></tr>`).join('');
+      compTable.innerHTML = (comps || []).map(c => `<tr><td class="p-2 font-semibold">${c.citizen_name}</td><td class="p-2">${c.platform || '-'}</td><td class="p-2">${c.details}</td><td class="p-2 text-red-400">${c.status}</td></tr>`).join('');
+      expTable.innerHTML = (exps || []).map(x => `<tr><td class="p-2 font-semibold">${x.category}</td><td class="p-2 gold">${x.amount} ج.م</td><td class="p-2">${x.funding_source || '-'}</td></tr>`).join('');
+
+      if (currentProfile && currentProfile.role === 'admin') {
+        const { data: users } = await db.from('users').select('*').order('created_at', { ascending: false });
+        usersTable.innerHTML = (users || []).map(u => `
+          <tr>
+            <td class="p-2 font-semibold">${u.name}</td>
+            <td class="p-2">${u.title || '-'}</td>
+            <td class="p-2">
+              <select onchange="setUserRole('${u.id}', this.value)" class="bg-black border border-neutral-700 rounded px-2 py-1 text-xs">
+                ${['admin','producer','moderator','editor','crew','trainee'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </td>
+            <td class="p-2 ${u.status === 'active' ? 'text-green-400' : u.status === 'banned' ? 'text-red-400' : 'gold'}">${u.status === 'active' ? 'مُفعّل' : u.status === 'banned' ? 'محظور' : 'قيد المراجعة'}</td>
+            <td class="p-2 flex gap-2">
+              <button onclick="setUserStatus('${u.id}','active')" class="text-xs bg-green-700 px-2 py-1 rounded">قبول</button>
+              <button onclick="setUserStatus('${u.id}','banned')" class="text-xs bg-crimson px-2 py-1 rounded">حظر</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+      loadPublicData();
+    }
+
+    async function setUserStatus(uid, newStatus) {
+      await db.from('users').update({ status: newStatus }).eq('id', uid);
+      loadAll();
+    }
+    async function setUserRole(uid, newRole) {
+      await db.from('users').update({ role: newRole }).eq('id', uid);
+    }
+
+    // تصدير نسخة احتياطية JSON
+    async function exportBackup() {
+      const [{ data: secretariats }, { data: episodes }, { data: complaints }, { data: expenses }] = await Promise.all([
+        db.from('secretariats').select('*'), db.from('episodes').select('*'),
+        db.from('complaints').select('*'), db.from('expenses').select('*')
+      ]);
+      const blob = new Blob([JSON.stringify({ secretariats, episodes, complaints, expenses }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `hawamdiya-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    secForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await db.from('secretariats').insert([{ name: secName.value, category: secCat.value, head_name: secHead.value }]);
+      e.target.reset(); loadAll();
+    });
+    epForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await db.from('episodes').insert([{ title: epTitle.value, status: epStatus.value, shoot_date: epDate.value || null, drive_folder_url: epLink.value || null }]);
+      e.target.reset(); loadAll();
+    });
+    compForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await db.from('complaints').insert([{ citizen_name: compName.value, details: compDetails.value }]);
+      e.target.reset(); loadAll();
+    });
+    expForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await db.from('expenses').insert([{ category: expCat.value, amount: expAmount.value, funding_source: expSource.value }]);
+      e.target.reset(); loadAll();
+    });
+
+    loadPublicData();
+  </script>
+</body>
+</html>
