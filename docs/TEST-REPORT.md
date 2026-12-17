@@ -6,9 +6,10 @@
 |---|---|---|
 | Lint | `npm run lint` | نظيف |
 | TypeScript | `npm run typecheck` | نظيف |
-| Unit + Integration | `npm run test:unit` | **96 / 96** ناجح (5 ملفات: rbac, approvals, workflows, actions, search-reports) |
-| PostgreSQL RLS (PGlite) | `npm run test:rls` | **43 / 43** ناجح |
-| E2E (Chromium، سطح مكتب + هاتف) | `npm run test:e2e` | **56 ناجح، 0 فاشل، 2 متخطّى** (متخطّيان بالتصميم: اختباران خاصان بالهاتف على مشروع سطح المكتب) |
+| Unit + Integration | `npm run test:unit` | **120 / 120** ناجح (8 ملفات: rbac, approvals, workflows, checklists, actions, search-reports, gateway, stable) |
+| PostgreSQL RLS (PGlite) | `npm run test:rls` | **66 / 66** ناجح (rls.test.ts + docs.test.ts لطبقة `app_docs`) |
+| E2E (Chromium، سطح مكتب + هاتف) | `npm run test:e2e` | **66 ناجح، 0 فاشل، 2 متخطّى** (متخطّيان بالتصميم: اختباران خاصان بالهاتف على سطح المكتب). يشمل 4 اختبارات إمكانية وصول (axe WCAG 2.1 A/AA، الوضعان الداكن والفاتح، 15 صفحة) |
+| Smoke على الرابط المنشور | `E2E_BASE_URL=… playwright test` | يعمل تلقائيًا بعد كل نشر (HTTP + تنقل + دخول تجريبي) |
 | بناء Stable | `npm run build` | ناجح |
 | بناء Preview | `npm run build:preview` | ناجح (PWA: 27 ملف precache) |
 | فحص الأسرار | `bash scripts/scan-secrets.sh` | نظيف |
@@ -26,4 +27,4 @@
 - **E2E**: التنقل، الموقع العام (بلا شكاوى ولا بيانات خاصة)، الدخول والخروج والتسجيل (ينتهي pending)، 2FA للقيادة، حراسة المسارات، مسارات العمل الأساسية، عدم وجود تمرير أفقي على الهاتف.
 
 ## غير مغطّى بعد (انظر BLOCKERS)
-اختبار PWA فعلي على جهاز · فحص وصولية آلي (axe) · RLS على Supabase حقيقي (الاختبارات على PGlite) · اختبار حمل/أداء · Smoke على رابط Pages المنشور (يعمل في workflow النشر بعد أول دمج).
+اختبار PWA فعلي على جهاز · وصولية يدوية بقارئ شاشة (الآلي منفَّذ) · RLS على Supabase حقيقي (الاختبارات على PGlite) · اختبار حمل/أداء. اختبارات `SupabaseGateway` تعمل على عميل مزيّف (لا شبكة)، لا على Supabase حقيقي.

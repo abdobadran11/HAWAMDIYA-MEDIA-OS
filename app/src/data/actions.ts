@@ -13,6 +13,7 @@ import { validateExpense } from '@/core/finance';
 import { canGrantRole, can, hasRole, isLeadership, ROLE_KEYS, type RoleKey } from '@/core/roles';
 import type { AccountStatus } from '@/core/roles';
 import { parseMediaLink } from '@/core/links';
+import { buildChecklist, OCCASIONS, occasionDate, type ChecklistTemplateKey } from '@/core/checklists';
 import { DEMO_2FA_CODE } from './seed';
 import { newId, type Store } from './store';
 import type { DB } from './db';
@@ -455,8 +456,39 @@ export function makeActions(st: Store) {
       const needs = i.kind === 'event' || i.kind === 'meeting';
       const item: CalItem = { id: newId('cal'), kind: i.kind, title: i.title.trim(), startAt: i.startAt, endAt: i.endAt, place: i.place.trim(), agenda: i.agenda.filter(Boolean), organizer: me.id, requiresApproval: needs, status: 'planned',
         attendees: i.attendeeIds.map((userId) => ({ userId, rsvp: 'invited' as const })), decisions: [], isPublic: !!i.isPublic && i.kind !== 'meeting', reminders: [1440, 60], link: i.link };
+      if (i.kind === 'event') item.checklist = buildChecklist('event_coverage', item, newId);
       st.commit((d) => ({ ...d, calendar: [...d.calendar, item] }), { action: 'calendar_create', entity: 'calendar', entityId: item.id, detail: item.title });
       st.notify(i.attendeeIds, { category: item.kind === 'meeting' ? 'meeting' : 'event', title: 'دعوة جديدة', body: item.title, link: '/app/calendar', requiresAck: true });
+      return item;
+    },
+    /** Adds a standard checklist (event coverage, gear pre-check, handover). Replaces nothing: existing items are kept. */
+    applyChecklist(id: ID, key: ChecklistTemplateKey) {
+      st.require('calendar.manage');
+      const c = must(st.db.calendar.find((x) => x.id === id), 'العنصر غير موجود');
+      const items = buildChecklist(key, c, newId);
+      if (c.checklist?.some((i) => i.text === items[0].text)) throw new Error('هذه القائمة مضافة بالفعل');
+      upd('calendar', id, (x) => ({ ...x, checklist: [...(x.checklist ?? []), ...items] }));
+      st.commit((d) => d, { action: 'checklist_apply', entity: 'calendar', entityId: id, detail: key });
+    },
+    /** Any invited attendee or organiser may tick items; managers may tick any. */
+    toggleChecklist(id: ID, itemId: ID) {
+      const me = st.requireUser();
+      const c = must(st.db.calendar.find((x) => x.id === id), 'العنصر غير موجود');
+      const allowed = can(me, 'calendar.manage') || c.organizer === me.id || c.attendees.some((a) => a.userId === me.id);
+      if (!allowed) throw new Error('غير مصرح لك بتحديث هذه القائمة');
+      if (!c.checklist?.some((i) => i.id === itemId)) throw new Error('البند غير موجود');
+      upd('calendar', id, (x) => ({ ...x, checklist: x.checklist!.map((i) => (i.id === itemId ? (i.done ? { ...i, done: false, doneBy: undefined, doneAt: undefined } : { ...i, done: true, doneBy: me.id, doneAt: now() }) : i)) }));
+    },
+    /** Creates a planned calendar item for a fixed national occasion (a content-planning reminder, never public by default). */
+    addOccasion(key: string, year: number) {
+      const me = st.require('calendar.manage');
+      const o = OCCASIONS.find((x) => x.key === key);
+      if (!o) throw new Error('المناسبة غير معروفة');
+      const date = occasionDate(o, year);
+      if (!date) throw new Error('مناسبة متغيرة التاريخ: أنشئ الموعد يدويًا بالتاريخ الصحيح');
+      if (st.db.calendar.some((x) => x.kind === 'deadline' && x.title.startsWith(`مناسبة: ${o.name}`) && x.startAt.slice(0, 10) === date.toISOString().slice(0, 10))) throw new Error('المناسبة مضافة بالفعل');
+      const item: CalItem = { id: newId('cal'), kind: 'deadline', title: `مناسبة: ${o.name} — ${o.suggestion}`, startAt: date.toISOString(), endAt: new Date(date.getTime() + 36e5).toISOString(), place: '', agenda: [], organizer: me.id, requiresApproval: false, status: 'planned', attendees: [], decisions: [], isPublic: false, reminders: [10080, 1440] };
+      st.commit((d) => ({ ...d, calendar: [...d.calendar, item] }), { action: 'occasion_add', entity: 'calendar', entityId: item.id, detail: o.name });
       return item;
     },
     requestApproval(id: ID) {

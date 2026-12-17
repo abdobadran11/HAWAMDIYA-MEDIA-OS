@@ -20,6 +20,8 @@
 | الأسرار | `scripts/scan-secrets.sh` في CI؛ لا مفتاح خدمة في الواجهة؛ مفتاح Supabase المنشور (publishable) وحده عام | CI |
 | Service Worker | `runtimeCaching: []`، قشرة التطبيق فقط؛ لا بيانات داخلية | `vite.config.ts` |
 | التبعيات | `npm audit --omit=dev --audit-level=high` في CI (آخر نتيجة: 0 ثغرات) | CI |
+| طبقة المستندات | `app_docs`: قواعد صفوف لكل مجموعة، ختم المالك من الخادم، بوابات النشر والصرف، لا TRUNCATE، أعمدة بيضاء للعروض العامة | `docs.test.ts` |
+| نشر Pages | job بناء بصلاحيات قراءة فقط، وjob نشر منفصل، ولا يُبنى إلا commit على develop نجح CI عليه | `pages.yml` |
 | الاستضافة العامة | المستودع عام: يمنع CI رفع PDF/Office/ZIP خارج `assets/brand` و`reference` | `scan-secrets.sh` |
 
 ## حدود معروفة (صدق)

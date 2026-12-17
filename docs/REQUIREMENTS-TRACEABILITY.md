@@ -9,7 +9,7 @@
 | مراحل إنتاج الحلقة وسير الأسبوع | CORE-01, SUB-01 / 2 | `core/podcast.ts` (23 مرحلة مرتبطة بمسؤول وموعد) + `pages/app/Podcast.tsx` | `tests/core/workflows.test.ts`، E2E `workflows.spec.ts` | ✅ |
 | لا نشر دون اعتماد نهائي | CORE-02 / 2 | `approvals.ts` + `publish_episode` (SQL) + منع النشر قبل الاعتماد | `approvals.test.ts`، `rls.test.ts` | ✅ |
 | أدوار فريق الإعلام وتسلسلها | CORE-02, SUB-02 / 2 | `core/roles.ts` | `rbac.test.ts`، `rls.test.ts` (parity) | 🟡 (5 موثّقة + باقي افتراض) |
-| قائمة تغطية الفعالية (قبل/أثناء/بعد) | CORE-03, SUB-03 / 2 | — | — | ⬜ |
+| قائمة تغطية الفعالية (قبل/أثناء/بعد) | CORE-03, SUB-03 / 2 | `core/checklists.ts` (قالب بمواعيد مشتقة من الفعالية) + `calendar.applyChecklist/toggleChecklist` + تطبيق تلقائي عند إنشاء فعالية | `checklists.test.ts` | ✅ |
 | الأفكار الإبداعية | CORE-04, SUB-04 / 2 | حقول اقتراح الحلقة/المحتوى فقط | — | 🟡 |
 | خطة 6 أشهر | CORE-05, SUB-05 / 2 | `Plans.tsx` + أنواع الخطط (سنوية…تدريب) | `actions.test.ts` | 🟡 |
 | سيناريوهات الحلقات | CORE-06, SUB-06 / 2 | مرحلة «السيناريو» في `podcast.ts` | `workflows.test.ts` | 🟡 (بلا نصوص) |
@@ -17,22 +17,22 @@
 | دعوة رسمية | CORE-08, SUB-08 / 2 | `Messages.tsx` قوالب (حالة «تم الإرسال» لا تُعرض إلا بتكامل فعلي) | `actions.test.ts` | ✅ |
 | سيناريو التيزر | CORE-09, SUB-09 / 2 | — | — | ⬜ |
 | استمارة ضيف وموافقة | COMP-10 / 2 | `guest_sheets` (V1) + مرحلة «ملف الضيف» + حماية RLS | `rls.test.ts` | 🟡 |
-| كابشن وهاشتاجات | COMP-11 / 2 | — | — | ⬜ |
-| إدارة الأزمات والمودريشن | COMP-12 / 2 | — | — | ⬜ |
+| كابشن وهاشتاجات | COMP-11 / 2 | مقال دليل (قالب + أوقات نشر + قاعدة الريلز) | — | 🟡 (محتوى فقط) |
+| إدارة الأزمات والمودريشن | COMP-12 / 2 | مقال دليل «مصفوفة التعامل مع التعليقات» | — | 🟡 (محتوى فقط؛ لا واجهة شكاوى) |
 | مؤشرات شهرية | COMP-13 / 2 | `core/report.ts` + `Reports.tsx` | `search-reports.test.ts` | 🟡 |
 | هوية وضوابط المونتاج | COMP-14 / 2 | تصميم الواجهة (ملاحظة تعارض #1) | — | 🟡 |
 | بروتوكول الأرشفة السحابية | COMP-15 / 2 | `core/archive.ts` (مجلدات/وسوم/إصدارات/سلة) | `workflows.test.ts`، `rls.test.ts` | ✅ |
 | قالب التقرير الشهري | COMP-16 / 2 | تقرير شهري في `reports.ts` | `search-reports.test.ts` | ✅ |
-| بنك محتوى الطوارئ | COMP-17 / 2 | — | — | ⬜ |
-| قائمة المعدات | COMP-18 / 2 | `core/gear.ts` + `Gear.tsx` | `workflows.test.ts` | ✅ |
+| بنك محتوى الطوارئ | COMP-17 / 2 | مقال دليل | — | 🟡 (محتوى فقط) |
+| قائمة المعدات | COMP-18 / 2 | `core/gear.ts` + `Gear.tsx` + قالب «فحص المعدات قبل التصوير» | `workflows.test.ts`, `checklists.test.ts` | ✅ |
 | ضوابط تحريرية وقانونية | COMP-19 / 2 | تحقق الروابط والمراجعة قبل النشر في CMS | `workflows.test.ts` | 🟡 |
-| تقويم تحريري | COMP-20 / 2 | `core/calendar.ts` + ICS | `workflows.test.ts` | 🟡 (بلا مناسبات ثابتة) |
-| العلاقات الإعلامية المحلية | COMP-21 / 2 | — | — | ⬜ |
-| آراء الجمهور | COMP-22 / 2 | — | — | ⬜ |
+| تقويم تحريري | COMP-20 / 2 | `core/calendar.ts` + ICS + `OCCASIONS` وإضافتها للتقويم | `workflows.test.ts`, `checklists.test.ts`, E2E | ✅ (الدينية يدوية لتغير تواريخها) |
+| العلاقات الإعلامية المحلية | COMP-21 / 2 | مقال دليل (هيكل السجل بلا بيانات اتصال) | — | 🟡 |
+| آراء الجمهور | COMP-22 / 2 | مقال دليل (أسئلة الاستبيان) | — | 🟡 (لا نموذج جمع) |
 | ميزانية ومصروفات | COMP-23 / 2 | `core/finance.ts` + `Finance.tsx` + ربط الاعتماد | `workflows.test.ts`, `rls.test.ts` | ✅ |
 | التأهيل والتدريب | COMP-24 / 2 | `Team.tsx` (برامج/مواد/متابعة) | `actions.test.ts` | 🟡 |
 | أمن رقمي وصلاحيات | COMP-25 / 2 | RBAC + RLS + 2FA للقيادات (Preview: رمز ثابت) | `rbac.test.ts`, `rls.test.ts`, E2E | 🟡 (2FA حقيقي مؤجل) |
-| بروتوكول التسليم | COMP-26 / 2 | — | — | ⬜ |
+| بروتوكول التسليم | COMP-26 / 2 | قالب «تسليم العهدة» في التقويم + مقال دليل | `checklists.test.ts` | ✅ |
 
 ## ب) من تفويض المالك (أقسام التفويض)
 | القسم | الوظيفة | الحالة |
@@ -54,6 +54,6 @@
 | 20 الفريق والتدريب | `Team.tsx` | 🟡 |
 | 21 التقارير | `report.ts`, `reports.ts` | 🟡 (CSV/طباعة؛ Excel/PDF من الخادم ⬜) |
 | 22 البحث الشامل | `search.ts` | ✅ (يحترم الصلاحيات قبل المطابقة) |
-| 23 إصلاحات Supabase | `supabase/migrations` + `tests/db` | ✅ مختبرة على PGlite؛ **غير مطبّقة** |
+| 23 إصلاحات Supabase | `supabase/migrations` (0001–0006) + `tests/db` | ✅ مختبرة على PGlite؛ **غير مطبّقة** |
 | 26 PWA | `vite.config`, `pwa.ts` | 🟡 (يعمل؛ اختبار تثبيت فعلي ⬜) |
 | 27 البيئتان | `pages.yml`, `__APP_MODE__` | 🟡 (Stable غير منشورة بقصد) |
