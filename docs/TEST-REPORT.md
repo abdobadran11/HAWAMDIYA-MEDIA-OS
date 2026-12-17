@@ -1,14 +1,14 @@
 # تقرير الاختبارات (TEST-REPORT)
 
-آخر تشغيل كامل محلي: 2026-12-17 على فرع `feature/v2-foundation`. نفس الخطوات تعمل في CI (job `check`)، ونجحت على آخر commit مدفوع قبل هذه الوثائق.
+آخر تشغيل كامل: 2026-12-17 بعد الدفعة 6. نفس الخطوات تعمل في CI (job `check`)، ونجحت على آخر commit مدفوع قبل هذه الوثائق.
 
 | الفئة | الأمر | النتيجة |
 |---|---|---|
 | Lint | `npm run lint` | نظيف |
 | TypeScript | `npm run typecheck` | نظيف |
-| Unit + Integration | `npm run test:unit` | **120 / 120** ناجح (8 ملفات: rbac, approvals, workflows, checklists, actions, search-reports, gateway, stable) |
-| PostgreSQL RLS (PGlite) | `npm run test:rls` | **66 / 66** ناجح (rls.test.ts + docs.test.ts لطبقة `app_docs`) |
-| E2E (Chromium، سطح مكتب + هاتف) | `npm run test:e2e` | **66 ناجح، 0 فاشل، 2 متخطّى** (متخطّيان بالتصميم: اختباران خاصان بالهاتف على سطح المكتب). يشمل 4 اختبارات إمكانية وصول (axe WCAG 2.1 A/AA، الوضعان الداكن والفاتح، 15 صفحة) |
+| Unit + Integration | `npm run test:unit` | **175 / 175** ناجح (15 ملفًا؛ المجموعة الكاملة مع RLS: 273) |
+| PostgreSQL RLS (PGlite) | `npm run test:rls` | **98 / 98** ناجح (rls، docs، state، site) |
+| E2E (Chromium، سطح مكتب + هاتف **محاكى**) | `npm run test:e2e` | **93 ناجح، 0 فاشل، 3 متخطّى** (بالتصميم: اختباران خاصان بالهاتف يتخطيان على سطح المكتب، وترقية PWA تعمل على سطح المكتب فقط). لا اختبار على هاتف حقيقي. |
 | Smoke على الرابط المنشور | `E2E_BASE_URL=… playwright test` | يعمل تلقائيًا بعد كل نشر (HTTP + تنقل + دخول تجريبي) |
 | بناء Stable | `npm run build` | ناجح |
 | بناء Preview | `npm run build:preview` | ناجح (PWA: 27 ملف precache) |
@@ -28,3 +28,17 @@
 
 ## غير مغطّى بعد (انظر BLOCKERS)
 اختبار PWA فعلي على جهاز · وصولية يدوية بقارئ شاشة (الآلي منفَّذ) · RLS على Supabase حقيقي (الاختبارات على PGlite) · اختبار حمل/أداء. اختبارات `SupabaseGateway` تعمل على عميل مزيّف (لا شبكة)، لا على Supabase حقيقي.
+
+## مصفوفة اختبارات الدفعتين 5–6
+| الاختبار | الملف | النوع |
+|---|---|---|
+| تحقق البنر، نافذة الجدولة، الشكل العام، الترتيب | `tests/core/site.test.ts` | وحدة |
+| صلاحيات الإجراءات، اعتماد مستقل، إسقاط الاعتماد، جدولة/ترتيب/تفعيل/حذف، `publicSite` | `tests/data/site.test.ts` | تكامل |
+| ترحيل v5→v6؛ بقاء المهام والمسودات والبنرات وإعدادات الرئيسية والجلسة والتفضيلات؛ رفض الأحدث والتالف | `tests/data/migrate.test.ts` | تكامل |
+| سير اعتماد البنر والعروض العامة والتحقق والرجوع | `tests/db/site.test.ts` | RLS (PGlite) |
+| البنرات للزائر، اعتماد شخص آخر، إخفاء قسم، غير المخوّل | `e2e/site.spec.ts` | E2E |
+| ترقية فعلية A→B مع بقاء البيانات والجلسة وحماية المسودة | `e2e/pwa-upgrade.spec.ts` | E2E |
+| الوصولية: الرئيسية مع البنرات و`/app/site` في الوضعين | `e2e/a11y.spec.ts` | E2E |
+
+## فروق الأعداد
+209 (84a970b، كاملة) ← 243 (b01eb3d) = +34: kpis 3، seedExtra 6، version 4، site-core 10، site-data 11. ثم الدفعة 6: +6 ترحيل، +4 بنرات، +20 RLS (0008) = 273.

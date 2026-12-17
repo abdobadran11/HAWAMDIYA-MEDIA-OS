@@ -57,3 +57,24 @@
 | 23 إصلاحات Supabase | `supabase/migrations` (0001–0006) + `tests/db` | ✅ مختبرة على PGlite؛ **غير مطبّقة** |
 | 26 PWA | `vite.config`, `pwa.ts` | 🟡 (يعمل؛ اختبار تثبيت فعلي ⬜) |
 | 27 البيئتان | `pages.yml`, `__APP_MODE__` | 🟡 (Stable غير منشورة بقصد) |
+
+## ج) من التكليف المكمّل («النضج المؤسسي والتقني»)
+| البند | الوظيفة | الاختبار | الحالة |
+|---|---|---|---|
+| §2 اعتماد النشر التلقائي (PR #9) | `pages.yml` | تشغيل فعلي بعد الدمج | ✅ |
+| §3 لوحات القيادات + بيانات غنية | `dashboards.tsx`, `seedExtra.ts`, `kpis.ts` | `seedExtra/kpis.test`, `dashboards.spec` | ✅ |
+| §3 دعوات/أدوار إضافية/حساب مرفوض | — | — | ⬜ |
+| §4 فيسبوك | `links.ts` (`facebook_page`), `FACEBOOK-REVIEW.md` | `workflows.test` | 🟡 (0 مواد قابلة للاستخراج؛ إضافة يدوية) |
+| §5 مركز النشر (CMS) | `Cms.tsx` الحالي | — | 🟡 (توسيع الأنواع/الوسوم/العاجل ⬜) |
+| §6 إدارة الصفحة الرئيسية | `Site.tsx`, `site.ts` | `site.test` ×2، `site.spec` | ✅ Preview · 🟡 Stable (0008 غير موصولة) |
+| §7 البنرات | `Site.tsx`, `HomeParts.tsx` | `site.test`, `db/site.test`, a11y | ✅ Preview |
+| §8 العدادات العامة | `site.ts`, `publicSite` | `data/site.test` | 🟡 (الحقيقية: المحتوى فقط؛ الزيارات تحتاج عدّادًا يحفظ الخصوصية) |
+| §9 تحليلات مجمّعة | — | — | ⬜ |
+| §10 إصلاح تحديث PWA | `pwa.ts`, `UpdateBanner.tsx` | `pwa-upgrade.spec` (A→B فعلي) | ✅ |
+| §11–12 مركز التحديثات/الإصدارات | `Updates.tsx` | `version.test` | 🟡 (مركز المطوّر ⬜) |
+| §13–18 الحقوق/التراخيص/السياسات | `docs/IP-AND-RIGHTS.md` وما معها | — | 🟡 مسودات؛ وحدة الوثائق القانونية ⬜ |
+| §19–23 Design System/Brand Studio/Design Lab | — | — | ⬜ |
+| §24–26 المساعدة/الدعم/الحالة | — | — | ⬜ |
+| §27 النسخ الاحتياطي | `docs/BACKUP-RESTORE.md` | — | 🟡 خطة فقط |
+| §28 أمان قاعدة البيانات | 0007، 0008 | `db/state.test`, `db/site.test` | 🟡 (PGlite فقط؛ Supabase معزول ⬜) |
+| ترحيل البيانات المحلية (مراجعة الدفعة 5) | `migrate.ts` | `migrate.test`, `pwa-upgrade.spec` | ✅ |

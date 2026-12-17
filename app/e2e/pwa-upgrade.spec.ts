@@ -56,6 +56,17 @@ test('A → B: downloads, announces once, protects unsaved input, activates with
   const cachesA = await page.evaluate(async () => (await caches.keys()).length);
   expect(cachesA).toBeGreaterThan(0);
 
+  // real data created under A: hide the news section and add a banner draft
+  await page.goto(`${url}#/app/site`);
+  await page.getByRole('tab', { name: 'أقسام الرئيسية' }).click();
+  await page.locator('li', { hasText: 'آخر الأخبار' }).getByRole('button', { name: /إخفاء/ }).click();
+  await page.getByRole('tab', { name: 'البنرات' }).click();
+  await page.getByRole('button', { name: /بنر جديد/ }).click();
+  await page.getByLabel('النوع').selectOption('text');
+  await page.getByLabel('العنوان').fill('بنر أُنشئ قبل التحديث');
+  await page.getByRole('button', { name: 'حفظ' }).click();
+  await expect(page.getByText('بنر أُنشئ قبل التحديث')).toBeVisible();
+
   // publish B (the same origin now serves build B); the user types into a form and has not saved
   current = 'b';
   await page.goto(`${url}#/app/cms`);
@@ -85,7 +96,10 @@ test('A → B: downloads, announces once, protects unsaved input, activates with
   await expect(page.locator('#pwa-update')).toHaveCount(0);        // announced once, no second prompt, no loop
   await expect(page.getByText('طُبِّق').first()).toBeVisible();     // the real outcome is in the history
   await expect(page.locator('li', { hasText: 'aaaaaaa → bbbbbbb' }).first()).toBeVisible();
-  // session and demo data survived the update
-  await page.goto(`${url}#/app`);
-  await expect(page).toHaveURL(/#\/app/);
+  // session and the data created under A survived the update (no reset, no re-login)
+  await page.goto(`${url}#/app/site`);
+  await expect(page).toHaveURL(/#\/app\/site/);
+  await expect(page.getByText('بنر أُنشئ قبل التحديث')).toBeVisible();
+  await page.getByRole('tab', { name: 'أقسام الرئيسية' }).click();
+  await expect(page.locator('li', { hasText: 'آخر الأخبار' }).getByText('مخفي')).toBeVisible();
 });

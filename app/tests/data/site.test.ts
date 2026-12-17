@@ -101,3 +101,45 @@ describe('publicSite selector', () => {
     expect(publicSite(st.db, NOW).sections).not.toContain('news');
   });
 });
+
+describe('banner ordering, activation and schedule', () => {
+  it('reordering changes the public order; first/last moves are no-ops', () => {
+    const { st, act } = mk();
+    act.demo.switchTo('u_mh');
+    const before = publicSite(st.db, NOW).banners.map((b) => b.id);
+    expect(before.length).toBeGreaterThan(1);
+    act.site.moveBanner(before[0], 1);
+    const after = publicSite(st.db, NOW).banners.map((b) => b.id);
+    expect(after[0]).not.toBe(before[0]);
+    expect([...after].sort()).toEqual([...before].sort());
+    const first = st.db.site.banners[0].id;
+    act.site.moveBanner(first, -1);
+    expect(st.db.site.banners[0].id).toBe(first);
+  });
+  it('deactivating hides a live banner at once and reactivating restores it', () => {
+    const { st, act } = mk();
+    act.demo.switchTo('u_mh');
+    act.site.setBannerActive('bn_1', false);
+    expect(publicSite(st.db, NOW).banners.map((b) => b.id)).not.toContain('bn_1');
+    act.site.setBannerActive('bn_1', true);
+    expect(publicSite(st.db, NOW).banners.map((b) => b.id)).toContain('bn_1');
+  });
+  it('a scheduled banner appears only inside its window', () => {
+    const { st, act } = mk();
+    act.demo.switchTo('u_mh');
+    const b = act.site.saveBanner({ kind: 'text', title: 'مجدول', text: '', startAt: '2026-12-20T00:00:00Z', endAt: '2026-12-25T00:00:00Z' });
+    act.site.submitBanner(b.id);
+    act.demo.switchTo('u_sg');
+    act.site.approveBanner(b.id);
+    const at = (d: string) => publicSite(st.db, new Date(d)).banners.map((x) => x.id);
+    expect(at('2026-12-19T23:59:00Z')).not.toContain(b.id);
+    expect(at('2026-12-22T00:00:00Z')).toContain(b.id);
+    expect(at('2026-12-25T00:00:01Z')).not.toContain(b.id);
+  });
+  it('delete removes it everywhere', () => {
+    const { st, act } = mk();
+    act.demo.switchTo('u_mh');
+    act.site.deleteBanner('bn_1');
+    expect(st.db.site.banners.some((b) => b.id === 'bn_1')).toBe(false);
+  });
+});
