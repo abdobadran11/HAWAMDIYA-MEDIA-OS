@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
     "docs:permissions": "tsx scripts/gen-permissions-doc.ts",
+    "ip": "tsx scripts/ip/cli.ts",
     "db:gen": "tsx scripts/gen-rbac-sql.ts",
     "test:unit": "vitest run --exclude tests/db",
     "test:rls": "vitest run tests/db"
@@ -47,6 +48,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.7.1",
+    "esbuild": "0.28.2",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
