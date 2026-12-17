@@ -93,18 +93,26 @@ export function buildSeed(now: Date): DB {
 
   /* ── content (all sample) ── */
   const yt = parseMediaLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  const ytShort = parseMediaLink('https://www.youtube.com/shorts/aqz-KE-bpKQ');
+  const drive = parseMediaLink('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view');
   const ct = (id: string, type: ContentItem['type'], title: string, status: ContentItem['status'], extra: Partial<ContentItem> = {}): ContentItem => ({
     id, type, title, summary: 'محتوى نموذجي لأغراض العرض — ليس خبرًا حقيقيًا.', body: 'هذا نص تجريبي يوضح شكل الصفحة، ولا يمثل أي خبر أو فعالية حقيقية.', media: [], images: [], status,
+    category: 'general', tags: [], pinned: false, breaking: false, relatedEventIds: [],
     author: 'u_cw', createdAt: day(-14), updatedAt: day(-1), demoSample: true, revisions: [{ at: day(-14), by: 'u_cw', note: 'إنشاء', title }], ...extra,
   });
   const content: ContentItem[] = [
-    ct('ct_1', 'news', 'نموذج خبر منشور (تجريبي)', 'published', { publishedAt: day(-10), approvalId: pubApproved.id, images: ['brand/cover.jpg'] }),
+    ct('ct_1', 'news', 'نموذج خبر منشور (تجريبي)', 'published', { publishedAt: day(-10), approvalId: pubApproved.id, images: ['brand/cover.jpg'], cover: 'brand/cover.jpg', pinned: true, tags: ['تجريبي', 'الحوامدية'] }),
     ct('ct_2', 'news', 'نموذج خبر قيد المراجعة (تجريبي)', 'in_review', { approvalId: pubReq.id }),
     ct('ct_3', 'announcement', 'نموذج إعلان مجدول (تجريبي)', 'scheduled', { scheduledAt: day(2), approvalId: pubApproved.id }),
     ct('ct_4', 'article', 'نموذج مقال — مسودة', 'draft'),
     ct('ct_5', 'video', 'نموذج فيديو منشور (تجريبي)', 'published', { publishedAt: day(-4), approvalId: pubApproved.id, media: yt.ok ? [yt] : [] }),
     ct('ct_6', 'event', 'نموذج فعالية عامة (تجريبي)', 'published', { publishedAt: day(-2), approvalId: pubApproved.id }),
-    ct('ct_7', 'album', 'نموذج ألبوم صور (تجريبي)', 'published', { publishedAt: day(-6), approvalId: pubApproved.id, images: ['brand/logo.jpg', 'brand/cover.jpg'] }),
+    ct('ct_7', 'album', 'نموذج ألبوم صور (تجريبي)', 'published', { publishedAt: day(-6), approvalId: pubApproved.id, images: ['brand/logo.jpg', 'brand/cover.jpg'], tags: ['صور'] }),
+    ct('ct_8', 'press_release', 'نموذج بيان صحفي عاجل (تجريبي)', 'published', { publishedAt: day(-1), approvalId: pubApproved.id, breaking: true, category: 'national', tags: ['بيان', 'تجريبي'] }),
+    ct('ct_9', 'initiative', 'نموذج مبادرة مجتمعية (تجريبي)', 'published', { publishedAt: day(-3), approvalId: pubApproved.id, category: 'initiatives', tags: ['مبادرة', 'خدمة المجتمع'], relatedEventIds: ['cal_ep'], cover: 'brand/logo.jpg' }),
+    ct('ct_10', 'reel', 'نموذج ريل قصير (تجريبي)', 'published', { publishedAt: day(-2), approvalId: pubApproved.id, media: ytShort.ok ? [ytShort] : [], category: 'podcast', tags: ['ريل'] }),
+    ct('ct_11', 'document', 'نموذج مستند للتحميل من Drive (تجريبي)', 'published', { publishedAt: day(-5), approvalId: pubApproved.id, media: drive.ok ? [drive] : [], category: 'services', tags: ['مستند'] }),
+    ct('ct_12', 'news', 'نموذج خبر معتمد بانتظار النشر (تجريبي)', 'approved', { approvalId: pubApproved.id, tags: ['تجريبي'] }),
   ];
 
   /* ── knowledge base (generic, non-sensitive; source = document number + page only) ── */

@@ -7,7 +7,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 
 /**
  * Upgrade from a build that was REALLY published to Preview (git ref PUBLISHED_REF, built from its own sources in a
- * separate worktree, with its own local-data schema v6) to the current build (schema v7), on one origin, without
+ * separate worktree, with its own local-data schema v6) to the current build (newer schema), on one origin, without
  * clearing caches. Proves the new worker activates, the session survives, and data created under the old release
  * (banner draft, hidden section) is migrated, not reset. If the ref cannot be obtained (shallow clone, no network), the test is skipped and says why.
  */
@@ -47,7 +47,7 @@ test.afterAll(() => { server?.close(); });
 
 const currentCommit = (page: Page) => page.locator('dt:has-text("التزام الكود") + dd').innerText();
 
-test('published release → current build: new worker activates; session, banner draft and hidden section survive the v6→v7 data migration', async ({ page, context }) => {
+test('published release → current build: new worker activates; session, banner draft and hidden section survive the local-data migration (v6 → current)', async ({ page, context }) => {
   test.skip(!!skipReason, skipReason);
   expect(commitA).not.toBe(commitB);
   await context.addInitScript(() => { try { sessionStorage.setItem('hmos.intro.seen', '1'); } catch { /* ignore */ } });
@@ -94,9 +94,11 @@ test('published release → current build: new worker activates; session, banner
   await expect(page.getByText('بنر من الإصدار المنشور')).toBeVisible();
   await page.getByRole('tab', { name: 'أقسام الرئيسية' }).click();
   await expect(page.locator('li', { hasText: 'آخر الأخبار' }).getByText('مخفي')).toBeVisible();
-  // the first save after the upgrade writes the v7 snapshot (verified), and only then is the old v6 one dropped
+  // the first save after the upgrade writes the new snapshot (verified), and only then is the old v6 one dropped
   await page.locator('li', { hasText: 'آخر الأخبار' }).getByRole('button', { name: /إظهار/ }).click();
-  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => /^hmos\.preview\.db\.v\d+$/.test(k)))).toEqual(['hmos.preview.db.v7']);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => /^hmos\.preview\.db\.v\d+$/.test(k)))).toHaveLength(1);
+  const [key] = await page.evaluate(() => Object.keys(localStorage).filter((k) => /^hmos\.preview\.db\.v\d+$/.test(k)));
+  expect(Number(key.split('.v')[1])).toBeGreaterThan(6);                       // the old v6 snapshot is gone, a newer one was written
   await page.goto(`${url}#/app/admin`);
   await expect(page.getByRole('tab', { name: 'الدعوات' })).toBeVisible();   // a feature that exists only in the new build
 });

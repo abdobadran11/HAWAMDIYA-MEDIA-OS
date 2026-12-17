@@ -2,7 +2,7 @@ import type { DB } from './db';
 import { isPublic, toPublic, type PublicContent } from '@/core/content';
 import { isPublicEpisode } from '@/core/podcast';
 import { canExecute } from '@/core/approvals';
-import type { CalItem, ContentType } from '@/core/types';
+import type { CalItem, ContentItem, ContentType } from '@/core/types';
 import { APP_MODE } from './store';
 import { bannerLive, COUNTER_LABELS, COUNTER_SOURCE, toPublicBanner, type CounterKey, type HomeSectionId, type PublicBanner } from '@/core/site';
 
@@ -12,8 +12,32 @@ import { bannerLive, COUNTER_LABELS, COUNTER_SOURCE, toPublicBanner, type Counte
  */
 export function publicContent(db: DB, types: ContentType[], now = new Date()): PublicContent[] {
   if (APP_MODE === 'stable') return [];
-  return db.content.filter((c) => types.includes(c.type) && isPublic(c, now)).map(toPublic)
-    .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
+  return db.content.filter((c) => types.includes(c.type) && isPublic(c, now)).map((c) => publicShape(db, c))
+    // pinned first, then newest first
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
+}
+
+/** The public shape of one item, with related events limited to events that are themselves public. */
+function publicShape(db: DB, c: ContentItem): PublicContent {
+  const p = toPublic(c);
+  const open = new Map(publicCalendar(db).map((e) => [e.id, e]));
+  p.relatedEvents = c.relatedEventIds.map((id) => open.get(id)).filter((e): e is PublicCalItem => !!e).map((e) => ({ id: e.id, title: e.title, startAt: e.startAt }));
+  return p;
+}
+
+/** Internal preview: exactly what the visitor would get if this item were public now (no status check; never reachable from the public site). */
+export function previewContent(db: DB, c: ContentItem): PublicContent { return publicShape(db, c); }
+
+/** Breaking items for the public ticker: public, flagged, news-like; newest first, at most three. */
+export function publicBreaking(db: DB, now = new Date()): PublicContent[] {
+  return publicContent(db, ['news', 'announcement', 'press_release'], now).filter((c) => c.breaking).slice(0, 3);
+}
+
+/** Public categories and tags actually in use (for filters). */
+export function publicFacets(items: PublicContent[]) {
+  const cats = [...new Set(items.map((i) => i.category))];
+  const tags = [...new Set(items.flatMap((i) => i.tags))].sort((a, b) => a.localeCompare(b, 'ar'));
+  return { cats, tags };
 }
 
 export interface PublicEpisode { id: string; number: number; title: string; topic: string; secretariat: string; url: string; embedUrl?: string; embeddable: boolean; label: string; demoSample: boolean; shorts: { url: string; label: string }[] }
@@ -39,7 +63,7 @@ export function publicKb(db: DB, section: 'structure' | 'secretariats') {
 }
 
 export function publicStats(db: DB, now = new Date()) {
-  const c = publicContent(db, ['news', 'article', 'photo', 'video', 'announcement', 'event', 'album'], now);
+  const c = publicContent(db, ['news', 'article', 'photo', 'video', 'announcement', 'event', 'album', 'press_release', 'initiative', 'reel', 'document'], now);
   return { published: c.length, episodes: publicEpisodes(db).length, events: publicCalendar(db).filter((e) => e.kind === 'event').length };
 }
 
@@ -51,7 +75,7 @@ export function publicSite(db: DB, now = new Date()): PublicSite {
   if (APP_MODE === 'stable') return { sections: [], banners: [], ticker: [], counters: [], autoplay: false };
   const live = db.site.banners.filter((b) => bannerLive(b, now));
   const real: Partial<Record<CounterKey, number>> = {
-    news: publicContent(db, ['news', 'announcement', 'article'], now).length, events: publicCalendar(db).filter((e) => new Date(e.startAt) >= now).length, episodes: publicEpisodes(db).length,
+    news: publicContent(db, ['news', 'announcement', 'article', 'press_release'], now).length, events: publicCalendar(db).filter((e) => new Date(e.startAt) >= now).length, episodes: publicEpisodes(db).length,
   };
   // Preview-only synthetic figures: fixed, clearly flagged. Stable shows only collector-backed counters once a privacy-preserving collector exists.
   const demo: Partial<Record<CounterKey, number>> = { visits: 12480, visitors: 3150, members: 30, online: 7, views: 40210 };
