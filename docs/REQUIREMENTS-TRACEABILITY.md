@@ -73,7 +73,7 @@
 | تجربة المستودع الخاص | `PRIVATE-REPO-TRIAL.md` | تنفيذ محلي (انظر الوثيقة) | 🟡 معلّقة على Billing وخطوات المالك |
 | §9 تحليلات مجمّعة | — | — | ⬜ |
 | §10 إصلاح تحديث PWA | `pwa.ts`, `UpdateBanner.tsx` | `pwa-upgrade.spec` (A→B فعلي) | ✅ |
-| §11–12 مركز التحديثات/الإصدارات | `Updates.tsx` | `version.test` | 🟡 (مركز المطوّر ⬜) |
+| §11–12 مركز التحديثات/الإصدارات | `Updates.tsx`, `core/releases.ts`, `data/releaseNotes.ts` | `version.test`, `core/releases.test` (7)، `e2e/releases.spec` | 🟡 (ما الجديد + حالة migrations منجزان؛ اعتماد/إعلان الإصدار من الواجهة مؤجل لقرار التوقيع) |
 | §13–18 الحقوق/التراخيص/السياسات | `docs/IP-AND-RIGHTS.md` وما معها | — | 🟡 مسودات؛ وحدة الوثائق القانونية ⬜ |
 | §19–23 دورة اعتماد الهوية الرسمية بالأمين العام وسبب الاستعادة (الدفعة 13) | `core/design.ts` (`ORDINARY_IDENTITY_FIELDS`), `act.design.restore(id, reason)`, `0012`, `security-keys.test` | `data/design.test` (47)، `db/design.test` (39)، `e2e/design.spec` (دورة كاملة)، `security-keys.test` (3) | 🟢 Preview وPGlite؛ 🟡 Stable: غير مطبقة؛ اختبار التزامن الحقيقي ينتظر Supabase معزولًا |
 | §19–23 صلاحيات الهوية والاعتماد المؤسسي (قرار المالك، الدفعة 12) | `core/design.ts` (`contributorsOf`, `officialChanges`, `activationBlock`), `core/roles.ts`, `act.design.approveOfficial`, `0012` + rollback | `data/design.test` (42)، `db/design.test` (34 على PGlite)، `e2e/design.spec` | 🟢 في Preview وقاعدة معزولة (PGlite)؛ 🟡 Stable: 0012 غير مطبقة ولا عميل Supabase؛ صاحب `design.approve_official` غير محدد |
