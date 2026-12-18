@@ -5,8 +5,11 @@
 --   design.view     media_head, deputy_media_head, designer, secretary_general, secretary_branch   (read only for the last two)
 --   design.manage   media_head, deputy_media_head, designer                                       (prepare, edit drafts, submit for review)
 --   design.approve  media_head, deputy_media_head                                                 (approve, activate, restore, retire)
---   design.approve_official  NO role by default. An additional institutional approval is required before any change to the OFFICIAL identity
---                            (organisation name, official tagline, logo, the two brand colours) can go live. Holding design.approve is not enough.
+--   design.approve_official  secretary_general ONLY (Preview decision; Stable is subject to the final organisational decision). An additional institutional
+--                            approval is required before any change to the OFFICIAL identity (organisation/secretariat name and affiliation, official
+--                            affiliation text, seals/marks/logo, the two brand colours) can go live. It grants no right to create, edit, approve the
+--                            design or activate. Holding design.approve is not enough, and the two approvals must come from two different people.
+--   Internal approval does not replace any official approval required from the body that owns the identity.
 --
 -- Rules that hold for EVERY caller, including the service role and the table owner, because they are table triggers and not UI checks:
 --   * a revision is a draft until submitted; only an in-review revision can be approved; an approved revision is immutable (content never changes)
@@ -22,7 +25,8 @@
 -- ───────── role grants (idempotent: also correct on a database that already has the 0002 seed) ─────────
 insert into public.role_permissions (role_key, permission) values
   ('secretary_general', 'design.view'), ('secretary_branch', 'design.view'),
-  ('deputy_media_head', 'design.view'), ('deputy_media_head', 'design.manage'), ('deputy_media_head', 'design.approve')
+  ('deputy_media_head', 'design.view'), ('deputy_media_head', 'design.manage'), ('deputy_media_head', 'design.approve'),
+  ('secretary_general', 'design.approve_official')
 on conflict do nothing;
 
 -- ───────── tables ─────────
@@ -61,7 +65,8 @@ create table if not exists public.design_history (
   theme_id text not null references public.design_themes(id) on delete restrict,
   at timestamptz not null default now(),
   by uuid not null,
-  kind text not null check (kind in ('activate', 'restore', 'reset'))
+  kind text not null check (kind in ('activate', 'restore', 'reset')),
+  reason text not null default '' check (char_length(reason) <= 300 and reason !~* '<[a-z!/][^>]*>|javascript:' and (kind = 'activate' or btrim(reason) <> ''))
 );
 
 -- ───────── pure helpers (validation mirrors app/src/core/design.ts; a parity test keeps them aligned) ─────────
@@ -468,18 +473,20 @@ begin
 end $$;
 
 -- go back to the original or to a revision that was live before; same gates as activation, so it cannot be used to skip an approval
-create or replace function public.design_restore(p_id text) returns void
+create or replace function public.design_restore(p_id text, p_reason text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := public.design_actor('design.approve'); t public.design_themes%rowtype;
+declare me uuid := public.design_actor('design.approve'); t public.design_themes%rowtype; why text := btrim(coalesce(p_reason, ''));
 begin
+  if why = '' then raise exception 'a restore reason is required' using errcode = '22023'; end if;
+  if char_length(why) > 300 or why ~* '<[a-z!/][^>]*>|javascript:' then raise exception 'the restore reason is too long or contains markup' using errcode = '22023'; end if;
   select * into t from public.design_themes where id = p_id;
   if not found then raise exception 'design not found' using errcode = 'P0002'; end if;
   if t.status <> 'approved' then raise exception 'only an approved identity can be restored' using errcode = '55000'; end if;
   if not t.builtin and not exists (select 1 from public.design_history where theme_id = p_id) then raise exception 'this identity was never live' using errcode = '55000'; end if;
   if (select active_id from public.design_state) = p_id then raise exception 'this identity is already live' using errcode = '55000'; end if;
   update public.design_state set active_id = p_id;
-  insert into public.design_history (theme_id, by, kind) values (p_id, me, case when t.builtin then 'reset' else 'restore' end);
-  perform public.log_audit('design_restore', 'design', p_id, t.name);
+  insert into public.design_history (theme_id, by, kind, reason) values (p_id, me, case when t.builtin then 'reset' else 'restore' end, why);
+  perform public.log_audit('design_restore', 'design', p_id, t.name || ' — ' || why);
 end $$;
 
 create or replace function public.design_retire(p_id text) returns void
@@ -495,10 +502,10 @@ end $$;
 
 revoke all on function public.design_save(text, text, jsonb, jsonb, text), public.design_fork(text), public.design_submit(text),
   public.design_decide(text, boolean, text), public.design_approve_official(text, text), public.design_activate(text),
-  public.design_restore(text), public.design_retire(text) from public, anon;
+  public.design_restore(text, text), public.design_retire(text) from public, anon;
 grant execute on function public.design_save(text, text, jsonb, jsonb, text), public.design_fork(text), public.design_submit(text),
   public.design_decide(text, boolean, text), public.design_approve_official(text, text), public.design_activate(text),
-  public.design_restore(text), public.design_retire(text) to authenticated;
+  public.design_restore(text, text), public.design_retire(text) to authenticated;
 
 -- ───────── what the public login/landing may know: the valid live identity, else the original ─────────
 create or replace view public.public_design with (security_invoker = false) as

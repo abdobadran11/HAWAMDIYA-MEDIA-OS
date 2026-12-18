@@ -34,6 +34,7 @@ insert into public.role_permissions (role_key, permission) values
   ('secretary_general', 'content.read_drafts'),
   ('secretary_general', 'decisions.issue'),
   ('secretary_general', 'decisions.view'),
+  ('secretary_general', 'design.approve_official'),
   ('secretary_general', 'design.view'),
   ('secretary_general', 'finance.view'),
   ('secretary_general', 'gear.view'),
