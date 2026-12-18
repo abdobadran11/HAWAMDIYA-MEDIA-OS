@@ -75,6 +75,7 @@
 | §10 إصلاح تحديث PWA | `pwa.ts`, `UpdateBanner.tsx` | `pwa-upgrade.spec` (A→B فعلي) | ✅ |
 | §11–12 مركز التحديثات/الإصدارات | `Updates.tsx` | `version.test` | 🟡 (مركز المطوّر ⬜) |
 | §13–18 الحقوق/التراخيص/السياسات | `docs/IP-AND-RIGHTS.md` وما معها | — | 🟡 مسودات؛ وحدة الوثائق القانونية ⬜ |
+| §19–23 صلاحيات الهوية والاعتماد المؤسسي (قرار المالك، الدفعة 12) | `core/design.ts` (`contributorsOf`, `officialChanges`, `activationBlock`), `core/roles.ts`, `act.design.approveOfficial`, `0012` + rollback | `data/design.test` (42)، `db/design.test` (34 على PGlite)، `e2e/design.spec` | 🟢 في Preview وقاعدة معزولة (PGlite)؛ 🟡 Stable: 0012 غير مطبقة ولا عميل Supabase؛ صاحب `design.approve_official` غير محدد |
 | §19–23 Design System/Brand Studio/Design Lab | `core/design.ts`, `ui/ThemeScope.tsx`, `pages/app/Design.tsx` + `design/*`, `DESIGN-SYSTEM.md`, `SCREEN-MAP.md` | `core/design.test` (42)، `data/design.test` (21)، `architecture.test` (9)، `localMigrate` (+3)، `e2e/design.spec` | 🟡 Preview ✅؛ Stable ⬜ (T29)؛ اعتماد `design.approve` بيد المالك (T30) |
 | §24–26 المساعدة/الدعم/الحالة | — | — | ⬜ |
 | §27 النسخ الاحتياطي | `docs/BACKUP-RESTORE.md` | — | 🟡 خطة فقط |

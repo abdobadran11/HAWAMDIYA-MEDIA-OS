@@ -43,6 +43,10 @@ export interface DesignTheme {
   id: ID; name: string; /** counted per lineage: a fork of revision n is n+1 */ rev: number; parentId?: ID; status: DesignStatus; builtin?: boolean;
   tokens: DesignTokens; identity: Identity; notes: string;
   createdBy: ID; submittedBy?: ID; approvedBy?: ID; approvedAt?: ISODate; updatedAt: ISODate; revisions: DesignRevision[];
+  /** everyone who created, edited or submitted this revision (grows only). None of them may approve it. Older snapshots lack it: see `contributorsOf`. */
+  contributors?: ID[];
+  /** the extra institutional approval required when the theme changes the OFFICIAL identity (see `officialChanges`) */
+  officialApprovedBy?: ID; officialApprovedAt?: ISODate;
 }
 export interface DesignActivation { themeId: ID; at: ISODate; by: ID; kind: 'activate' | 'restore' | 'reset' }
 export interface DesignState { activeId: ID; history: DesignActivation[] }
@@ -195,11 +199,39 @@ export function resolveActive(themes: readonly DesignTheme[] | undefined, state:
   const fallback = { tokens: DEFAULT_TOKENS, identity: DEFAULT_IDENTITY, themeId: DEFAULT_THEME_ID, fellBack: false };
   if (!state || state.activeId === DEFAULT_THEME_ID) return fallback;
   const t = themes?.find((x) => x.id === state.activeId);
-  if (!t || t.status !== 'approved' || validateShape(t.tokens, t.identity).length > 0) return { ...fallback, fellBack: true };
+  if (!t || t.status !== 'approved' || validateShape(t.tokens, t.identity).length > 0 || activationBlock(t) !== null) return { ...fallback, fellBack: true };
   return { tokens: t.tokens, identity: t.identity, themeId: t.id, fellBack: false };
 }
 /** What public pages may show of the identity: names, tagline and the allow-listed logo path — nothing about who approved it or its drafts. */
 export function publicIdentityOf(identity: Identity): { orgName: string; unitName: string; tagline: string; logoPath: string; logoAlt: string } {
   const logo = LOGO_ASSETS.find((l) => l.id === identity.logo) ?? LOGO_ASSETS[0];
   return { orgName: identity.orgName, unitName: identity.unitName, tagline: identity.tagline, logoPath: logo.path, logoAlt: logo.alt };
+}
+
+/* ───────── official identity: an extra institutional approval ───────── */
+/**
+ * Fields that ARE the party's official identity. Changing any of them (relative to the built-in original) is not an ordinary design decision:
+ * it needs `design.approve_official` from someone who took no part in the theme and is not its design approver, in addition to the normal approval.
+ * Colours, fonts, radii, unit name and login texts are ordinary design choices. The owner may widen or narrow this list.
+ */
+export const OFFICIAL_FIELDS = ['identity.orgName', 'identity.tagline', 'identity.logo', 'brand.gold', 'brand.red'] as const;
+export type OfficialField = (typeof OFFICIAL_FIELDS)[number];
+export const OFFICIAL_LABELS: Record<OfficialField, string> = { 'identity.orgName': 'اسم الجهة', 'identity.tagline': 'الوصف الرسمي', 'identity.logo': 'الشعار', 'brand.gold': 'لون الهوية الأساسي', 'brand.red': 'لون التنبيه' };
+const officialValue = (t: DesignTokens, i: Identity, f: OfficialField): string =>
+  f === 'brand.gold' ? t.brand.gold.toUpperCase() : f === 'brand.red' ? t.brand.red.toUpperCase() : String(i[f.slice(9) as keyof Identity]);
+/** Official fields whose value differs from the built-in original. Always measured against the original, never against a parent revision, so a chain of small steps cannot drift away from it. */
+export function officialChanges(tokens: DesignTokens, identity: Identity): OfficialField[] {
+  return OFFICIAL_FIELDS.filter((f) => officialValue(tokens, identity, f) !== officialValue(DEFAULT_TOKENS, DEFAULT_IDENTITY, f));
+}
+export const contributorsOf = (t: Pick<DesignTheme, 'createdBy' | 'submittedBy' | 'contributors'>): ID[] =>
+  [...new Set([t.createdBy, ...(t.submittedBy ? [t.submittedBy] : []), ...(t.contributors ?? [])])];
+/** Why this theme cannot go live yet (null when it can). The built-in original can always be restored. */
+export function activationBlock(t: DesignTheme): string | null {
+  if (t.status !== 'approved') return 'لا تُفعَّل إلا هوية معتمدة';
+  if (t.builtin) return null;
+  const changed = officialChanges(t.tokens, t.identity);
+  if (changed.length === 0) return null;
+  if (!t.officialApprovedBy) return `تغيّر الهوية الرسمية (${changed.map((f) => OFFICIAL_LABELS[f]).join('، ')}) ويلزم اعتماد مؤسسي إضافي قبل التفعيل`;
+  if (contributorsOf(t).includes(t.officialApprovedBy) || t.officialApprovedBy === t.approvedBy) return 'الاعتماد المؤسسي غير صالح: صدر ممن شارك في الهوية أو اعتمدها';
+  return null;
 }

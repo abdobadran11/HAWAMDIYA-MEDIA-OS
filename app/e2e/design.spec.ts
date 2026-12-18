@@ -11,14 +11,16 @@ test.describe('الهوية البصرية: مسودة ← اعتماد ← تف
   test('المصمم يعدّ مسودة ويرفعها، وأمين الإعلام يعتمدها ويفعّلها فتتغير الألوان وتبقى بعد إعادة التحميل، ثم تُستعاد الهوية الأصلية', async ({ page }) => {
     await loginAs(page, 'u_ds');
     await goStudio(page);
+    const originalAccent = await cssVar(page, '--c-accent');
+    expect(originalAccent).toBe('230 203 110');
     await page.getByRole('button', { name: 'مسودة جديدة' }).click();
     await page.getByLabel('اسم الهوية').fill('هوية أزرق للاختبار');
-    await page.getByLabel('لون الهوية الأساسي', { exact: true }).fill('#3366CC');
+    await page.getByLabel('لون الروابط والتمييز (داكن)', { exact: true }).fill('#9CC3FF');
     await page.getByRole('button', { name: 'حفظ المسودة' }).click();
     const row = page.locator('[data-testid^="theme-dsn_"]').filter({ hasText: 'هوية أزرق للاختبار' });
     await expect(row).toContainText('مسودة');
     // editing a draft does not touch the live page
-    expect(await cssVar(page, '--hm-g500')).toBe('');
+    expect(await cssVar(page, '--c-accent')).toBe(originalAccent);
     await row.getByRole('button', { name: /رفع .* للاعتماد/ }).click();
     await expect(row).toContainText('قيد الاعتماد');
     // the designer holds no approval permission
@@ -33,17 +35,15 @@ test.describe('الهوية البصرية: مسودة ← اعتماد ← تف
     await expect(mine).toContainText('معتمدة');
     await mine.getByRole('button', { name: /^تفعيل/ }).click();
     await expect(mine).toContainText('مفعّلة الآن');
-    await expect.poll(() => cssVar(page, '--hm-g500')).toBe('51 102 204');
-    const bg = await page.evaluate(() => { const b = document.createElement('button'); b.className = 'btn btn-gold'; document.body.append(b); const v = getComputedStyle(b).backgroundImage; b.remove(); return v; });
-    expect(bg).toContain('rgb(51, 102, 204)');
+    await expect.poll(() => cssVar(page, '--c-accent')).toBe('156 195 255');
 
     await page.reload();
-    await expect.poll(() => cssVar(page, '--hm-g500')).toBe('51 102 204'); // the choice survives a reload (stored with the app data)
+    await expect.poll(() => cssVar(page, '--c-accent')).toBe('156 195 255'); // the choice survives a reload (stored with the app data)
 
     await goStudio(page);
     await rowOf(page, 'dsn_default').getByRole('button', { name: /^استعادة/ }).click();
     await expect(rowOf(page, 'dsn_default')).toContainText('مفعّلة الآن');
-    await expect.poll(() => cssVar(page, '--hm-g500')).toBe('');
+    await expect.poll(() => cssVar(page, '--c-accent')).toBe(originalAccent);
     await expect(page.getByText('إعادة للأصل')).toBeVisible();
   });
 
@@ -93,11 +93,62 @@ test.describe('الهوية البصرية: مسودة ← اعتماد ← تف
     await expect(page.getByRole('status').filter({ hasText: /غير|مفقودة/ })).toBeVisible();
   });
 
-  test('الصلاحيات: العضو لا يرى القسم ولا يفتحه؛ المصمم والنائب يرون بلا اعتماد', async ({ page }) => {
+  test('الصلاحيات: العضو لا يرى القسم ولا يفتحه', async ({ page }) => {
     await loginAs(page, 'u_cw');
     await expect(page.getByRole('navigation', { name: 'القائمة الجانبية' }).getByRole('link', { name: 'التصميم والهوية' })).toHaveCount(0);
     await page.goto('/#/app/design');
     await expect(page.getByText('غير مصرح')).toBeVisible();
+  });
+
+  test('الأمين العام يطّلع فقط: لا إنشاء ولا اعتماد ولا تفعيل', async ({ page }) => {
+    await loginAs(page, 'u_sg');
+    await goStudio(page);
+    await expect(page.getByRole('button', { name: 'مسودة جديدة' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^اعتماد/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^تفعيل/ })).toHaveCount(0);
+    await expect(rowOf(page, 'dsn_default')).toBeVisible();
+  });
+
+  test('نائب أمين الإعلام يعتمد هوية أعدّها المصمم ويفعّلها، ولا يعتمد ما أعدّه بنفسه', async ({ page }) => {
+    await loginAs(page, 'u_ds');
+    await goStudio(page);
+    await page.getByRole('button', { name: 'مسودة جديدة' }).click();
+    await page.getByLabel('اسم الهوية').fill('هوية من المصمم');
+    await page.getByRole('button', { name: 'حفظ المسودة' }).click();
+    const d = page.locator('[data-testid^="theme-dsn_"]').filter({ hasText: 'هوية من المصمم' });
+    await d.getByRole('button', { name: /رفع .* للاعتماد/ }).click();
+    await logout(page);
+
+    await loginAs(page, 'u_dp');
+    await goStudio(page);
+    const theirs = page.locator('[data-testid^="theme-dsn_"]').filter({ hasText: 'هوية من المصمم' });
+    await theirs.getByRole('button', { name: /^اعتماد/ }).click();
+    await expect(theirs).toContainText('معتمدة');
+    await theirs.getByRole('button', { name: /^تفعيل/ }).click();
+    await expect(theirs).toContainText('مفعّلة الآن');
+
+    await page.getByRole('button', { name: 'مسودة جديدة' }).click();
+    await page.getByLabel('اسم الهوية').fill('هوية النائب');
+    await page.getByRole('button', { name: 'حفظ المسودة' }).click();
+    const own = page.locator('[data-testid^="theme-dsn_"]').filter({ hasText: 'هوية النائب' });
+    await own.getByRole('button', { name: /رفع .* للاعتماد/ }).click();
+    await own.getByRole('button', { name: /^اعتماد/ }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'بنفسك' })).toBeVisible();
+    await expect(own).toContainText('قيد الاعتماد');
+  });
+
+  test('تغيير الهوية الرسمية: الاعتماد العادي لا يكفي والتفعيل ممنوع', async ({ page }) => {
+    await loginAs(page, 'u_dp');
+    await goStudio(page);
+    const royal = rowOf(page, 'dsn_demo_royal');
+    await expect(page.getByTestId('official-dsn_demo_royal')).toBeVisible();
+    await royal.getByRole('button', { name: /^اعتماد/ }).first().click();
+    await expect(royal).toContainText('معتمدة');
+    await expect(royal.getByRole('button', { name: 'التفعيل غير متاح' })).toBeDisabled();
+    await expect(royal.getByRole('button', { name: /^تفعيل/ })).toHaveCount(0);
+    expect(await cssVar(page, '--hm-g500')).toBe('');
+    // nobody holds the institutional-approval permission by default
+    await expect(page.getByRole('button', { name: /اعتماد مؤسسي/ })).toHaveCount(0);
   });
 });
 
@@ -113,7 +164,8 @@ test.describe('مختبر التصميم والتوافق مع الجوال', ()
     const w = await scopes.first().evaluate((el) => Math.round(el.getBoundingClientRect().width));
     expect(w).toBeLessThanOrEqual(375);
     // the green sample really renders with its own colours inside the scope, while the page itself stays on the default
-    expect(await scopes.nth(1).evaluate((el) => getComputedStyle(el).getPropertyValue('--hm-g500').trim())).toBe('201 162 39');
+    expect(await scopes.nth(1).evaluate((el) => getComputedStyle(el).getPropertyValue('--hm-g500').trim())).toBe('212 175 55');
+    expect(await scopes.nth(1).evaluate((el) => getComputedStyle(el).getPropertyValue('--c-paper').trim())).not.toBe('');
     expect(await cssVar(page, '--hm-g500')).toBe('');
     await expect(page.getByRole('table', { name: 'نسب التباين لكل هوية' }).getByText('غير كافٍ')).toHaveCount(0);
   });
