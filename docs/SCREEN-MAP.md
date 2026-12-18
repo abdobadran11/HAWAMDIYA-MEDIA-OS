@@ -31,7 +31,7 @@
 | `/app/notifications` | Notifications | `src/pages/app/Notifications` | حساب نشط | `types` |
 | `/app/profile` | Profile | `src/pages/app/Profile` | حساب نشط | `roles` |
 | `/app/demo` | Demo | `src/pages/app/Demo` | حساب نشط | `roles` |
-| `/app/updates` | Updates | `src/pages/app/Updates` | حساب نشط | — |
+| `/app/updates` | Updates | `src/pages/app/Updates` | حساب نشط | `releases` |
 | `/app/legal` | Legal | `src/pages/app/Legal` | `legal.view` | `legal` |
 | `/app/design` | Design | `src/pages/app/Design` | `design.view` | `design` |
 | `/app/developer` | Developer | `src/pages/app/Developer` | `developer.view` | `vaultDemo` |
