@@ -1,5 +1,5 @@
 -- Rolls back 0012. Non-destructive: the identity revisions, the live-identity state and the activation history are kept in renamed tables;
--- every entry point and guard is removed, and the 0012 role grants are withdrawn (design.view for the two secretaries, manage/approve for the deputy).
+-- every entry point and guard is removed, and the 0012 role grants are withdrawn (design.view for the two secretaries, manage/approve for the deputy, design.approve_official for the Secretary General).
 -- After this, the application falls back to the built-in original identity (the client does not need the tables).
 drop view if exists public.public_design;
 drop function if exists public.design_save(text, text, jsonb, jsonb, text);
@@ -8,7 +8,7 @@ drop function if exists public.design_submit(text);
 drop function if exists public.design_decide(text, boolean, text);
 drop function if exists public.design_approve_official(text, text);
 drop function if exists public.design_activate(text);
-drop function if exists public.design_restore(text);
+drop function if exists public.design_restore(text, text);
 drop function if exists public.design_retire(text);
 drop function if exists public.design_entry(uuid, text);
 drop function if exists public.design_actor(text);
@@ -39,4 +39,4 @@ alter index if exists public.design_state_pkey rename to design_state_rolled_bac
 alter index if exists public.design_themes_pkey rename to design_themes_rolled_back_pkey;
 alter index if exists public.design_themes_one_builtin rename to design_themes_rolled_back_one_builtin;
 delete from public.role_permissions where (role_key, permission) in (
-  ('secretary_general', 'design.view'), ('secretary_branch', 'design.view'), ('deputy_media_head', 'design.manage'), ('deputy_media_head', 'design.approve'));
+  ('secretary_general', 'design.view'), ('secretary_branch', 'design.view'), ('deputy_media_head', 'design.manage'), ('deputy_media_head', 'design.approve'), ('secretary_general', 'design.approve_official'));

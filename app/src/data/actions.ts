@@ -1018,15 +1018,21 @@ export function makeActions(st: Store) {
       const v = dsn.validateTheme(t.tokens, t.identity); if (v.errors.length) throw new Error(`لا يمكن التفعيل: ${v.errors[0]!.message}`);
       st.commit((d) => ({ ...d, designState: { activeId: id, history: [...d.designState.history, { themeId: id, at: now(), by: me.id, kind: 'activate' }] } }), { action: 'design_activate', entity: 'design', entityId: id, detail: dsn.nameOf(t) });
     },
-    /** Go back to the built-in default or to a revision that was live before. Same checks as activation; recorded as a restore. */
-    restore(id: ID) {
+    /**
+     * Go back to the built-in default or to a revision that was live before. Same checks as activation (so it cannot skip an approval); the only
+     * unconditional target is the original. The reason is mandatory and is recorded with who and when.
+     */
+    restore(id: ID, reason: string) {
       const me = st.require('design.approve');
+      const why = (reason ?? '').trim();
+      if (!why) throw new Error('سبب الاستعادة مطلوب');
+      if (why.length > 300 || /<[a-z!/][^>]*>|javascript:/i.test(why)) throw new Error('سبب الاستعادة أطول من المسموح أو يحوي وسومًا');
       const t = must(st.db.designThemes.find((x) => x.id === id), 'الهوية غير موجودة');
       if (!dsn.isUsable(t)) throw new Error('لا تُستعاد إلا هوية معتمدة');
       const block = dsn.activationBlock(t); if (block) throw new Error(block);
       if (id !== dsn.DEFAULT_THEME_ID && !st.db.designState.history.some((h) => h.themeId === id)) throw new Error('لم تكن هذه الهوية مفعّلة سابقًا');
       if (st.db.designState.activeId === id) throw new Error('هذه الهوية مفعّلة بالفعل');
-      st.commit((d) => ({ ...d, designState: { activeId: id, history: [...d.designState.history, { themeId: id, at: now(), by: me.id, kind: id === dsn.DEFAULT_THEME_ID ? 'reset' : 'restore' }] } }), { action: 'design_restore', entity: 'design', entityId: id, detail: dsn.nameOf(t) });
+      st.commit((d) => ({ ...d, designState: { activeId: id, history: [...d.designState.history, { themeId: id, at: now(), by: me.id, kind: id === dsn.DEFAULT_THEME_ID ? 'reset' : 'restore', reason: why }] } }), { action: 'design_restore', entity: 'design', entityId: id, detail: `${dsn.nameOf(t)} — ${why}` });
     },
     /**
      * The extra institutional approval for a theme that changes the OFFICIAL identity. It is not implied by `design.approve`, it must come from

@@ -33,6 +33,7 @@ export function BrandStudio() {
   const [form, setForm] = useState<Form | null>(null);
   const [mode, setMode] = useState<'dark' | 'light'>('dark');
   const [reason, setReason] = useState('');
+  const [restoreReason, setRestoreReason] = useState('');
   const [json, setJson] = useState('');
   const activeId = db.designState.activeId;
   const themes = db.designThemes;
@@ -73,7 +74,7 @@ export function BrandStudio() {
                 return (
                   <p className="text-xs mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1" data-testid={`official-${t.id}`}>
                     <b>تغيير في الهوية الرسمية:</b> {changed.map((f) => OFFICIAL_LABELS[f]).join('، ')}.{' '}
-                    {t.officialApprovedBy ? 'تم الاعتماد المؤسسي الإضافي.' : t.status === 'approved' ? 'بانتظار اعتماد مؤسسي إضافي قبل التفعيل (صلاحية لا يملكها أي دور حاليًا).' : 'سيحتاج اعتمادًا مؤسسيًا إضافيًا بعد الاعتماد الأول.'}
+                    {t.officialApprovedBy ? 'تم الاعتماد المؤسسي الإضافي.' : t.status === 'approved' ? 'بانتظار اعتماد مؤسسي إضافي قبل التفعيل من الأمين العام (اعتماد مستقل عن الاعتماد الفني).' : 'سيحتاج اعتمادًا مؤسسيًا إضافيًا بعد الاعتماد الأول.'}
                   </p>
                 );
               })()}
@@ -91,22 +92,22 @@ export function BrandStudio() {
                 {can('design.approve') && t.status === 'approved' && t.id !== activeId && (activationBlock(t)
                   ? <Button disabled aria-label={`التفعيل غير متاح لـ ${nameOf(t)}`} title={activationBlock(t) ?? ''}>التفعيل غير متاح</Button>
                   : wasLive(t)
-                    ? <Button aria-label={`استعادة ${nameOf(t)}`} onClick={() => run(() => act.design.restore(t.id), 'استُعيدت الهوية')}>استعادة</Button>
+                    ? <Button aria-label={`استعادة ${nameOf(t)}`} onClick={() => run(() => act.design.restore(t.id, restoreReason), 'استُعيدت الهوية')}>استعادة</Button>
                     : <Button aria-label={`تفعيل ${nameOf(t)}`} onClick={() => run(() => act.design.activate(t.id), 'فُعّلت الهوية')}>تفعيل</Button>)}
                 {can('design.approve') && !t.builtin && t.id !== activeId && t.status !== 'retired' && <ConfirmButton variant="ghost" message="سحب هذه الهوية نهائيًا من الاستخدام؟" onConfirm={() => run(() => act.design.retire(t.id), 'سُحبت')}>سحب</ConfirmButton>}
               </div>
             </li>
           ))}
         </ul>
-        {can('design.approve') && <div className="mt-3"><Field label="سبب الإرجاع (عند الإرجاع)">{(i) => <Input id={i} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field></div>}
+        {can('design.approve') && <div className="mt-3 grid gap-2 sm:grid-cols-2"><Field label="سبب الإرجاع (عند الإرجاع)">{(i) => <Input id={i} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field><Field label="سبب الاستعادة (إلزامي عند الاستعادة)">{(i) => <Input id={i} value={restoreReason} maxLength={300} onChange={(e) => setRestoreReason(e.target.value)} />}</Field></div>}
         <h3 className="font-black mt-4 mb-1 text-sm">سجل التفعيل</h3>
         {db.designState.history.length === 0 ? <p className="text-xs text-muted">لم تُفعَّل هوية بعد؛ الهوية الأصلية هي الحالية.</p> : (
-          <ol className="text-xs space-y-1">{db.designState.history.slice().reverse().map((h, i) => <li key={i} className="flex justify-between gap-2"><span>{themes.find((t) => t.id === h.themeId)?.name ?? h.themeId} — {h.kind === 'activate' ? 'تفعيل' : h.kind === 'restore' ? 'استعادة' : 'إعادة للأصل'}</span><span className="text-muted">{fmtDateTime(h.at)}</span></li>)}</ol>
+          <ol className="text-xs space-y-1">{db.designState.history.slice().reverse().map((h, i) => <li key={i} className="flex justify-between gap-2"><span>{themes.find((t) => t.id === h.themeId)?.name ?? h.themeId} — {h.kind === 'activate' ? 'تفعيل' : h.kind === 'restore' ? 'استعادة' : 'إعادة للأصل'}{h.reason ? ` — ${h.reason}` : ''}</span><span className="text-muted">{fmtDateTime(h.at)}</span></li>)}</ol>
         )}
       </Card>
 
       <div className="space-y-4 min-w-0">
-        <DemoNotice>هذه الاستوديو يغيّر المظهر فقط (ألوان، خط، حواف، أسماء ونصوص شاشة الدخول، شعار من قائمة مسموحة). لا يغيّر الصلاحيات ولا البيانات ولا سلوك أي وظيفة. الهويات الجاهزة هنا نماذج صناعية لعرض مسار الاعتماد.</DemoNotice>
+        <DemoNotice>هذه الاستوديو يغيّر المظهر فقط (ألوان، خط، حواف، أسماء ونصوص شاشة الدخول، شعار من قائمة مسموحة). لا يغيّر الصلاحيات ولا البيانات ولا سلوك أي وظيفة. الهويات الجاهزة هنا نماذج صناعية لعرض مسار الاعتماد. الاعتماد داخل المنظومة لا يغني عن أي موافقة رسمية مطلوبة من الجهة صاحبة الهوية.</DemoNotice>
         {!form ? (
           <Card><p className="text-sm text-muted">{can('design.manage') ? 'اختر «مسودة جديدة» أو «تحرير» لمسودة، أو «مراجعة جديدة» لهوية معتمدة.' : 'لديك صلاحية العرض فقط. يمكنك استعراض الهويات في «مختبر التصميم».'}</p></Card>
         ) : (

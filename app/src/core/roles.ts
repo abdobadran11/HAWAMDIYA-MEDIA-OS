@@ -96,7 +96,7 @@ export const PERMISSIONS = [
   'legal.view', 'legal.manage', 'legal.approve',
   // visual identity: viewing the design system, drafting themes, and approving/activating them (approval is never by the person who submitted)
   'design.view', 'design.manage', 'design.approve',
-  // an EXTRA institutional approval, required before an official-identity change (logo, organisation name, party tagline/colours) can go live; held by NO role by default
+  // an EXTRA institutional approval, required before an official-identity change (logo, organisation name, party tagline/colours) can go live; held by the Secretary General ONLY (Preview decision; Stable is subject to the final organisational decision). It grants no right to create, edit or activate designs
   'design.approve_official',
   // search over people
   'users.search',
@@ -116,7 +116,7 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
     'plans.view', 'approvals.view_all', 'approvals.view_own', 'decisions.view', 'decisions.issue',
     'tasks.view_all', 'tasks.view_own', 'podcast.view', 'calendar.view', 'messages.view', 'messages.write', 'messages.issue',
     'finance.view', 'gear.view', 'archive.view', 'reports.view', 'reports.leadership', 'reports.export',
-    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'roles.grant_leadership', 'design.view',
+    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'roles.grant_leadership', 'design.view', 'design.approve_official',
   ],
   secretary_branch: [
     'kb.read_internal', 'kb.review', 'kb.publish', 'content.read_drafts', 'content.approve',
@@ -232,5 +232,5 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'audit.view': 'عرض سجل التدقيق', 'users.search': 'البحث عن المستخدمين',
   'legal.view': 'عرض الوثائق القانونية وتسجيل موافقتي', 'legal.manage': 'تحرير مسودات الوثائق القانونية', 'legal.approve': 'اعتماد الوثائق القانونية (لا يملكه أي دور افتراضيًا)',
   'design.view': 'عرض نظام التصميم والهوية', 'design.manage': 'إعداد مسودات الهوية البصرية ورفعها', 'design.approve': 'اعتماد الهوية البصرية وتفعيلها واستعادتها',
-  'design.approve_official': 'الاعتماد المؤسسي الإضافي لتغيير الهوية الرسمية (لا يملكه أي دور افتراضيًا)',
+  'design.approve_official': 'الاعتماد المؤسسي الإضافي لتغيير الهوية الرسمية (الأمين العام وحده؛ لا يمنح إنشاءً ولا تعديلًا ولا تفعيلًا)',
 };

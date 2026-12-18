@@ -8,7 +8,7 @@ import { makeDb, readSql, seedUsers, U, type Harness } from './harness';
 let h: Harness;
 const D = {
   dp: '00000000-0000-4000-8000-0000000000d1', ds: '00000000-0000-4000-8000-0000000000d2', ds2: '00000000-0000-4000-8000-0000000000d3',
-  multi: '00000000-0000-4000-8000-0000000000d4', inst: '00000000-0000-4000-8000-0000000000d5', instDesigner: '00000000-0000-4000-8000-0000000000d6',
+  multi: '00000000-0000-4000-8000-0000000000d4', sgDeputy: '00000000-0000-4000-8000-0000000000d5', instDesigner: '00000000-0000-4000-8000-0000000000d6',
 };
 const call = (who: string | null, sql: string, params?: unknown[]) => h.q(who ? 'authenticated' : 'anon', who, sql, params);
 const js = (v: unknown) => JSON.stringify(v);
@@ -38,22 +38,19 @@ beforeAll(async () => {
   const specs: [string, string, string[]][] = [
     [D.dp, 'dp@demo.invalid', ['deputy_media_head']], [D.ds, 'ds@demo.invalid', ['designer']], [D.ds2, 'ds2@demo.invalid', ['designer']],
     [D.multi, 'multi@demo.invalid', ['designer', 'deputy_media_head']],
-    [D.inst, 'inst@demo.invalid', ['institutional']], [D.instDesigner, 'instd@demo.invalid', ['institutional', 'designer']],
+    [D.instDesigner, 'instd@demo.invalid', ['secretary_general', 'designer']], [D.sgDeputy, 'sgd@demo.invalid', ['secretary_general', 'deputy_media_head']],
   ];
-  // the institutional holder does not exist by default: it is created here for the test only, like a future decision of the owner would
-  await h.owner(`insert into public.roles (role_key, label, is_leadership) values ('institutional', 'صاحب الصلاحية المعتمد (اختبار)', false)`);
   for (const [id, email, roles] of specs) await h.user(id, email, { status: 'active', roles });
 });
 afterAll(async () => { await h.db.close(); });
 
 describe('0012 grants and the original identity', () => {
-  it('role matrix is exactly the owner decision; nobody holds the institutional approval by default', async () => {
+  it('role matrix is exactly the owner decision; the Secretary General alone holds the institutional approval', async () => {
     const who = async (p: string) => (await h.owner(`select role_key from public.role_permissions where permission = $1 order by 1`, [p])).map((r) => r.role_key);
     expect(await who('design.view')).toEqual(['deputy_media_head', 'designer', 'media_head', 'secretary_branch', 'secretary_general']);
     expect(await who('design.manage')).toEqual(['deputy_media_head', 'designer', 'media_head']);
     expect(await who('design.approve')).toEqual(['deputy_media_head', 'media_head']);
-    await h.owner(`delete from public.role_permissions where permission = 'design.approve_official'`);   // none to remove: nothing seeded
-    expect(await who('design.approve_official')).toEqual([]);
+    expect(await who('design.approve_official')).toEqual(['secretary_general']);   // Preview decision: the Secretary General alone
   });
   it('the built-in row equals the client original and is the live identity', async () => {
     const b = (await h.owner(`select tokens, identity, status, builtin from public.design_themes where builtin`))[0]!;
@@ -121,7 +118,7 @@ describe('0012 permissions of the functions', () => {
     expect((await fn(D.ds, 'design_submit', id)).error).toBeUndefined();
     expect((await fn(D.ds, 'design_decide', id, true, '')).error).toMatch(/design\.approve required/);
     expect((await fn(D.ds, 'design_activate', id)).error).toMatch(/design\.approve required/);
-    expect((await fn(D.ds, 'design_restore', 'dsn_default')).error).toMatch(/design\.approve required/);
+    expect((await fn(D.ds, 'design_restore', 'dsn_default', 'سبب')).error).toMatch(/design\.approve required/);
     expect((await fn(D.ds, 'design_retire', id)).error).toMatch(/design\.approve required/);
     expect((await fn(D.ds, 'design_approve_official', id, '')).error).toMatch(/design\.approve_official required/);
   });
@@ -130,14 +127,14 @@ describe('0012 permissions of the functions', () => {
     for (const who of [U.sg, U.sb]) {
       expect((await fn(who, 'design_decide', id, true, '')).error).toMatch(/design\.approve required/);
       expect((await fn(who, 'design_activate', id)).error).toMatch(/design\.approve required/);
-      expect((await fn(who, 'design_approve_official', id, '')).error).toMatch(/design\.approve_official required/);
+      if (who === U.sb) expect((await fn(who, 'design_approve_official', id, '')).error).toMatch(/design\.approve_official required/);
     }
   });
   it('the deputy and the media head can approve and activate (design.approve)', async () => {
     const id = await approved('نائب يفعّل');
     expect((await fn(D.dp, 'design_activate', id)).error).toBeUndefined();
     expect(await live()).toBe(id);
-    expect((await fn(U.mh, 'design_restore', 'dsn_default')).error).toBeUndefined();
+    expect((await fn(U.mh, 'design_restore', 'dsn_default', 'سبب الاختبار')).error).toBeUndefined();
     expect(await live()).toBe('dsn_default');
   });
 });
@@ -237,42 +234,41 @@ describe('0012 the official identity needs an additional institutional approval'
     expect(r[0]!.official_fields).toEqual(['brand.gold']);
   });
   it('the institutional approver must hold the extra permission, be independent, and approve only after the design approval', async () => {
-    await h.owner(`insert into public.role_permissions (role_key, permission) values ('institutional', 'design.approve_official')`);
-    try {
-      expect((await fn(D.inst, 'design_approve_official', 'dsn_default', '')).error).toMatch(/only be given|institutional approval comes after|does not change/);
+    {
+      expect((await fn(U.sg, 'design_approve_official', 'dsn_default', '')).error).toMatch(/only be given|institutional approval comes after|does not change/);
       const draft = (await save(D.ds, 'لم يُعتمد بعد', officialGold())).id; await fn(D.ds, 'design_submit', draft);
-      expect((await fn(D.inst, 'design_approve_official', draft, '')).error).toMatch(/comes after the design approval/);
+      expect((await fn(U.sg, 'design_approve_official', draft, '')).error).toMatch(/comes after the design approval/);
       const ordinaryId = await approved('عادي لا يحتاج');
-      expect((await fn(D.inst, 'design_approve_official', ordinaryId, '')).error).toMatch(/does not change the official identity/);
+      expect((await fn(U.sg, 'design_approve_official', ordinaryId, '')).error).toMatch(/does not change the official identity/);
       // a person who took part cannot give the extra approval, even if they hold the permission
       const mine = (await save(D.instDesigner, 'مسهم مؤسسي', officialGold())).id;
       await fn(D.instDesigner, 'design_submit', mine); await fn(D.dp, 'design_decide', mine, true, '');
       expect((await fn(D.instDesigner, 'design_approve_official', mine, '')).error).toMatch(/took no part/);
       expect((await fn(D.dp, 'design_approve_official', off, '')).error).toMatch(/design\.approve_official required/);
-      expect((await fn(D.inst, 'design_approve_official', off, 'اعتماد المالك')).error).toBeUndefined();
-      expect((await fn(D.inst, 'design_approve_official', off, '')).error).toMatch(/already given/);
+      expect((await fn(U.sg, 'design_approve_official', off, 'اعتماد المالك')).error).toBeUndefined();
+      expect((await fn(U.sg, 'design_approve_official', off, '')).error).toMatch(/already given/);
       const r = await row(off);
-      expect(r.official_approved_by).toBe(D.inst); expect(r.official_approved_at).toBeTruthy();
+      expect(r.official_approved_by).toBe(U.sg); expect(r.official_approved_at).toBeTruthy();
       expect(JSON.stringify(r.revisions)).toContain('اعتماد مؤسسي');
       expect((await fn(D.dp, 'design_activate', off)).error).toBeUndefined();
       expect(await live()).toBe(off);
       expect(((await call(null, `select unit_name, tagline from public.public_design`)).rows[0]!)).toBeTruthy();
       // the original can always be restored, and it needs no institutional approval
-      expect((await fn(D.dp, 'design_restore', 'dsn_default')).error).toBeUndefined();
+      expect((await fn(D.dp, 'design_restore', 'dsn_default', 'سبب الاختبار')).error).toBeUndefined();
       expect(await live()).toBe('dsn_default');
       // restoring an official identity is allowed only because it carries its approval; a tampered one is not
       await h.owner(`alter table public.design_themes disable trigger design_themes_guard_t`);
       await h.owner(`update public.design_themes set official_approved_by = null, official_approved_at = null where id = $1`, [off]);
       await h.owner(`alter table public.design_themes enable trigger design_themes_guard_t`);
-      expect((await fn(D.dp, 'design_restore', off)).error).toMatch(/additional institutional approval/);
+      expect((await fn(D.dp, 'design_restore', off, 'سبب')).error).toMatch(/additional institutional approval/);
       expect(await live()).toBe('dsn_default');
-    } finally { await h.owner(`delete from public.role_permissions where permission = 'design.approve_official'`); }
+    }
   });
   it('restore cannot reach a theme that was never live, an unapproved one, or one already live', async () => {
     const id = await approved('لم تُفعَّل'); const { id: draft } = await save(D.ds, 'مسودة'); 
-    expect((await fn(D.dp, 'design_restore', id)).error).toMatch(/never live/);
-    expect((await fn(D.dp, 'design_restore', draft)).error).toMatch(/only an approved/);
-    expect((await fn(D.dp, 'design_restore', 'dsn_default')).error).toMatch(/already live/);
+    expect((await fn(D.dp, 'design_restore', id, 'سبب')).error).toMatch(/never live/);
+    expect((await fn(D.dp, 'design_restore', draft, 'سبب')).error).toMatch(/only an approved/);
+    expect((await fn(D.dp, 'design_restore', 'dsn_default', 'سبب الاختبار')).error).toMatch(/already live/);
   });
 });
 
@@ -289,12 +285,12 @@ describe('0012 the rules also bind privileged callers (table triggers)', () => {
   it('even with a valid-looking institutional approval, approved content cannot be rewritten; and the institutional approver must be independent', async () => {
     const o = await approved('محتوى رسمي', officialGold());
     const rev = `revisions = revisions || '[{"at":"2026","by":"x","note":"n"}]'::jsonb`;
-    await expect(h.owner(`update public.design_themes set tokens = jsonb_set(tokens, '{brand,red}', '"#AA0000"'), official_approved_by = '${D.inst}', official_approved_at = now(), ${rev} where id = '${o}'`)).rejects.toThrow(/immutable/);
+    await expect(h.owner(`update public.design_themes set tokens = jsonb_set(tokens, '{brand,red}', '"#AA0000"'), official_approved_by = '${U.sg}', official_approved_at = now(), ${rev} where id = '${o}'`)).rejects.toThrow(/immutable/);
     for (const bad of [D.ds, D.dp]) {   // ds is the creator/submitter, dp approved the design
       await expect(h.owner(`update public.design_themes set official_approved_by = '${bad}', official_approved_at = now(), ${rev} where id = '${o}'`)).rejects.toThrow(/took no part/);
     }
-    await expect(h.owner(`update public.design_themes set official_approved_by = '${D.inst}', official_approved_at = now(), ${rev} where id = '${a}'`)).rejects.toThrow(/does not change the official identity/);
-    await h.owner(`update public.design_themes set official_approved_by = '${D.inst}', official_approved_at = now(), ${rev} where id = '${o}'`);   // independent: accepted at trigger level (privileged caller; see the stated limit)
+    await expect(h.owner(`update public.design_themes set official_approved_by = '${U.sg}', official_approved_at = now(), ${rev} where id = '${a}'`)).rejects.toThrow(/does not change the official identity/);
+    await h.owner(`update public.design_themes set official_approved_by = '${U.sg}', official_approved_at = now(), ${rev} where id = '${o}'`);   // independent: accepted at trigger level (privileged caller; see the stated limit)
     await expect(h.owner(`update public.design_themes set official_approved_by = '${D.multi}', official_approved_at = now(), ${rev} where id = '${o}'`)).rejects.toThrow(/only the first/);
   });
   it('status cannot jump: draft→approved, approved→draft, retired→anything', async () => {
@@ -323,7 +319,7 @@ describe('0012 the rules also bind privileged callers (table triggers)', () => {
     const live1 = await approved('حيّة'); await fn(D.dp, 'design_activate', live1);
     await expect(h.owner(`update public.design_themes set status = 'retired', revisions = revisions || '[{"at":"2026","by":"x","note":"n"}]'::jsonb where id = '${live1}'`)).rejects.toThrow(/live identity cannot be retired/);
     expect((await fn(D.dp, 'design_retire', live1)).error).toMatch(/cannot be retired/);
-    await fn(D.dp, 'design_restore', 'dsn_default');
+    await fn(D.dp, 'design_restore', 'dsn_default', 'سبب الاختبار');
     await expect(h.owner(`update public.design_themes set name = 'x' where id = 'dsn_default'`)).rejects.toThrow(/immutable/);
     await expect(h.owner(`delete from public.design_themes where id = 'dsn_default'`)).rejects.toThrow(/never deleted/);
     await expect(h.owner(`delete from public.design_themes where id = '${live1}'`)).rejects.toThrow(/never deleted/);
@@ -358,7 +354,7 @@ describe('0012 recording and the public view', () => {
     const revs = (await row(id)).revisions as { by: string; note: string; at: string }[];
     expect(revs.map((r) => r.note)).toEqual(['إنشاء مسودة', 'رُفعت للاعتماد', 'اعتماد']);
     expect(revs.every((r) => r.at && r.by)).toBe(true);
-    await fn(D.dp, 'design_restore', 'dsn_default');
+    await fn(D.dp, 'design_restore', 'dsn_default', 'سبب الاختبار');
   });
   it('anonymous visitors get a whitelist: the live identity texts and tokens, nothing about people or workflow', async () => {
     const r = await call(null, `select * from public.public_design`);
@@ -367,7 +363,68 @@ describe('0012 recording and the public view', () => {
     expect(r.rows[0]!.org_name).toBe(DEFAULT_IDENTITY.orgName);
     const id = await approved('عامة', ordinary(), ident({ unitName: 'وحدة جديدة' })); await fn(U.mh, 'design_activate', id);
     expect((await call(null, `select unit_name from public.public_design`)).rows[0]!.unit_name).toBe('وحدة جديدة');
-    await fn(U.mh, 'design_restore', 'dsn_default');
+    await fn(U.mh, 'design_restore', 'dsn_default', 'سبب الاختبار');
+  });
+});
+
+describe('0012 the official cycle end to end (Secretary General as institutional approver)', () => {
+  const officialSubmitted = async (name: string) => { const { id } = await save(D.ds, name, officialGold(), ident({ unitName: name })); await fn(D.ds, 'design_submit', id); return id; };
+  it('the Secretary General holds no right to create, edit, approve the design, activate, restore or retire', async () => {
+    const id = await officialSubmitted('الأمين لا يعدّ');
+    expect((await save(U.sg, 'x')).error).toMatch(/design\.manage required/);
+    expect((await fn(U.sg, 'design_fork', id)).error).toMatch(/design\.manage required/);
+    expect((await fn(U.sg, 'design_submit', id)).error).toMatch(/design\.manage required/);
+    for (const f of ['design_decide', 'design_activate', 'design_retire']) expect((await fn(U.sg, f, id, ...(f === 'design_decide' ? [true, ''] : []))).error, f).toMatch(/design\.approve required/);
+    expect((await fn(U.sg, 'design_restore', 'dsn_default', 'سبب')).error).toMatch(/design\.approve required/);
+    expect((await call(U.sg, `select id from public.design_themes`)).rows.length).toBeGreaterThan(0);   // but can read
+  });
+  it('prepare → submit → technical approval → institutional approval by the Secretary General → activation by the deputy; each step audited with its actor', async () => {
+    const id = await officialSubmitted('دورة كاملة');
+    expect((await fn(D.dp, 'design_decide', id, true, '')).error).toBeUndefined();
+    expect((await fn(D.dp, 'design_activate', id)).error).toMatch(/institutional approval/);
+    expect((await fn(U.sg, 'design_approve_official', id, 'موافقة مؤسسية')).error).toBeUndefined();
+    expect((await fn(U.sg, 'design_activate', id)).error).toMatch(/design\.approve required/);
+    expect((await fn(D.dp, 'design_activate', id)).error).toBeUndefined();
+    expect(await live()).toBe(id);
+    const acts = (await h.owner(`select action, actor from public.audit_log where entity = 'design' and entity_id = $1 order by id`, [id])).map((r) => `${r.action}:${r.actor}`);
+    expect(acts).toEqual([`design_save:${D.ds}`, `design_submit:${D.ds}`, `design_approve:${D.dp}`, `design_approve_official:${U.sg}`, `design_activate:${D.dp}`]);
+    const r = await row(id);
+    expect(r).toMatchObject({ approved_by: D.dp, official_approved_by: U.sg }); expect(r.official_approved_at).toBeTruthy();
+    await fn(D.dp, 'design_restore', 'dsn_default', 'نهاية التجربة');
+  });
+  it('the two approvals come from two different people even when one person holds several roles', async () => {
+    const id = await officialSubmitted('شخصان مختلفان');
+    expect((await fn(D.sgDeputy, 'design_decide', id, true, '')).error).toBeUndefined();            // Secretary General + deputy gives the technical approval
+    expect((await fn(D.sgDeputy, 'design_approve_official', id, '')).error).toMatch(/took no part and did not approve/);   // …so cannot also give the institutional one
+    expect((await fn(U.sg, 'design_approve_official', id, '')).error).toBeUndefined();               // another holder can
+    const mine = (await save(D.instDesigner, 'أمين يعدّ', officialGold(), ident({ unitName: 'أمين يعدّ' }))).id;   // Secretary General + designer prepares
+    await fn(D.instDesigner, 'design_submit', mine); await fn(D.dp, 'design_decide', mine, true, '');
+    expect((await fn(D.instDesigner, 'design_approve_official', mine, '')).error).toMatch(/took no part/);
+  });
+  it('after the institutional approval the content is frozen; a substantial change is a new revision that restarts the cycle and leaves the live one untouched', async () => {
+    const id = await officialSubmitted('تجميد'); await fn(D.dp, 'design_decide', id, true, ''); await fn(U.sg, 'design_approve_official', id, ''); await fn(D.dp, 'design_activate', id);
+    expect((await save(D.ds, 'تجميد', officialGold(), ident(), id)).error).toMatch(/only a draft is edited/);
+    await expect(h.owner(`update public.design_themes set tokens = jsonb_set(tokens, '{brand,red}', '"#112233"'), revisions = revisions || '[{"at":"2026","by":"x","note":"n"}]'::jsonb where id = '${id}'`)).rejects.toThrow(/immutable/);
+    const nid = (await fn(D.ds, 'design_fork', id)).rows[0]!.design_fork as string;
+    expect(await row(nid)).toMatchObject({ status: 'draft', approved_by: null, official_approved_by: null });
+    expect(await live()).toBe(id);
+    await fn(D.ds2, 'design_submit', nid); await fn(D.dp, 'design_decide', nid, true, '');
+    expect((await fn(D.dp, 'design_activate', nid)).error).toMatch(/institutional approval/);
+    await fn(D.dp, 'design_restore', 'dsn_default', 'نهاية التجربة');
+  });
+  it('restore requires a reason; who, when and why are recorded; the original is immutable and restoring cannot skip approvals', async () => {
+    const id = await officialSubmitted('استعادة بسبب'); await fn(D.dp, 'design_decide', id, true, ''); await fn(U.sg, 'design_approve_official', id, ''); await fn(D.dp, 'design_activate', id);
+    for (const bad of ['', '   ', 'x'.repeat(301), '<script>alert(1)</script>']) expect((await fn(D.dp, 'design_restore', 'dsn_default', bad)).error, bad).toMatch(/reason/);
+    expect(await live()).toBe(id);
+    expect((await fn(D.dp, 'design_restore', 'dsn_default', 'تعذّر عرض الشعار')).error).toBeUndefined();
+    const hist = (await h.owner(`select theme_id, by, kind, reason, at from public.design_history order by id desc limit 1`))[0]!;
+    expect(hist).toMatchObject({ theme_id: 'dsn_default', by: D.dp, kind: 'reset', reason: 'تعذّر عرض الشعار' }); expect(hist.at).toBeTruthy();
+    expect((await h.owner(`select detail from public.audit_log where action = 'design_restore' order by id desc limit 1`))[0]!.detail).toContain('تعذّر عرض الشعار');
+    await expect(h.owner(`insert into public.design_history (theme_id, by, kind, reason) values ('dsn_default', '${D.dp}', 'restore', '')`)).rejects.toThrow(/check/);
+    await expect(h.owner(`update public.design_themes set name = 'x' where id = 'dsn_default'`)).rejects.toThrow(/immutable/);
+    // an official revision whose institutional approval is missing cannot come back through restore
+    const o2 = await officialSubmitted('بلا مؤسسي'); await fn(D.dp, 'design_decide', o2, true, '');
+    expect((await fn(D.dp, 'design_restore', o2, 'محاولة')).error).toMatch(/never live/);
   });
 });
 
@@ -381,7 +438,7 @@ describe('0012 rollback', () => {
     expect(gone.a).toBeNull(); expect(gone.b).not.toBeNull(); expect(gone.c).not.toBeNull(); expect(gone.f).toBeNull(); expect(gone.g).toBeNull(); expect(gone.v).toBeNull();
     expect(Number((await hh.owner(`select count(*)::int n from public.design_themes_rolled_back`))[0]!.n)).toBe(1);   // the original is kept
     const perms = (await hh.owner(`select role_key, permission from public.role_permissions where permission like 'design.%' and role_key in ('secretary_general','secretary_branch','deputy_media_head') order by 1, 2`));
-    expect(perms).toEqual([{ role_key: 'deputy_media_head', permission: 'design.view' }]);
+    expect(perms).toEqual([{ role_key: 'deputy_media_head', permission: 'design.view' }]);   // and no design.approve_official for the Secretary General
     expect((await hh.owner(`select count(*)::int n from public.role_permissions where role_key = 'media_head' and permission like 'design.%'`))[0]!.n).toBe(3);
     await hh.db.close();
   });

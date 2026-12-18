@@ -48,7 +48,7 @@ export interface DesignTheme {
   /** the extra institutional approval required when the theme changes the OFFICIAL identity (see `officialChanges`) */
   officialApprovedBy?: ID; officialApprovedAt?: ISODate;
 }
-export interface DesignActivation { themeId: ID; at: ISODate; by: ID; kind: 'activate' | 'restore' | 'reset' }
+export interface DesignActivation { themeId: ID; at: ISODate; by: ID; kind: 'activate' | 'restore' | 'reset'; /** why (mandatory for restore/reset) */ reason?: string }
 export interface DesignState { activeId: ID; history: DesignActivation[] }
 
 export const DEFAULT_THEME_ID = 'dsn_default';
@@ -212,11 +212,15 @@ export function publicIdentityOf(identity: Identity): { orgName: string; unitNam
 /**
  * Fields that ARE the party's official identity. Changing any of them (relative to the built-in original) is not an ordinary design decision:
  * it needs `design.approve_official` from someone who took no part in the theme and is not its design approver, in addition to the normal approval.
- * Colours, fonts, radii, unit name and login texts are ordinary design choices. The owner may widen or narrow this list.
+ * Colours, fonts, radii, unit name and login texts are ordinary design choices.
+ * Owner decision (batch 12): the protected set also covers the organisational affiliation and secretariat name, the official seals/marks and the official
+ * affiliation texts on the site and printed material. Today these are carried by `orgName` (affiliation + secretariat), `tagline` (official affiliation text)
+ * and `logo` (the only allow-listed marks). FAIL-SAFE: any identity field added later is official unless it is declared ordinary below, and a test enforces it.
  */
+export const ORDINARY_IDENTITY_FIELDS = ['unitName', 'loginHeadline', 'loginSubtitle'] as const;
 export const OFFICIAL_FIELDS = ['identity.orgName', 'identity.tagline', 'identity.logo', 'brand.gold', 'brand.red'] as const;
 export type OfficialField = (typeof OFFICIAL_FIELDS)[number];
-export const OFFICIAL_LABELS: Record<OfficialField, string> = { 'identity.orgName': 'اسم الجهة', 'identity.tagline': 'الوصف الرسمي', 'identity.logo': 'الشعار', 'brand.gold': 'لون الهوية الأساسي', 'brand.red': 'لون التنبيه' };
+export const OFFICIAL_LABELS: Record<OfficialField, string> = { 'identity.orgName': 'اسم الجهة والأمانة (الانتساب التنظيمي)', 'identity.tagline': 'نص الانتساب الرسمي', 'identity.logo': 'الشعار والأختام والعلامات الرسمية', 'brand.gold': 'لون الهوية الأساسي', 'brand.red': 'لون التنبيه' };
 const officialValue = (t: DesignTokens, i: Identity, f: OfficialField): string =>
   f === 'brand.gold' ? t.brand.gold.toUpperCase() : f === 'brand.red' ? t.brand.red.toUpperCase() : String(i[f.slice(9) as keyof Identity]);
 /** Official fields whose value differs from the built-in original. Always measured against the original, never against a parent revision, so a chain of small steps cannot drift away from it. */

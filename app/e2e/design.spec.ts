@@ -42,9 +42,13 @@ test.describe('الهوية البصرية: مسودة ← اعتماد ← تف
 
     await goStudio(page);
     await rowOf(page, 'dsn_default').getByRole('button', { name: /^استعادة/ }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'سبب الاستعادة مطلوب' })).toBeVisible();   // a reason is mandatory
+    await expect(rowOf(page, 'dsn_default')).not.toContainText('مفعّلة الآن');
+    await page.getByLabel('سبب الاستعادة (إلزامي عند الاستعادة)').fill('تجربة الرجوع للأصل');
+    await rowOf(page, 'dsn_default').getByRole('button', { name: /^استعادة/ }).click();
     await expect(rowOf(page, 'dsn_default')).toContainText('مفعّلة الآن');
     await expect.poll(() => cssVar(page, '--c-accent')).toBe(originalAccent);
-    await expect(page.getByText('إعادة للأصل')).toBeVisible();
+    await expect(page.getByText('إعادة للأصل — تجربة الرجوع للأصل')).toBeVisible();
   });
 
   test('أمين الإعلام لا يعتمد هوية رفعها بنفسه', async ({ page }) => {
@@ -147,7 +151,42 @@ test.describe('الهوية البصرية: مسودة ← اعتماد ← تف
     await expect(royal.getByRole('button', { name: 'التفعيل غير متاح' })).toBeDisabled();
     await expect(royal.getByRole('button', { name: /^تفعيل/ })).toHaveCount(0);
     expect(await cssVar(page, '--hm-g500')).toBe('');
-    // nobody holds the institutional-approval permission by default
+    // the deputy holds design.approve, which is not the institutional approval
+    await expect(page.getByRole('button', { name: /اعتماد مؤسسي/ })).toHaveCount(0);
+  });
+
+  test('الدورة الكاملة للهوية الرسمية: اعتماد فني (النائب) ← اعتماد مؤسسي (الأمين العام) ← تفعيل (أمين الإعلام) ← استعادة بسبب', async ({ page }) => {
+    await loginAs(page, 'u_dp');
+    await goStudio(page);
+    await rowOf(page, 'dsn_demo_royal').getByRole('button', { name: /^اعتماد/ }).first().click();
+    await expect(rowOf(page, 'dsn_demo_royal')).toContainText('معتمدة');
+    await logout(page);
+
+    await loginAs(page, 'u_sg');
+    await goStudio(page);
+    // the Secretary General sees everything, creates and activates nothing
+    await expect(page.getByRole('button', { name: 'مسودة جديدة' })).toHaveCount(0);
+    await expect(rowOf(page, 'dsn_demo_royal').getByRole('button', { name: /^تفعيل|^التفعيل/ })).toHaveCount(0);
+    await rowOf(page, 'dsn_demo_royal').getByRole('button', { name: /اعتماد مؤسسي/ }).click();
+    await expect(page.getByTestId('official-dsn_demo_royal')).toContainText('تم الاعتماد المؤسسي');
+    await logout(page);
+
+    await loginAs(page, 'u_mh');
+    await goStudio(page);
+    await rowOf(page, 'dsn_demo_royal').getByRole('button', { name: /^تفعيل/ }).click();
+    await expect(rowOf(page, 'dsn_demo_royal')).toContainText('مفعّلة الآن');
+    await expect.poll(() => cssVar(page, '--hm-g500')).toBe('224 178 60');
+    await page.getByLabel('سبب الاستعادة (إلزامي عند الاستعادة)').fill('اعتراض على اللون');
+    await rowOf(page, 'dsn_default').getByRole('button', { name: /^استعادة/ }).click();
+    await expect(rowOf(page, 'dsn_default')).toContainText('مفعّلة الآن');
+    await expect(page.getByText('إعادة للأصل — اعتراض على اللون')).toBeVisible();
+    await expect.poll(() => cssVar(page, '--hm-g500')).toBe('');
+  });
+
+  test('الأمين العام لا يستطيع الاعتماد المؤسسي قبل الاعتماد الفني، ولا يرى زر التفعيل', async ({ page }) => {
+    await loginAs(page, 'u_sg');
+    await goStudio(page);
+    await expect(page.getByTestId('official-dsn_demo_royal')).toContainText('سيحتاج اعتمادًا مؤسسيًا');
     await expect(page.getByRole('button', { name: /اعتماد مؤسسي/ })).toHaveCount(0);
   });
 });
