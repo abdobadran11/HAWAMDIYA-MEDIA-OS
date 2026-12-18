@@ -96,6 +96,8 @@ export const PERMISSIONS = [
   'legal.view', 'legal.manage', 'legal.approve',
   // visual identity: viewing the design system, drafting themes, and approving/activating them (approval is never by the person who submitted)
   'design.view', 'design.manage', 'design.approve',
+  // an EXTRA institutional approval, required before an official-identity change (logo, organisation name, party tagline/colours) can go live; held by NO role by default
+  'design.approve_official',
   // search over people
   'users.search',
 ] as const;
@@ -114,14 +116,14 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
     'plans.view', 'approvals.view_all', 'approvals.view_own', 'decisions.view', 'decisions.issue',
     'tasks.view_all', 'tasks.view_own', 'podcast.view', 'calendar.view', 'messages.view', 'messages.write', 'messages.issue',
     'finance.view', 'gear.view', 'archive.view', 'reports.view', 'reports.leadership', 'reports.export',
-    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'roles.grant_leadership',
+    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'roles.grant_leadership', 'design.view',
   ],
   secretary_branch: [
     'kb.read_internal', 'kb.review', 'kb.publish', 'content.read_drafts', 'content.approve',
     'plans.view', 'approvals.view_all', 'approvals.view_own', 'decisions.view', 'decisions.issue',
     'tasks.view_all', 'tasks.view_own', 'tasks.assign', 'podcast.view', 'calendar.view', 'messages.view', 'messages.write', 'messages.issue',
     'finance.view', 'gear.view', 'archive.view', 'reports.view', 'reports.leadership', 'reports.export',
-    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review',
+    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'design.view',
   ],
   // Media head: executive owner of all media work and system administrator.
   // Deliberately has NO decisions.issue, NO roles.grant_leadership and NO approval authority over leadership items.
@@ -137,7 +139,7 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
   deputy_media_head: [
     ...OPS_VIEW, 'kb.manage', 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request',
     'tasks.view_all', 'tasks.create', 'tasks.assign', 'tasks.review', 'podcast.manage', 'calendar.manage', 'messages.write',
-    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search', 'site.manage', 'design.view',
+    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search', 'site.manage', 'design.view', 'design.manage', 'design.approve',
   ],
   production_manager: [
     ...OPS_VIEW, 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request', 'tasks.create', 'tasks.assign', 'tasks.review',
@@ -230,4 +232,5 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'audit.view': 'عرض سجل التدقيق', 'users.search': 'البحث عن المستخدمين',
   'legal.view': 'عرض الوثائق القانونية وتسجيل موافقتي', 'legal.manage': 'تحرير مسودات الوثائق القانونية', 'legal.approve': 'اعتماد الوثائق القانونية (لا يملكه أي دور افتراضيًا)',
   'design.view': 'عرض نظام التصميم والهوية', 'design.manage': 'إعداد مسودات الهوية البصرية ورفعها', 'design.approve': 'اعتماد الهوية البصرية وتفعيلها واستعادتها',
+  'design.approve_official': 'الاعتماد المؤسسي الإضافي لتغيير الهوية الرسمية (لا يملكه أي دور افتراضيًا)',
 };

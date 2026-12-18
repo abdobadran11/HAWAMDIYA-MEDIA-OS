@@ -5,7 +5,7 @@ import { Badge, Button, Card, ConfirmButton, DemoNotice, Field, Input, Select, T
 import { ThemeScope } from '@/ui/ThemeScope';
 import { fmtDateTime } from '@/ui/format';
 import {
-  COLOR_KEYS, COLOR_LABELS, DEFAULT_THEME_ID, FONTS, FONT_LABELS, LOGO_ASSETS, RADII, RADIUS_LABELS, contrastReport, nameOf, shapeErrors, validateTheme,
+  COLOR_KEYS, COLOR_LABELS, DEFAULT_THEME_ID, OFFICIAL_LABELS, activationBlock, officialChanges, FONTS, FONT_LABELS, LOGO_ASSETS, RADII, RADIUS_LABELS, contrastReport, nameOf, shapeErrors, validateTheme,
   type DesignStatus, type DesignTheme, type DesignTokens, type Identity, type ThemeColors,
 } from '@/core/design';
 import { Gallery, IdentityPreview } from './Gallery';
@@ -67,7 +67,20 @@ export function BrandStudio() {
                 <div><div className="font-bold text-sm">{t.name}</div><div className="text-xs text-muted">المراجعة {t.rev} · {fmtDateTime(t.updatedAt)}</div></div>
                 <div className="flex flex-col items-end gap-1"><Badge tone={TONE[t.status]}>{STATUS[t.status]}</Badge>{t.id === activeId && <Badge tone="gold">مفعّلة الآن</Badge>}</div>
               </div>
+              {!t.builtin && t.status !== 'retired' && (() => {
+                const changed = officialChanges(t.tokens, t.identity);
+                if (changed.length === 0) return null;
+                return (
+                  <p className="text-xs mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1" data-testid={`official-${t.id}`}>
+                    <b>تغيير في الهوية الرسمية:</b> {changed.map((f) => OFFICIAL_LABELS[f]).join('، ')}.{' '}
+                    {t.officialApprovedBy ? 'تم الاعتماد المؤسسي الإضافي.' : t.status === 'approved' ? 'بانتظار اعتماد مؤسسي إضافي قبل التفعيل (صلاحية لا يملكها أي دور حاليًا).' : 'سيحتاج اعتمادًا مؤسسيًا إضافيًا بعد الاعتماد الأول.'}
+                  </p>
+                );
+              })()}
               <div className="mt-2 flex flex-wrap gap-1.5">
+                {can('design.approve_official') && t.status === 'approved' && !t.officialApprovedBy && officialChanges(t.tokens, t.identity).length > 0 && (
+                  <Button aria-label={`اعتماد مؤسسي لـ ${nameOf(t)}`} onClick={() => run(() => act.design.approveOfficial(t.id), 'سُجّل الاعتماد المؤسسي')}>اعتماد مؤسسي</Button>
+                )}
                 {can('design.manage') && t.status === 'draft' && <Button variant="ghost" onClick={() => setForm({ id: t.id, name: t.name, notes: t.notes, tokens: structuredClone(t.tokens), identity: { ...t.identity } })}>تحرير</Button>}
                 {can('design.manage') && t.status !== 'retired' && t.status !== 'draft' && t.status !== 'in_review' && <Button variant="ghost" aria-label={`مراجعة جديدة من ${nameOf(t)}`} onClick={() => run(() => { const n = act.design.fork(t.id); setForm({ id: n.id, name: n.name, notes: n.notes, tokens: structuredClone(n.tokens), identity: { ...n.identity } }); }, 'أُنشئت مسودة مراجعة جديدة')}>مراجعة جديدة</Button>}
                 {can('design.manage') && t.status === 'draft' && <Button variant="ghost" aria-label={`رفع ${nameOf(t)} للاعتماد`} onClick={() => run(() => act.design.submit(t.id), 'رُفعت للاعتماد')}>رفع للاعتماد</Button>}
@@ -75,9 +88,11 @@ export function BrandStudio() {
                   <Button aria-label={`اعتماد ${nameOf(t)}`} onClick={() => run(() => act.design.decide(t.id, true), 'اعتُمدت')}>اعتماد</Button>
                   <Button variant="red" aria-label={`إرجاع ${nameOf(t)}`} onClick={() => run(() => act.design.decide(t.id, false, reason), 'أُعيدت للتعديل')}>إرجاع</Button>
                 </>}
-                {can('design.approve') && t.status === 'approved' && t.id !== activeId && (wasLive(t)
-                  ? <Button aria-label={`استعادة ${nameOf(t)}`} onClick={() => run(() => act.design.restore(t.id), 'استُعيدت الهوية')}>استعادة</Button>
-                  : <Button aria-label={`تفعيل ${nameOf(t)}`} onClick={() => run(() => act.design.activate(t.id), 'فُعّلت الهوية')}>تفعيل</Button>)}
+                {can('design.approve') && t.status === 'approved' && t.id !== activeId && (activationBlock(t)
+                  ? <Button disabled aria-label={`التفعيل غير متاح لـ ${nameOf(t)}`} title={activationBlock(t) ?? ''}>التفعيل غير متاح</Button>
+                  : wasLive(t)
+                    ? <Button aria-label={`استعادة ${nameOf(t)}`} onClick={() => run(() => act.design.restore(t.id), 'استُعيدت الهوية')}>استعادة</Button>
+                    : <Button aria-label={`تفعيل ${nameOf(t)}`} onClick={() => run(() => act.design.activate(t.id), 'فُعّلت الهوية')}>تفعيل</Button>)}
                 {can('design.approve') && !t.builtin && t.id !== activeId && t.status !== 'retired' && <ConfirmButton variant="ghost" message="سحب هذه الهوية نهائيًا من الاستخدام؟" onConfirm={() => run(() => act.design.retire(t.id), 'سُحبت')}>سحب</ConfirmButton>}
               </div>
             </li>
