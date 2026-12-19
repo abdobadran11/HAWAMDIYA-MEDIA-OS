@@ -23,6 +23,7 @@ const mk = (id: string, name: string, orgTitle: string, roles: RoleKey[], extra:
 
 import { legalSeed } from './seedLegal';
 import { designSeed } from './seedDesign';
+import { supportSeed } from './seedSupport';
 export function buildSeed(now: Date): DB {
   const day = (n: number, h = 10) => { const d = new Date(now); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d.toISOString(); };
   const iso = now.toISOString();
@@ -46,6 +47,7 @@ export function buildSeed(now: Date): DB {
     mk('u_ss', 'حساب تجريبي — أمين أمانة نوعية', 'أمين أمانة نوعية', ['specialized_secretary']),
     mk('u_m1', 'حساب تجريبي — عضو فريق', 'عضو الفريق', ['member']),
     mk('u_tr', 'حساب تجريبي — متدرب', 'متدرب', ['trainee']),
+    mk('u_ts', 'حساب تجريبي — مسؤول الدعم الفني', 'مسؤول الدعم الفني', ['technical_support']),
     mk('u_pending', 'حساب تجريبي — بانتظار التفعيل', 'طالب انضمام', [], { status: 'pending' }),
     mk('u_susp', 'حساب تجريبي — موقوف', 'عضو موقوف', ['member'], { status: 'suspended' }),
   ];
@@ -257,6 +259,6 @@ export function buildSeed(now: Date): DB {
   return extendDemoData({
     version: DB_VERSION, seededAt: iso, accounts, passwords, invitations: [], joinRequests: [{ id: 'jr_1', name: 'متقدم تجريبي', email: 'applicant@demo.invalid', wantedRole: 'عضو فريق', note: 'طلب انضمام تجريبي', at: day(-1), status: 'pending' }],
     sessions: [], roleChanges: [], approvals, plans, decisions, tasks, content, kb: kbs, episodes, guests, calendar, messages, templates, notifications, budget, expenses, gear, archive,
-    site: defaultSiteConfig(iso), legalDocs: legalSeed(iso), consents: [], ...designSeed(iso), training, skillRequests: [], evaluations: [], audit: [{ id: 'au0', at: iso, actor: 'system', action: 'seed', entity: 'db', entityId: 'demo', detail: 'تهيئة بيانات Preview الصناعية' }],
+    site: defaultSiteConfig(iso), legalDocs: legalSeed(iso), consents: [], tickets: supportSeed(iso), ...designSeed(iso), training, skillRequests: [], evaluations: [], audit: [{ id: 'au0', at: iso, actor: 'system', action: 'seed', entity: 'db', entityId: 'demo', detail: 'تهيئة بيانات Preview الصناعية' }],
   }, now);
 }

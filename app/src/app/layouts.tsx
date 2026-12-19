@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
-import { Bell, BookOpen, Palette, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, Play, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark, Code2 } from 'lucide-react';
+import { Bell, BookOpen, Palette, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, Play, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark, Code2, LifeBuoy } from 'lucide-react';
 import { useApp } from './context';
 import type { Permission } from '@/core/roles';
 import { ROLE_LABELS } from '@/core/roles';
@@ -120,6 +120,7 @@ const APP_NAV: { group: string; items: NavItem[] }[] = [
     { to: '/app/notifications', label: 'الإشعارات', icon: <Bell size={18} /> },
     { to: '/app/updates', label: 'التحديثات والإصدارات', icon: <Download size={18} /> },
     { to: '/app/demo', label: 'مركز العرض التجريبي', icon: <Play size={18} />, previewOnly: true },
+    { to: '/app/support', label: 'الدعم والمساعدة وحالة النظام', icon: <LifeBuoy size={18} />, perm: 'support.view' },
     { to: '/app/legal', label: 'الوثائق القانونية والموافقات', icon: <Gavel size={18} />, perm: 'legal.view' },
     { to: '/app/design', label: 'التصميم والهوية', icon: <Palette size={18} />, perm: 'design.view' },
     { to: '/app/developer', label: 'مركز المطوّر', icon: <Code2 size={18} />, perm: 'developer.view' },

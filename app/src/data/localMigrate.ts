@@ -31,6 +31,8 @@ export const STEPS: Record<number, Step> = {
   8: (db, seed) => ({ ...db, legalDocs: db.legalDocs ?? seed.legalDocs, consents: db.consents ?? [], version: 9 }),
   /** v9→v10: design themes and the active-theme state (the seed carries the built-in default and two synthetic samples; the default stays active, so nothing looks different after the update). */
   9: (db, seed) => ({ ...db, designThemes: db.designThemes ?? seed.designThemes, designState: db.designState ?? seed.designState, version: 10 }),
+  /** v10→v11: support tickets (the seed carries synthetic demo tickets; the user's own tickets are never created or altered here). */
+  10: (db, seed) => ({ ...db, tickets: db.tickets ?? seed.tickets, version: 11 }),
 };
 
 export const STORAGE_PREFIX = 'hmos.preview.db';
