@@ -10,9 +10,9 @@ import { append, openVault, readEntries, verifyVault } from '../../scripts/ip/va
 const acct = (r: RoleKey) => ({ id: 'x', roles: [r], status: 'active' as const });
 
 describe('developer centre permission', () => {
-  it('only the media head holds developer.view; leadership and every other role do not', () => {
-    expect(can(acct('media_head'), 'developer.view')).toBe(true);
-    for (const r of ROLE_KEYS.filter((k) => k !== 'media_head')) expect(can(acct(r), 'developer.view'), r).toBe(false);
+  it('only the media head and the independent technical role hold developer.view; leadership and every other role do not', () => {
+    for (const r of ['media_head', 'technical_support'] as const) expect(can(acct(r), 'developer.view'), r).toBe(true);
+    for (const r of ROLE_KEYS.filter((k) => k !== 'media_head' && k !== 'technical_support')) expect(can(acct(r), 'developer.view'), r).toBe(false);
   });
   it('a pending, suspended or role-less account never holds it', () => {
     for (const status of ['pending', 'suspended', 'banned'] as const) expect(can({ id: 'x', roles: ['media_head'], status }, 'developer.view')).toBe(false);

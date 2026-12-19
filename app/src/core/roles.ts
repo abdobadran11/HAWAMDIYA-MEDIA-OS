@@ -28,6 +28,7 @@ export const ROLE_KEYS = [
   'specialized_secretary',
   'member',
   'trainee',
+  'technical_support',
 ] as const;
 export type RoleKey = (typeof ROLE_KEYS)[number];
 
@@ -50,6 +51,7 @@ export const ROLE_LABELS: Record<RoleKey, string> = {
   specialized_secretary: 'أمين أمانة نوعية',
   member: 'عضو الفريق',
   trainee: 'المتدرب',
+  technical_support: 'مسؤول الدعم الفني',
 };
 
 export const LEADERSHIP_ROLES: readonly RoleKey[] = ['secretary_general', 'secretary_branch'];
@@ -98,6 +100,8 @@ export const PERMISSIONS = [
   'design.view', 'design.manage', 'design.approve',
   // an EXTRA institutional approval, required before an official-identity change (logo, organisation name, party tagline/colours) can go live; held by the Secretary General ONLY (Preview decision; Stable is subject to the final organisational decision). It grants no right to create, edit or activate designs
   'design.approve_official',
+  // help and support: everyone opens and follows their own tickets and reads the guides/status; handling all tickets and reading aggregate reports are separate permissions
+  'support.view', 'support.manage', 'support.report',
   // search over people
   'users.search',
 ] as const;
@@ -116,14 +120,14 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
     'plans.view', 'approvals.view_all', 'approvals.view_own', 'decisions.view', 'decisions.issue',
     'tasks.view_all', 'tasks.view_own', 'podcast.view', 'calendar.view', 'messages.view', 'messages.write', 'messages.issue',
     'finance.view', 'gear.view', 'archive.view', 'reports.view', 'reports.leadership', 'reports.export',
-    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'roles.grant_leadership', 'design.view', 'design.approve_official',
+    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'roles.grant_leadership', 'design.view', 'design.approve_official', 'support.report',
   ],
   secretary_branch: [
     'kb.read_internal', 'kb.review', 'kb.publish', 'content.read_drafts', 'content.approve',
     'plans.view', 'approvals.view_all', 'approvals.view_own', 'decisions.view', 'decisions.issue',
     'tasks.view_all', 'tasks.view_own', 'tasks.assign', 'podcast.view', 'calendar.view', 'messages.view', 'messages.write', 'messages.issue',
     'finance.view', 'gear.view', 'archive.view', 'reports.view', 'reports.leadership', 'reports.export',
-    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'design.view',
+    'team.view', 'training.view', 'audit.view', 'users.search', 'accounts.review', 'design.view', 'support.report',
   ],
   // Media head: executive owner of all media work and system administrator.
   // Deliberately has NO decisions.issue, NO roles.grant_leadership and NO approval authority over leadership items.
@@ -134,12 +138,12 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
     'messages.write', 'messages.issue', 'finance.view', 'finance.request', 'finance.manage', 'gear.manage', 'gear.reserve',
     'archive.write', 'archive.delete', 'reports.view', 'reports.export', 'team.manage', 'training.manage', 'site.manage',
     'accounts.review', 'accounts.manage', 'roles.grant', 'audit.view', 'users.search', 'developer.view', 'legal.manage',
-    'design.view', 'design.manage', 'design.approve',
+    'design.view', 'design.manage', 'design.approve', 'support.manage', 'support.report',
   ],
   deputy_media_head: [
     ...OPS_VIEW, 'kb.manage', 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request',
     'tasks.view_all', 'tasks.create', 'tasks.assign', 'tasks.review', 'podcast.manage', 'calendar.manage', 'messages.write',
-    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search', 'site.manage', 'design.view', 'design.manage', 'design.approve',
+    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search', 'site.manage', 'design.view', 'design.manage', 'design.approve', 'support.manage', 'support.report',
   ],
   production_manager: [
     ...OPS_VIEW, 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request', 'tasks.create', 'tasks.assign', 'tasks.review',
@@ -158,11 +162,13 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
   specialized_secretary: ['kb.read_internal', 'calendar.view', 'podcast.view', 'tasks.view_own', 'approvals.view_own', 'messages.view'],
   member: [...OPS_VIEW, 'content.write', 'gear.reserve'],
   trainee: ['kb.read_internal', 'tasks.view_own', 'calendar.view', 'training.view', 'podcast.view'],
+  // Independent technical role: handles tickets and sees technical status only. NO institutional content (kb, content drafts, finance, archive, audit), NO account/role administration, NO design or legal approval, and no keys: deployment keys, database keys and repository secrets are never held through this application.
+  technical_support: ['tasks.view_own', 'developer.view', 'support.manage', 'support.report'],
 };
 
-/** Every role may read the legal documents and record its own consent (an active account is still required by `can`). */
+/** Every role may read the legal documents, record its own consent and open/follow its own support tickets (an active account is still required by `can`). */
 export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = Object.fromEntries(
-  Object.entries(ROLE_PERMISSIONS_BASE).map(([k, v]) => [k, [...v, 'legal.view' as Permission]]),
+  Object.entries(ROLE_PERMISSIONS_BASE).map(([k, v]) => [k, [...v, 'legal.view' as Permission, 'support.view' as Permission]]),
 ) as unknown as Record<RoleKey, readonly Permission[]>;
 
 export type AccountStatus = 'pending' | 'active' | 'suspended' | 'banned' | 'rejected';
@@ -229,6 +235,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'reports.view': 'عرض التقارير', 'reports.leadership': 'لوحات القيادة العليا', 'reports.export': 'تصدير التقارير',
   'team.view': 'دليل الفريق', 'team.manage': 'إدارة الفريق', 'training.view': 'عرض التدريب', 'training.manage': 'إدارة التدريب',
   'accounts.review': 'مراجعة طلبات الانضمام', 'accounts.manage': 'إدارة الحسابات', 'roles.grant': 'منح الأدوار التشغيلية', 'roles.grant_leadership': 'منح الأدوار القيادية',
+  'support.view': 'فتح تذاكر الدعم ومتابعة تذاكري وقراءة المساعدة والحالة', 'support.manage': 'معالجة كل تذاكر الدعم (إسناد وتصنيف وردّ وملاحظات داخلية)', 'support.report': 'تقارير أداء الدعم (أرقام مجمّعة دون نصوص أو أسماء)',
   'audit.view': 'عرض سجل التدقيق', 'users.search': 'البحث عن المستخدمين',
   'legal.view': 'عرض الوثائق القانونية وتسجيل موافقتي', 'legal.manage': 'تحرير مسودات الوثائق القانونية', 'legal.approve': 'اعتماد الوثائق القانونية (لا يملكه أي دور افتراضيًا)',
   'design.view': 'عرض نظام التصميم والهوية', 'design.manage': 'إعداد مسودات الهوية البصرية ورفعها', 'design.approve': 'اعتماد الهوية البصرية وتفعيلها واستعادتها',
