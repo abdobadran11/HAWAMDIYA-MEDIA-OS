@@ -33,6 +33,9 @@
 | `/app/demo` | Demo | `src/pages/app/Demo` | حساب نشط | `roles` |
 | `/app/updates` | Updates | `src/pages/app/Updates` | حساب نشط | `releases` |
 | `/app/legal` | Legal | `src/pages/app/Legal` | `legal.view` | `legal` |
+| `/app/support` | Support | `src/pages/app/Support` | `support.view` | `roles`، `support`، `types` |
+| `/app/help` | Help | `src/pages/app/Help` | `support.view` | `help` |
+| `/app/status` | Status | `src/pages/app/Status` | `support.view` | `status` |
 | `/app/design` | Design | `src/pages/app/Design` | `design.view` | `design` |
 | `/app/developer` | Developer | `src/pages/app/Developer` | `developer.view` | `vaultDemo` |
 | `/app/site` | Site | `src/pages/app/Site` | `site.manage` أو `content.approve` | `analytics`، `site` |

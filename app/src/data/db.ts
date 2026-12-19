@@ -2,6 +2,7 @@ import type { SiteConfig } from '@/core/site';
 import type { Invitation } from '@/core/invitations';
 import type { Consent, LegalDoc } from '@/core/legal';
 import type { DesignState, DesignTheme } from '@/core/design';
+import type { Ticket } from '@/core/support';
 import type {
   Account, ApprovalRequest, ArchiveItem, AuditEntry, BudgetLine, CalItem, ContentItem, Decision, Episode, Evaluation, Expense, GearItem,
   GuestSheet, JoinRequest, KbArticle, Message, MessageTemplate, Notification, Plan, RoleChange, SkillRequest, Task, TrainingProgram,
@@ -40,8 +41,9 @@ export interface DB {
   site: SiteConfig;
   legalDocs: LegalDoc[];
   consents: Consent[];   // append-only
+  tickets: Ticket[];     // synthetic support tickets (Preview only; never sent to real people)
   designThemes: DesignTheme[];
   designState: DesignState;
   audit: AuditEntry[];
 }
-export const DB_VERSION = 10;
+export const DB_VERSION = 11;
