@@ -5,6 +5,7 @@ import { PROBE_KEY, probeStorage } from '@/data/statusProbes';
 const base: StatusInputs = {
   nowIso: '2026-12-19T10:00:00.000Z', channel: 'preview', version: '2.0.0-preview.1', appCommit: 'abc1234', online: true, storage: { ok: true, usedBytes: 10, quotaBytes: 1000 },
   localData: { status: 'ok', message: '' }, dbVersion: 11, expectedDbVersion: 11, published: { version: '2.0.0-preview.1', appCommit: 'abc1234', channel: 'preview' }, checkedAt: '2026-12-19T09:59:00.000Z', updatePhase: 'up_to_date', swSupported: true, hasSession: true,
+  localBackup: { count: 1, lastAt: '2026-12-18T10:00:00.000Z', newestIntact: true },
 };
 const byId = (i: StatusInputs, id: string) => buildStatus(i).find((x) => x.id === id)!;
 
@@ -45,6 +46,16 @@ describe('status rules', () => {
     expect(byId({ ...base, channel: 'stable' }, 'auth').basis).toBe('unlinked');
     const s = summarize(buildStatus(base)); expect(s.measured + s.synthetic + s.unlinked).toBe(buildStatus(base).length); expect(s.problems).toBe(0);
     expect(summarize(buildStatus({ ...base, online: false })).problems).toBe(1);
+  });
+});
+
+describe('local backup status (measured from the local store)', () => {
+  it('no copy → degraded; stale → degraded; corrupt newest copy → down; fresh and intact → ok; never "ok" without an integrity check passing', () => {
+    expect(byId({ ...base, localBackup: { count: 0, newestIntact: null } }, 'backup-local')).toMatchObject({ level: 'degraded', basis: 'measured' });
+    expect(byId({ ...base, localBackup: { count: 2, lastAt: '2026-12-01T10:00:00.000Z', newestIntact: true } }, 'backup-local').level).toBe('degraded');
+    expect(byId({ ...base, localBackup: { count: 1, lastAt: base.nowIso, newestIntact: false } }, 'backup-local').level).toBe('down');
+    expect(byId(base, 'backup-local')).toMatchObject({ level: 'ok', basis: 'measured' });
+    expect(buildStatus(base).find((x) => x.id === 'backup')).toMatchObject({ basis: 'unlinked' });   // the central backup stays unlinked
   });
 });
 

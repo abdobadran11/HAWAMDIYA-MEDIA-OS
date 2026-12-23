@@ -64,7 +64,8 @@ describe('a small part pasted inside a much larger project', () => {
     });
   }
   it('the contrast that motivates the levels: the project-wide score of such a copy is "none" while the file level finds it', () => {
-    const h = V.copyProject(join(NM, 'playwright-core/lib')); dirs.push(h); V.copyFilesInto(h, resolve('src'), PART);
+    // the host is padded so it is 10x+ our size whatever our own size is (the bare bundle sits at ~9.5x and our growth moves it across the guard's cliff; see accuracy.test.ts KNOWN LIMIT)
+    const h = V.copyProject(join(NM, 'playwright-core/lib')); dirs.push(h); V.copyCodeInto(h, join(NM, 'jsdom')); V.copyFilesInto(h, resolve('src'), PART);
     const sus = fingerprintProject(h, 'host'); expect(compare(REF, sus, BG).verdict).toBe('none'); expect(levels(REF, sus, BG).partial).toBe(true);
   });
   it('detection floor, stated plainly: after compile+minify (es2015) the small part is NOT reliably found by files', async () => {

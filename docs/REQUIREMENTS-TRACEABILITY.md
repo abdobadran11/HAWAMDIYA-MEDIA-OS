@@ -79,7 +79,7 @@
 | §19–23 صلاحيات الهوية والاعتماد المؤسسي (قرار المالك، الدفعة 12) | `core/design.ts` (`contributorsOf`, `officialChanges`, `activationBlock`), `core/roles.ts`, `act.design.approveOfficial`, `0012` + rollback | `data/design.test` (42)، `db/design.test` (34 على PGlite)، `e2e/design.spec` | 🟢 في Preview وقاعدة معزولة (PGlite)؛ 🟡 Stable: 0012 غير مطبقة ولا عميل Supabase؛ صاحب `design.approve_official` غير محدد |
 | §19–23 Design System/Brand Studio/Design Lab | `core/design.ts`, `ui/ThemeScope.tsx`, `pages/app/Design.tsx` + `design/*`, `DESIGN-SYSTEM.md`, `SCREEN-MAP.md` | `core/design.test` (42)، `data/design.test` (21)، `architecture.test` (9)، `localMigrate` (+3)، `e2e/design.spec` | 🟡 Preview ✅؛ Stable ⬜ (T29)؛ اعتماد `design.approve` بيد المالك (T30) |
 | §24–26 المساعدة/الدعم/الحالة (14 ب) | `core/support.ts`, `core/help.ts`, `core/status.ts`, `data/seedSupport.ts`, `data/helpGuides.json`, `pages/app/{Support,Help,Status}.tsx`, الدور `technical_support` | `core/support.test` (16)، `data/support.test` (18)، `core/help.test` (7)، `core/status.test` (8)، `db/support-role.test` (5)، `e2e/support.spec` (6×2) | 🟡 Preview مكتمل ببيانات صناعية؛ التذاكر على الخادم ⬜ (T34)؛ سجل أعطال مركزي ⬜ |
-| §27 النسخ الاحتياطي | `docs/BACKUP-RESTORE.md` | — | 🟡 خطة فقط |
+| §27 النسخ الاحتياطي والاستعادة | `core/backup.ts`, `data/backupVault.ts`, `Backup.tsx`, `docs/BACKUP-RESTORE.md` | `core/backup.test.ts` (19)، `data/backup.test.ts` (39)، `e2e/backup.spec.ts` | 🟡 Preview محلي منفَّذ ومختبر؛ المركزي/Supabase/التشفير خطة فقط (T36) |
 | §28 أمان قاعدة البيانات | 0007، 0008 | `db/state.test`, `db/site.test` | 🟡 (PGlite فقط؛ Supabase معزول ⬜) |
 | ترحيل البيانات المحلية (مراجعة الدفعة 5) | `migrate.ts` | `migrate.test`, `pwa-upgrade.spec` | ✅ |
 

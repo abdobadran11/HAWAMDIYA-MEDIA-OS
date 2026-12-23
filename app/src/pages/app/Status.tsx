@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { useApp } from '@/app/context';
 import { Badge, Button, Card, DemoNotice, Empty, PageHeader } from '@/ui/kit';
 import { BASIS_LABELS, LEVEL_LABELS, buildStatus, summarize, validateStatus, type Level } from '@/core/status';
+import { verifyEnvelope } from '@/core/backup';
 import { probeStorage, storageEstimate } from '@/data/statusProbes';
 import { DB_VERSION } from '@/data/db';
 import { CURRENT } from '@/app/version';
@@ -25,10 +26,11 @@ export default function Status() {
     setBusy(false);
   }, []);
   useEffect(() => { void check(); }, [check]);
+  const localBackupState = () => { const c = store.vault.list(); return { count: c.length, lastAt: c[0]?.createdAt, newestIntact: c[0] ? verifyEnvelope(c[0]).length === 0 : null }; };
   const items = probe ? buildStatus({
     nowIso: probe.at, channel: CURRENT.channel, version: CURRENT.version, appCommit: CURRENT.appCommit, online, storage: probe.storage,
     localData: store.localData, dbVersion: db.version, expectedDbVersion: DB_VERSION, published: pwa.published, checkedAt: pwa.checkedAt, updatePhase: pwa.phase,
-    swSupported: pwa.supported, hasSession: !!me,
+    swSupported: pwa.supported, hasSession: !!me, localBackup: localBackupState(),
   }) : [];
   const problems = validateStatus(items);
   const sum = summarize(items);
