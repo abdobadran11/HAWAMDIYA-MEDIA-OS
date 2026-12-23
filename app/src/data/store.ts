@@ -2,6 +2,7 @@ import type { Account, AuditEntry, ID, Notification, NotifCategory } from '@/cor
 import { can, type Permission } from '@/core/roles';
 import type { DB } from './db';
 import { buildSeed } from './seed';
+import { BackupVault } from './backupVault';
 import { loadAndMigrate, pruneSuperseded, restoreFromBackup, storageKey, writeVerified, type LocalDataState } from './localMigrate';
 import { diffDocs, DOC_KEYS, type DataGateway } from './gateway';
 
@@ -22,6 +23,8 @@ export class Store {
   /** State of the browser snapshot (migrated / refused / write failed) for the UI. */
   localData: LocalDataState = { status: 'fresh', message: '' };
   private pendingPrune: number | null = null;
+  /** local backup copies (own storage key; never pruned by a data-schema update) */
+  readonly vault: BackupVault;
   private seedNow: Date;
   private gateway?: DataGateway;
   private synced: DB;
@@ -35,6 +38,7 @@ export class Store {
     // internal data is never written to browser storage when a real backend is attached
     this.persist = (opts.persist ?? false) && !opts.gateway;
     this.seedNow = opts.now ?? new Date();
+    this.vault = new BackupVault(this.persist ? localStorage : null);
     this._db = opts.db ?? this.load() ?? buildSeed(this.seedNow);
     this.synced = this._db;
     if (this.persist) {

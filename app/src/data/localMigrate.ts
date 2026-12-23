@@ -33,6 +33,8 @@ export const STEPS: Record<number, Step> = {
   9: (db, seed) => ({ ...db, designThemes: db.designThemes ?? seed.designThemes, designState: db.designState ?? seed.designState, version: 10 }),
   /** v10→v11: support tickets (the seed carries synthetic demo tickets; the user's own tickets are never created or altered here). */
   10: (db, seed) => ({ ...db, tickets: db.tickets ?? seed.tickets, version: 11 }),
+  /** v11→v12: the backup log (starts empty; local backup copies live under their own storage key and are not part of this snapshot). */
+  11: (db) => ({ ...db, backups: (db.backups as unknown[] | undefined) ?? [], version: 12 }),
 };
 
 export const STORAGE_PREFIX = 'hmos.preview.db';

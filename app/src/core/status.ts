@@ -39,6 +39,8 @@ export interface StatusInputs {
   online: boolean; storage: { ok: boolean; error?: string; usedBytes?: number; quotaBytes?: number };
   localData: { status: string; message: string }; dbVersion: number; expectedDbVersion: number;
   published: { version: string; appCommit: string; channel: string } | null; checkedAt?: string; updatePhase: string; swSupported: boolean; hasSession: boolean;
+  /** measured from the local backup store: how many copies, when the newest was made, and whether the newest passed an integrity check just now (null = no copy) */
+  localBackup: { count: number; lastAt?: string; newestIntact: boolean | null };
 }
 export function buildStatus(i: StatusInputs): StatusItem[] {
   const at = i.nowIso, items: StatusItem[] = [];
@@ -55,8 +57,13 @@ export function buildStatus(i: StatusInputs): StatusItem[] {
     : unlinked('updates', 'خدمة التحديثات', 'لم يُجرَ فحص بعد في هذه الجلسة؛ افتح «التحديثات والإصدارات» لإجراء فحص حقيقي'));
   items.push(i.swSupported ? measured('offline', 'العمل دون اتصال (عامل الخدمة)', 'ok', 'عامل الخدمة مدعوم في هذا المتصفح', at) : unlinked('offline', 'العمل دون اتصال (عامل الخدمة)', 'غير متاح في هذا المتصفح أو الوضع'));
   items.push(i.channel === 'preview' ? synthetic('auth', 'المصادقة', 'جلسات محلية بحسابات تجريبية؛ لا يوجد خادم مصادقة خلف Preview') : unlinked('auth', 'المصادقة', 'غير مربوطة في هذا البناء'));
+  const age = i.localBackup.lastAt ? (Date.parse(at) - Date.parse(i.localBackup.lastAt)) / 864e5 : null;
+  items.push(i.localBackup.count === 0 ? measured('backup-local', 'النسخ الاحتياطي المحلي', 'degraded', 'لا توجد نسخة احتياطية محلية على هذا الجهاز', at)
+    : i.localBackup.newestIntact === false ? measured('backup-local', 'النسخ الاحتياطي المحلي', 'down', 'فشل فحص سلامة أحدث نسخة (البصمة أو البنية)', at)
+    : age !== null && age > 7 ? measured('backup-local', 'النسخ الاحتياطي المحلي', 'degraded', `أحدث نسخة سليمة لكنها أقدم من 7 أيام (${Math.floor(age)} يومًا)`, at)
+    : measured('backup-local', 'النسخ الاحتياطي المحلي', 'ok', `${i.localBackup.count} نسخة محلية؛ أحدثها سليمة بعد فحص البصمة الآن`, at));
   items.push(unlinked('database', 'قاعدة البيانات (Supabase)', 'غير مربوطة بالتطبيق؛ Preview يعمل ببيانات محلية صناعية، ولم تُطبَّق الـ migrations على الإنتاج'));
-  items.push(unlinked('backup', 'النسخ الاحتياطي المركزي', 'لا نسخ احتياطي مركزي؛ توجد نسخ محلية فقط، وتُعرض في مركز النسخ الاحتياطي عند توفره'));
+  items.push(unlinked('backup', 'النسخ الاحتياطي المركزي', 'لا نسخ احتياطي مركزي أو على الخادم؛ النسخ المتاحة محلية على هذا الجهاز فقط (انظر البند السابق)'));
   items.push(unlinked('signing', 'توقيع الإصدارات', 'مفتاح التوقيع الإنتاجي لم يُفعَّل بعد؛ لا يُوصَف أي إصدار بأنه موقَّع'));
   items.push(unlinked('stable', 'البيئة الرسمية (Stable)', 'غير منشورة؛ لا بيانات عامة ولا دخول فيها بعد'));
   return items;

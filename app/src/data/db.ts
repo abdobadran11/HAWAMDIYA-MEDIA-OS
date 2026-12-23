@@ -3,6 +3,7 @@ import type { Invitation } from '@/core/invitations';
 import type { Consent, LegalDoc } from '@/core/legal';
 import type { DesignState, DesignTheme } from '@/core/design';
 import type { Ticket } from '@/core/support';
+import type { BackupLogEntry } from '@/core/backup';
 import type {
   Account, ApprovalRequest, ArchiveItem, AuditEntry, BudgetLine, CalItem, ContentItem, Decision, Episode, Evaluation, Expense, GearItem,
   GuestSheet, JoinRequest, KbArticle, Message, MessageTemplate, Notification, Plan, RoleChange, SkillRequest, Task, TrainingProgram,
@@ -45,5 +46,7 @@ export interface DB {
   designThemes: DesignTheme[];
   designState: DesignState;
   audit: AuditEntry[];
+  /** log of backup actions (who/when/why/result); never holds content, kept across a restore */
+  backups: BackupLogEntry[];
 }
-export const DB_VERSION = 11;
+export const DB_VERSION = 12;

@@ -102,6 +102,8 @@ export const PERMISSIONS = [
   'design.approve_official',
   // help and support: everyone opens and follows their own tickets and reads the guides/status; handling all tickets and reading aggregate reports are separate permissions
   'support.view', 'support.manage', 'support.report',
+  // backup & restore (Preview data): viewing the log and copies' metadata; integrity checks and inspecting a file (counts only); creating/exporting copies (carries the work content); restoring (media head only, with a reason)
+  'backup.view', 'backup.verify', 'backup.manage', 'backup.restore',
   // search over people
   'users.search',
 ] as const;
@@ -138,12 +140,12 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
     'messages.write', 'messages.issue', 'finance.view', 'finance.request', 'finance.manage', 'gear.manage', 'gear.reserve',
     'archive.write', 'archive.delete', 'reports.view', 'reports.export', 'team.manage', 'training.manage', 'site.manage',
     'accounts.review', 'accounts.manage', 'roles.grant', 'audit.view', 'users.search', 'developer.view', 'legal.manage',
-    'design.view', 'design.manage', 'design.approve', 'support.manage', 'support.report',
+    'design.view', 'design.manage', 'design.approve', 'support.manage', 'support.report', 'backup.view', 'backup.verify', 'backup.manage', 'backup.restore',
   ],
   deputy_media_head: [
     ...OPS_VIEW, 'kb.manage', 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request',
     'tasks.view_all', 'tasks.create', 'tasks.assign', 'tasks.review', 'podcast.manage', 'calendar.manage', 'messages.write',
-    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search', 'site.manage', 'design.view', 'design.manage', 'design.approve', 'support.manage', 'support.report',
+    'finance.view', 'finance.request', 'gear.reserve', 'archive.write', 'reports.view', 'reports.export', 'team.manage', 'users.search', 'site.manage', 'design.view', 'design.manage', 'design.approve', 'support.manage', 'support.report', 'backup.view', 'backup.verify', 'backup.manage',
   ],
   production_manager: [
     ...OPS_VIEW, 'content.write', 'content.review', 'plans.write', 'plans.submit', 'approvals.request', 'tasks.create', 'tasks.assign', 'tasks.review',
@@ -163,7 +165,7 @@ const ROLE_PERMISSIONS_BASE: Record<RoleKey, readonly Permission[]> = {
   member: [...OPS_VIEW, 'content.write', 'gear.reserve'],
   trainee: ['kb.read_internal', 'tasks.view_own', 'calendar.view', 'training.view', 'podcast.view'],
   // Independent technical role: handles tickets and sees technical status only. NO institutional content (kb, content drafts, finance, archive, audit), NO account/role administration, NO design or legal approval, and no keys: deployment keys, database keys and repository secrets are never held through this application.
-  technical_support: ['tasks.view_own', 'developer.view', 'support.manage', 'support.report'],
+  technical_support: ['tasks.view_own', 'developer.view', 'support.manage', 'support.report', 'backup.view', 'backup.verify'],
 };
 
 /** Every role may read the legal documents, record its own consent and open/follow its own support tickets (an active account is still required by `can`). */
@@ -236,6 +238,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'team.view': 'دليل الفريق', 'team.manage': 'إدارة الفريق', 'training.view': 'عرض التدريب', 'training.manage': 'إدارة التدريب',
   'accounts.review': 'مراجعة طلبات الانضمام', 'accounts.manage': 'إدارة الحسابات', 'roles.grant': 'منح الأدوار التشغيلية', 'roles.grant_leadership': 'منح الأدوار القيادية',
   'support.view': 'فتح تذاكر الدعم ومتابعة تذاكري وقراءة المساعدة والحالة', 'support.manage': 'معالجة كل تذاكر الدعم (إسناد وتصنيف وردّ وملاحظات داخلية)', 'support.report': 'تقارير أداء الدعم (أرقام مجمّعة دون نصوص أو أسماء)',
+  'backup.view': 'عرض سجل النسخ الاحتياطي وحالة النسخ المحلية', 'backup.verify': 'فحص سلامة النسخ وفحص ملف مستورد (أعداد فقط، دون محتوى)', 'backup.manage': 'إنشاء نسخ محلية وتصديرها وحذفها (تحمل محتوى العمل)', 'backup.restore': 'استعادة نسخة (بسبب مسجَّل؛ أمين الإعلام فقط)',
   'audit.view': 'عرض سجل التدقيق', 'users.search': 'البحث عن المستخدمين',
   'legal.view': 'عرض الوثائق القانونية وتسجيل موافقتي', 'legal.manage': 'تحرير مسودات الوثائق القانونية', 'legal.approve': 'اعتماد الوثائق القانونية (لا يملكه أي دور افتراضيًا)',
   'design.view': 'عرض نظام التصميم والهوية', 'design.manage': 'إعداد مسودات الهوية البصرية ورفعها', 'design.approve': 'اعتماد الهوية البصرية وتفعيلها واستعادتها',

@@ -17,6 +17,7 @@ import Updates from '@/pages/app/Updates';
 const Developer = lazy(() => import('@/pages/app/Developer'));
 const Legal = lazy(() => import('@/pages/app/Legal'));
 const Support = lazy(() => import('@/pages/app/Support'));
+const Backup = lazy(() => import('@/pages/app/Backup'));
 const Help = lazy(() => import('@/pages/app/Help'));
 const Status = lazy(() => import('@/pages/app/Status'));
 const Design = lazy(() => import('@/pages/app/Design'));
@@ -77,6 +78,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
           <Route path="updates" element={<Updates />} />
             <Route path="legal" element={<G perm="legal.view"><Legal /></G>} />
             <Route path="support" element={<G perm="support.view"><Support /></G>} />
+            <Route path="backup" element={<G perm="backup.view"><Backup /></G>} />
             <Route path="help" element={<G perm="support.view"><Help /></G>} />
             <Route path="status" element={<G perm="support.view"><Status /></G>} />
             <Route path="design" element={<G perm="design.view"><Design /></G>} />

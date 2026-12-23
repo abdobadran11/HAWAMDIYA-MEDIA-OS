@@ -33,7 +33,7 @@ describe('help guides', () => {
     for (const r of ROLE_KEYS) expect(visibleGuides(all, has(r), [r]).filter((g) => g.category === 'start').length, r).toBeGreaterThan(0);
   });
   it('no guide sends a person to a screen their role cannot open', () => {
-    const routePerm: Record<string, string[]> = { '/app/plans': ['plans.view'], '/app/tasks': ['tasks.view_own'], '/app/cms': ['content.read_drafts'], '/app/calendar': ['calendar.view'], '/app/design': ['design.view'], '/app/legal': ['legal.view'], '/app/kb': ['kb.read_internal'], '/app/approvals': ['approvals.view_own', 'approvals.view_all'], '/app/support': ['support.view'] };
+    const routePerm: Record<string, string[]> = { '/app/plans': ['plans.view'], '/app/tasks': ['tasks.view_own'], '/app/cms': ['content.read_drafts'], '/app/calendar': ['calendar.view'], '/app/design': ['design.view'], '/app/legal': ['legal.view'], '/app/kb': ['kb.read_internal'], '/app/approvals': ['approvals.view_own', 'approvals.view_all'], '/app/support': ['support.view'], '/app/backup': ['backup.view'] };
     for (const r of ROLE_KEYS) for (const g of visibleGuides(all, has(r), [r])) {
       const need = g.route && routePerm[g.route]; if (!need) continue;
       expect(need.some((p) => ROLE_PERMISSIONS[r].includes(p as never) || p === 'support.view' || p === 'legal.view'), `${r} → ${g.id} → ${g.route}`).toBe(true);

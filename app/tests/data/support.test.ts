@@ -18,8 +18,8 @@ describe('permissions', () => {
   });
   it('the technical role is independent: it holds none of the institutional, administrative or approval permissions and no key-related power', () => {
     const p = permissionsOf({ id: 'x', status: 'active', roles: ['technical_support'] });
-    expect([...p].sort()).toEqual(['developer.view', 'legal.view', 'support.manage', 'support.report', 'support.view', 'tasks.view_own']);
-    for (const bad of ['kb.read_internal', 'content.read_drafts', 'finance.view', 'finance.view_own', 'archive.view', 'audit.view', 'accounts.manage', 'accounts.review', 'roles.grant', 'design.approve', 'design.approve_official', 'legal.approve', 'site.manage', 'reports.view', 'messages.view'] as Permission[]) expect(p.has(bad), bad).toBe(false);
+    expect([...p].sort()).toEqual(['backup.verify', 'backup.view', 'developer.view', 'legal.view', 'support.manage', 'support.report', 'support.view', 'tasks.view_own']);
+    for (const bad of ['kb.read_internal', 'content.read_drafts', 'finance.view', 'finance.view_own', 'archive.view', 'backup.manage', 'backup.restore', 'audit.view', 'accounts.manage', 'accounts.review', 'roles.grant', 'design.approve', 'design.approve_official', 'legal.approve', 'site.manage', 'reports.view', 'messages.view'] as Permission[]) expect(p.has(bad), bad).toBe(false);
   });
   it('a suspended or pending account holds no support permission', () => { for (const status of ['suspended', 'pending'] as const) expect(can({ id: 'x', status, roles: ['technical_support'] }, 'support.manage')).toBe(false); });
 });

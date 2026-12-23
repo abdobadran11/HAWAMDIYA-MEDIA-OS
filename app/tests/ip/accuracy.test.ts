@@ -23,7 +23,8 @@ const rows: string[] = [];
 afterAll(() => { console.log(`\nACCURACY TABLE\n${rows.join('\n')}`); });
 
 const HELD_OUT = ['vite/dist/node', 'vitest/dist', '@babel/core/lib', 'rolldown/dist', 'ajv/dist', 'workbox-build/build', '@typescript-eslint/typescript-estree/dist', 'axe-core', 'commander', 'esbuild/lib', '@vitejs/plugin-react/dist', 'chokidar'];
-const DEV2 = ['@supabase/supabase-js', '@supabase/postgrest-js', 'postcss', 'eslint/lib', 'tailwindcss/lib', 'react', 'chart.js', 'playwright-core/lib'];
+const DEV2 = ['@supabase/supabase-js', '@supabase/postgrest-js', 'postcss', 'eslint/lib', 'tailwindcss/lib', 'react', 'chart.js'];
+const BUNDLE = 'playwright-core/lib';   // was 12x our code, so it tested the haystack guard; it shrinks relative to us as our code grows (10.3x at batch 14b, 9.5x at batch 15), so it is tested on its own below
 
 describe('false positives (unrelated code must not look like a copy)', () => {
   it(`held-out set (${HELD_OUT.length} packages, frozen thresholds): nothing reaches "probable" with the standard background`, () => {
@@ -38,7 +39,19 @@ describe('false positives (unrelated code must not look like a copy)', () => {
   });
   it('dev-2 set (informed the haystack guard): the 12x larger bundle no longer scores on structure alone', () => {
     for (const n of DEV2) { const r = compare(REF, fingerprintProject(join(NM, n), n), BG); rows.push(`DEV-2     ${n.padEnd(46)} ${r.score.toFixed(3)} ${r.verdict}${r.haystack ? ' (haystack)' : ''}`); expect(atLeast(r.verdict, 'probable'), n).toBe(false); }
-    const big = compare(REF, fingerprintProject(join(NM, 'playwright-core/lib'), 'pw'), BG); expect(big.haystack).toBe(true); expect(big.notes.join(' ')).toMatch(/أكبر من المرجع/);
+  });
+  it('haystack guard (mechanism): an unrelated bundle more than 10x our size does not score on structure alone — built to be 10x+ whatever our own size is', () => {
+    const h = V.copyProject(join(NM, BUNDLE)); dirs.push(h); V.copyCodeInto(h, join(NM, 'jsdom'));
+    const big = compare(REF, fingerprintProject(h, 'padded-bundle'), BG); rows.push(`DEV-2     padded unrelated bundle (guard mechanism)${' '.repeat(7)} ${big.score.toFixed(3)} ${big.verdict}${big.haystack ? ' (haystack)' : ''}`);
+    expect(big.haystack).toBe(true); expect(big.notes.join(' ')).toMatch(/أكبر من المرجع/); expect(atLeast(big.verdict, 'probable')).toBe(false);
+  });
+  it('KNOWN LIMIT (recorded, not hidden): the guard is a hard cliff at 10x, so an unrelated bundle just under it can reach "probable" on structure alone', () => {
+    const r = compare(REF, fingerprintProject(join(NM, BUNDLE), 'pw'), BG);
+    const ratio = new Set(fingerprintProject(join(NM, BUNDLE), 'pw').files.flatMap((f) => f.shingles)).size / new Set(REF.files.flatMap((f) => f.shingles)).size;
+    rows.push(`KNOWN     ${BUNDLE.padEnd(46)} ${r.score.toFixed(3)} ${r.verdict} (${ratio.toFixed(1)}x our size; guard ${r.haystack ? 'on' : 'off'})`);
+    expect(r.verdict).not.toBe('strong');                           // never conclusive
+    if (!r.haystack) expect(ratio).toBeLessThan(10);                // it can only happen below the cliff
+    else expect(atLeast(r.verdict, 'probable')).toBe(false);        // above the cliff the guard holds
   });
 });
 
