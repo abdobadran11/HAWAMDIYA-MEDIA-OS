@@ -6,6 +6,13 @@ const serious = async (page: Page) => {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   return r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`);
 };
+/** Horizontal overflow of the page, with the elements that stick out, so a failure on another machine says which element it was. */
+const overflowX = (page: Page) => page.evaluate(() => {
+  const w = window.innerWidth, over = document.documentElement.scrollWidth - w;
+  const offenders = over <= 1 ? [] : [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 1 || r.left < -1); })
+    .slice(0, 8).map((e) => `${e.tagName.toLowerCase()}.${String((e as HTMLElement).className).slice(0, 60)} [${Math.round(e.getBoundingClientRect().left)}..${Math.round(e.getBoundingClientRect().right)}]`);
+  return { over, w, offenders };
+});
 const stage = (page: Page) => page.locator('.d3-stage');
 
 test.describe('الواجهة ثلاثية الأبعاد', () => {
@@ -90,12 +97,12 @@ test.describe('الواجهة ثلاثية الأبعاد', () => {
   test('لا تمرير أفقي، ولا مخالفات وصولية جسيمة بالوضعين، ولا يتغيّر ترتيب العناوين', async ({ page }) => {
     await page.goto('/#/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    const dark = await overflowX(page); expect(dark.over, JSON.stringify(dark)).toBeLessThanOrEqual(1);
     expect(await serious(page)).toEqual([]);
     await page.getByRole('button', { name: /الوضع الفاتح/ }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     expect(await serious(page)).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    const light = await overflowX(page); expect(light.over, JSON.stringify(light)).toBeLessThanOrEqual(1);
   });
 
   test('الأداء: لا إعادة رسم للمكوّنات عند حركة المؤشر ولا طبقات مفرطة', async ({ page, isMobile }) => {
