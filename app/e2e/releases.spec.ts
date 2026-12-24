@@ -7,6 +7,7 @@ test.describe('مركز التحديثات: ما الجديد وحالة migrati
     await page.goto('/#/app/updates');
     const list = page.getByRole('list', { name: 'سجل الإصدارات' });
     await expect(list.getByTestId('release-13')).toBeVisible();
+    await page.getByRole('button', { name: /عرض كل الإصدارات/ }).click();   // the default view shows only the newest few, which move on with every batch
     await expect(list.getByTestId('release-11')).toBeVisible();
     await page.getByLabel('المجال').selectOption('security');
     await expect(list.getByTestId('release-13')).toBeVisible();

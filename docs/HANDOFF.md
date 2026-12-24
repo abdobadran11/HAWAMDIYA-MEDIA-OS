@@ -104,3 +104,8 @@ Update this file at the end of every working session.
 ## Update (2026-12-24, batch 17 — T37 haystack taper)
 - Done on `feature/ip-haystack-taper`: `haystackWeight` in `scripts/ip/similarity.ts` (structure weight 1 up to 5x, linear to 0 at 10x; exact/normalized/component never weighted down; thresholds untouched). Evaluated on 66 packages before/after: only `playwright-core` changed (0.345 probable → 0.039 none). Remaining limit documented in COPY-DETECTION.md and BLOCKERS T37.
 - Not done: root fix (correct containment by chance-expected overlap vs size ratio) needs a new held-out set; migrations 0008–0012 wiring; demo guide; dashboards; Clean Code pass; final requirements matrix.
+
+## Update (2026-12-24, batch 18 — 3D public interface)
+- Done on `feature/site-3d`: `core/depth.ts` (pure tilt/parallax maths, `effectsEnabled`), `ui/depth.tsx` (`DepthStage`, `Coin3D`, `Tilt`, `Reveal`, `Effects3dToggle`), CSS under `/* 3D interface */` in `index.css`, home hero rebuilt as a depth stage, cards wrapped in `Tilt`, toggle in the public header.
+- Rules: CSS transforms only (no WebGL/library); reduced motion always wins and disables the toggle; tilt only for a fine mouse; the cover image keeps its alt text (not aria-hidden); rim slices must stay strictly between the two faces; `.d3-content` position comes from the caller (a utility class would otherwise be overridden by the later unlayered CSS).
+- Not done: 3D inside the internal app screens, measuring on a low-end device. Open: whether to extend it (owner decision).

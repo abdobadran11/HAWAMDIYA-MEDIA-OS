@@ -18,19 +18,20 @@ import type { PublicContent } from '@/core/content';
 import { CONTENT_CATEGORY_LABELS, CONTENT_TYPE_LABELS } from '@/core/content';
 import { BreakingStrip, ContentArticle } from './ContentView';
 import { IntroVideo } from './IntroVideo';
+import { Coin3D, DepthStage, Reveal, Tilt } from '@/ui/depth';
 
 const Wrap = ({ children }: { children: React.ReactNode }) => <div className="max-w-6xl mx-auto px-4 py-8">{children}</div>;
 const Demo = ({ on }: { on: boolean }) => (on ? <Badge tone="red">نموذج تجريبي</Badge> : null);
 
 function ContentCard({ c, base }: { c: PublicContent; base: string }) {
   return (
-    <Link to={`${base}/${c.id}`} className="glass p-4 block hover:shadow-glow transition">
+    <Tilt><Link to={`${base}/${c.id}`} className="glass p-4 block hover:shadow-glow transition">
       {(c.cover ?? c.images[0]) && <img src={c.cover ?? c.images[0]} alt="" loading="lazy" className="w-full h-40 object-cover rounded-xl mb-3" />}
       <div className="flex flex-wrap items-center gap-2 mb-2"><Badge tone="gold">{CONTENT_TYPE_LABELS[c.type]}</Badge>{c.breaking && <Badge tone="red">عاجل</Badge>}{c.pinned && <Badge tone="green">مثبّت</Badge>}<Demo on={c.demoSample} /></div>
       <h3 className="font-bold">{c.title}</h3>
       <p className="text-sm text-muted mt-1 line-clamp-2">{c.summary}</p>
       <p className="text-xs text-muted mt-2">{fmtDate(c.publishedAt)}</p>
-    </Link>
+    </Link></Tilt>
   );
 }
 
@@ -46,10 +47,13 @@ export function Home() {
   const H2 = ({ children, first }: { children: React.ReactNode; first?: boolean }) => <h2 className={`text-2xl font-black mb-4 gold-text ${first ? '' : 'mt-10'}`}>{children}</h2>;
   const sections: Record<HomeSectionId, React.ReactNode> = {
     hero: (
-      <section className="relative overflow-hidden">
-        <img src="brand/cover.jpg" alt="غلاف أمانة مدينة الحوامدية — حزب حماة الوطن" className="w-full h-[46vh] md:h-[62vh] object-cover" fetchPriority="high" />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgb(7 11 46 / .15), rgb(7 11 46 / .92))' }} />
-        <div className="absolute inset-x-0 bottom-0 max-w-6xl mx-auto px-4 pb-8">
+      <DepthStage className="h-[46vh] md:h-[62vh]" contentClassName="absolute inset-x-0 bottom-0"
+        layers={[
+          { depth: 0.25, decorative: false, node: <img src="brand/cover.jpg" alt="غلاف أمانة مدينة الحوامدية — حزب حماة الوطن" className="w-full h-full object-cover" fetchPriority="high" /> },
+          { depth: 0, node: <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgb(7 11 46 / .15), rgb(7 11 46 / .92))' }} /> },
+          { depth: 0.9, className: 'hidden md:flex items-center justify-end p-12', node: <Coin3D src="brand/logo.jpg" /> },
+        ]}>
+        <div className="max-w-6xl mx-auto px-4 pb-8">
           <h1 className="text-3xl md:text-5xl font-black gold-text">منظومة الإدارة الإعلامية</h1>
           <p className="mt-2 text-lg md:text-xl font-semibold text-white">أمانة مدينة الحوامدية — حزب حماة الوطن</p>
           <p className="text-gold-300 font-bold mt-1">« معاً نحميه .. معاً نبنيه »</p>
@@ -58,18 +62,18 @@ export function Home() {
             <a href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer" className="btn btn-ghost text-white">صفحتنا على فيسبوك <ExternalLink size={14} /></a>
           </div>
         </div>
-      </section>
+      </DepthStage>
     ),
     banners: <BannerCarousel banners={site.banners} autoplay={site.autoplay} />,
     quick: (
       <div className="grid md:grid-cols-3 gap-4 mb-10">
         {[{ i: <Newspaper />, t: 'الأخبار المعتمدة', d: 'كل خبر يمر بمراجعة واعتماد قبل نشره.', to: '/news' }, { i: <Mic />, t: 'صوت الأمانات', d: 'حوارات مع الأمانات النوعية لخدمة أهالي الحوامدية.', to: '/podcast' }, { i: <CalendarDays />, t: 'الفعاليات والتقويم', d: 'مواعيد الفعاليات العامة المعتمدة.', to: '/calendar' }].map((x) => (
-          <Link key={x.to} to={x.to} className="glass p-5 hover:shadow-glow transition"><div className="text-gold mb-2">{x.i}</div><h2 className="font-black">{x.t}</h2><p className="text-sm text-muted mt-1">{x.d}</p></Link>
+          <Tilt key={x.to}><Link to={x.to} className="glass p-5 block hover:shadow-glow transition"><div className="text-gold mb-2">{x.i}</div><h2 className="font-black">{x.t}</h2><p className="text-sm text-muted mt-1">{x.d}</p></Link></Tilt>
         ))}
       </div>
     ),
     news: <><H2 first>آخر الأخبار</H2>{news.length ? <div className="grid md:grid-cols-3 gap-4">{news.map((c) => <ContentCard key={c.id} c={c} base="/news" />)}</div> : <Card><Empty title="لا توجد أخبار منشورة بعد" text="تظهر هنا الأخبار بعد اعتمادها." /></Card>}</>,
-    podcast: <><H2>حلقات البودكاست</H2>{eps.length ? <div className="grid md:grid-cols-3 gap-4">{eps.map((e) => <Link key={e.id} to={`/podcast/${e.id}`} className="glass p-4"><Badge tone="gold">الحلقة {num(e.number)}</Badge> <Demo on={e.demoSample} /><h3 className="font-bold mt-2">{e.title}</h3></Link>)}</div> : <Card><Empty title="لا توجد حلقات معتمدة منشورة بعد" /></Card>}</>,
+    podcast: <><H2>حلقات البودكاست</H2>{eps.length ? <div className="grid md:grid-cols-3 gap-4">{eps.map((e) => <Tilt key={e.id}><Link to={`/podcast/${e.id}`} className="glass p-4 block"><Badge tone="gold">الحلقة {num(e.number)}</Badge> <Demo on={e.demoSample} /><h3 className="font-bold mt-2">{e.title}</h3></Link></Tilt>)}</div> : <Card><Empty title="لا توجد حلقات معتمدة منشورة بعد" /></Card>}</>,
     events: <><H2>فعاليات قادمة</H2>{events.length ? <div className="grid md:grid-cols-3 gap-4">{events.map((e) => <Card key={e.id}><h3 className="font-bold">{e.title}</h3><p className="text-sm text-muted mt-1">{fmtDateTime(e.startAt)}</p><p className="text-sm text-muted">{e.place}</p></Card>)}</div> : <Card><Empty title="لا توجد فعاليات عامة معتمدة قادمة" /></Card>}</>,
     gallery: <><H2>معرض الصور</H2>{photos.length ? <div className="grid md:grid-cols-3 gap-4">{photos.map((c) => <ContentCard key={c.id} c={c} base="/news" />)}</div> : <Card><Empty title="لا توجد صور منشورة بعد" /></Card>}<p className="mt-2"><Link className="link" to="/gallery">كل الصور</Link></p></>,
     videos: <><H2>معرض الفيديوهات</H2>{videos.length ? <div className="grid md:grid-cols-3 gap-4">{videos.map((c) => <ContentCard key={c.id} c={c} base="/news" />)}</div> : <Card><Empty title="لا توجد فيديوهات منشورة بعد" /></Card>}<p className="mt-2"><Link className="link" to="/videos">كل الفيديوهات</Link></p></>,
@@ -84,7 +88,7 @@ export function Home() {
       <BreakingStrip items={breaking} />
       {site.sections.includes('hero') && sections.hero}
       {site.sections.includes('banners') && sections.banners}
-      <Wrap><div className="space-y-2">{body.map((id) => <div key={id}>{sections[id]}</div>)}</div></Wrap>
+      <Wrap><div className="space-y-2">{body.map((id) => <Reveal key={id}>{sections[id]}</Reveal>)}</div></Wrap>
     </>
   );
 }
@@ -147,10 +151,10 @@ export function PodcastPublic() {
     <Wrap>
       <PageHeader title="بودكاست «صوت الأمانات»" subtitle="حوارات ودّية مع الأمانات النوعية للتعريف بدورها وخططها لخدمة أهالي الحوامدية." />
       {eps.length ? <div className="grid md:grid-cols-2 gap-4">{eps.map((e) => (
-        <Link key={e.id} to={`/podcast/${e.id}`} className="glass p-5 hover:shadow-glow transition">
+        <Tilt key={e.id}><Link to={`/podcast/${e.id}`} className="glass p-5 block hover:shadow-glow transition">
           <div className="flex gap-2 items-center mb-2"><Badge tone="gold">الحلقة {num(e.number)}</Badge><Demo on={e.demoSample} /></div>
           <h2 className="font-bold text-lg">{e.title}</h2><p className="text-sm text-muted mt-1">{e.secretariat}</p>
-        </Link>))}</div>
+        </Link></Tilt>))}</div>
         : <Card><Empty icon={<Mic />} title="لا توجد حلقات منشورة بعد" text="تظهر الحلقة هنا بعد اعتماد نشرها وإضافة رابطها الرسمي." /></Card>}
     </Wrap>
   );
