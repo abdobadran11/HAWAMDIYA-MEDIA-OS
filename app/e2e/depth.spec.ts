@@ -6,6 +6,8 @@ const serious = async (page: Page) => {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   return r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`);
 };
+/** Waits for every animation that has an end (the banner slides in from 24px aside on load; measured mid-way the page looks wider). The coin's endless spin is left alone. */
+const settle = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
 /** Horizontal overflow of the page, with the elements that stick out, so a failure on another machine says which element it was. */
 const overflowX = (page: Page) => page.evaluate(() => {
   const w = window.innerWidth, over = document.documentElement.scrollWidth - w;
@@ -97,12 +99,12 @@ test.describe('الواجهة ثلاثية الأبعاد', () => {
   test('لا تمرير أفقي، ولا مخالفات وصولية جسيمة بالوضعين، ولا يتغيّر ترتيب العناوين', async ({ page }) => {
     await page.goto('/#/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    const dark = await overflowX(page); expect(dark.over, JSON.stringify(dark)).toBeLessThanOrEqual(1);
+    await settle(page); const dark = await overflowX(page); expect(dark.over, JSON.stringify(dark)).toBeLessThanOrEqual(1);
     expect(await serious(page)).toEqual([]);
     await page.getByRole('button', { name: /الوضع الفاتح/ }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     expect(await serious(page)).toEqual([]);
-    const light = await overflowX(page); expect(light.over, JSON.stringify(light)).toBeLessThanOrEqual(1);
+    await settle(page); const light = await overflowX(page); expect(light.over, JSON.stringify(light)).toBeLessThanOrEqual(1);
   });
 
   test('الأداء: لا إعادة رسم للمكوّنات عند حركة المؤشر ولا طبقات مفرطة', async ({ page, isMobile }) => {
