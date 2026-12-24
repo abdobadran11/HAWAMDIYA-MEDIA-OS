@@ -100,3 +100,7 @@ Update this file at the end of every working session.
 - Done on `feature/updates-centre-complete`: `core/updates.ts` (history parsing/dedupe/summary/next step, `trustStatus`), `pwa.ts` records failed checks and register errors (kind `check_failed`), `Updates.tsx` has the trust card, error log with filter, and the full 22-batch release log (latest 8 by default). `releaseNotes.json` now holds batches 1–16.
 - Rules worth remembering: a release is never shown as signed without a signature and never as "verified" by the browser (verification is in CI); the history read from the device is untrusted; one outage = one log line per 6 h; a later success does not erase an earlier failure; a test requires a release note for every batch heading in CHANGELOG.md.
 - Not done: real signing (owner key), IP false-match review incl. T37, 0008–0012 wiring, demo guide, dashboards, Clean Code pass, final requirements matrix.
+
+## Update (2026-12-24, batch 17 — T37 haystack taper)
+- Done on `feature/ip-haystack-taper`: `haystackWeight` in `scripts/ip/similarity.ts` (structure weight 1 up to 5x, linear to 0 at 10x; exact/normalized/component never weighted down; thresholds untouched). Evaluated on 66 packages before/after: only `playwright-core` changed (0.345 probable → 0.039 none). Remaining limit documented in COPY-DETECTION.md and BLOCKERS T37.
+- Not done: root fix (correct containment by chance-expected overlap vs size ratio) needs a new held-out set; migrations 0008–0012 wiring; demo guide; dashboards; Clean Code pass; final requirements matrix.
