@@ -102,9 +102,11 @@ test.describe('الواجهة ثلاثية الأبعاد', () => {
     test.skip(isMobile, 'الفأرة غير موجودة على الجوال');
     await page.goto('/#/');
     const box = (await stage(page).boundingBox())!;
-    const before = await page.evaluate(() => document.querySelectorAll('*').length);
+    // only the stage's own subtree is counted: the banner carousel elsewhere on the page rotates by itself on a timer, and a slow runner would see that as a change
+    const count = () => page.evaluate(() => document.querySelector('.d3-stage')!.querySelectorAll('*').length);
+    const before = await count();
     for (let i = 0; i < 30; i++) await page.mouse.move(box.x + 20 + i * 25, box.y + 40 + i * 6);
-    expect(await page.evaluate(() => document.querySelectorAll('*').length)).toBe(before);   // movement changes style variables only, never the DOM
+    expect(await count()).toBe(before);   // movement changes style variables only, never the DOM
     expect(await page.locator('[style*="will-change"], .d3-layer').count()).toBeLessThan(12);
   });
 });

@@ -9,7 +9,8 @@ export default defineConfig({
   testMatch: remote ? /smoke\.deployed\.spec\.ts/ : /^(?!.*smoke\.deployed).*\.spec\.ts$/,
   timeout: 45_000,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list']],
+  // in CI the github reporter also writes each failure as an annotation on the check run, which can be read without downloading job logs
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   use: { baseURL: remote ?? `http://127.0.0.1:${port}/`, trace: 'off', launchOptions: exe ? { executablePath: exe, args: ['--no-sandbox'] } : { args: ['--no-sandbox'] } },
   webServer: remote ? undefined : {
     command: `npm run build:preview && npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
