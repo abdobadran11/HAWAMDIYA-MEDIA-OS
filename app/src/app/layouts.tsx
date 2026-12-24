@@ -8,6 +8,7 @@ import { ROLE_LABELS } from '@/core/roles';
 import { SOCIAL } from './config';
 import { trackNavigation } from '@/data/analyticsClient';
 import { publicIdentity } from '@/data/selectors';
+import { Effects3dToggle } from '@/ui/depth';
 
 export function usePageTransition() {
   const ref = useRef<HTMLDivElement>(null);
@@ -87,6 +88,7 @@ export function PublicLayout() {
           </nav>
           <div className="flex items-center gap-2 ms-auto">
             <InstallButton />
+            <Effects3dToggle />
             <ThemeToggle />
             {me ? <Link className="btn btn-gold" to="/app"><LayoutDashboard size={16} /> لوحتي</Link> : <Link className="btn btn-gold" to="/login"><LogIn size={16} /> دخول</Link>}
             <button className="xl:hidden btn btn-ghost !min-h-0 !p-2" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
