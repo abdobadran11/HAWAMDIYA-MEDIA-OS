@@ -14,7 +14,7 @@ export interface Evidence { path: string; matchedIn?: string; kind: 'exact' | 'n
 export interface Report {
   reference: string; suspect: string;
   exact: number; normalized: number; structure: number; components: number; assets: number;
-  haystack: boolean; score: number; verdict: Verdict; confidence: string; evidence: Evidence[]; notes: string[];
+  haystack: boolean; /** suspect size ÷ reference size (distinct structural patterns) */ sizeRatio: number; /** share of the structure score that counts (1 → 0 across the taper) */ structureWeight: number; score: number; verdict: Verdict; confidence: string; evidence: Evidence[]; notes: string[];
 }
 
 export const THRESHOLDS = { weak: 0.15, probable: 0.3, strong: 0.6 } as const;
@@ -26,6 +26,20 @@ export const THRESHOLDS = { weak: 0.15, probable: 0.3, strong: 0.6 } as const;
  * Origin: introduced after a held-out check showed a ~12x larger unrelated bundle scoring "probable"; the value 10 is a round number, not fitted.
  */
 export const HAYSTACK_RATIO = 10;
+/**
+ * Taper (batch 17, T37). The guard above was a hard cliff: at 10.3x an unrelated bundle scored 0 on structure, at 9.5x the same bundle
+ * scored 0.345 ("probable"), and our own code growing by 3% moved it across. Structure now counts fully up to half the ratio and fades
+ * linearly to zero at HAYSTACK_RATIO, so a small change in size can only move the score a little. Both numbers are round fractions of the
+ * existing 10, not fitted to any package; exact, normalized and component matches are never weighted down.
+ * Cost (documented): a heavily disguised copy hidden in a host between 5x and 10x larger is flagged less by structure alone.
+ * It does not remove the dependence on the reference's size, it makes it gradual instead of abrupt.
+ */
+export const HAYSTACK_TAPER_START = HAYSTACK_RATIO / 2;
+export function haystackWeight(ratio: number): number {
+  if (!(ratio > HAYSTACK_TAPER_START)) return 1;
+  if (ratio >= HAYSTACK_RATIO) return 0;
+  return (HAYSTACK_RATIO - ratio) / (HAYSTACK_RATIO - HAYSTACK_TAPER_START);
+}
 const frac = (hit: number, total: number) => (total === 0 ? 0 : hit / total);
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -68,17 +82,20 @@ export function compare(ref: ProjectFp, sus: ProjectFp, bg: Background = emptyBa
 
   const exact = frac(exactBytes, totalBytes); const normalized = frac(normBytes, totalBytes); const assets = frac(assetHits.length, refAssets.length);
   const refAll = new Set(ref.files.flatMap((f) => f.shingles)).size;
-  const haystack = susShingles.size > HAYSTACK_RATIO * Math.max(refAll, 1);
-  const score = Math.max(exact, normalized, haystack ? 0 : structure, components);
+  const sizeRatio = susShingles.size / Math.max(refAll, 1);
+  const haystack = sizeRatio > HAYSTACK_RATIO;
+  const structureWeight = haystackWeight(sizeRatio);
+  const score = Math.max(exact, normalized, structure * structureWeight, components);
   const verdict: Verdict = score >= THRESHOLDS.strong ? 'strong' : score >= THRESHOLDS.probable ? 'probable' : score >= THRESHOLDS.weak ? 'weak' : 'none';
   const notes = [
+    ...(!haystack && structureWeight < 1 && structure >= THRESHOLDS.weak ? [`النسخة المشتبه بها أكبر من المرجع بنحو ${sizeRatio.toFixed(1)} ضعفًا؛ يُخفَّض وزن تشابه البنية تدريجيًا (الوزن ${structureWeight.toFixed(2)}) لأن الكود الكبير يحتوي أنماطًا شائعة بالصدفة.`] : []),
     ...(haystack && structure >= THRESHOLDS.weak ? [`النسخة المشتبه بها أكبر من المرجع بأكثر من ${HAYSTACK_RATIO} أضعاف؛ تشابه البنية وحده لا يُعدّ دليلًا لأن أي كود ضخم يحتوي أنماطًا شائعة بالصدفة (يُحتسب فقط التطابق الدقيق/المُطبَّع/المكوّنات).`] : []),
     'التشابه ليس إثباتًا للنسخ ولا لهوية من نسخ؛ كل تطابق يحتاج مراجعة بشرية قبل أي إجراء.',
     'تُستبعد البنى الموجودة في الكود العام/غير المرتبط (الخلفية) من الأدلة؛ تشابه المكتبات العامة ليس دليلًا.',
     'الأصول المعاد ترميزها (تغيير حجم/ضغط صورة) لا تُكتشف بالتجزئة الدقيقة؛ هذا حد معروف.',
   ];
   return {
-    reference: ref.projectId, suspect: sus.projectId, exact: round(exact), normalized: round(normalized), structure: round(structure), components: round(components), assets: round(assets), haystack,
+    reference: ref.projectId, suspect: sus.projectId, exact: round(exact), normalized: round(normalized), structure: round(structure), components: round(components), assets: round(assets), haystack, sizeRatio: round(sizeRatio), structureWeight: round(structureWeight),
     score: round(score), verdict, confidence: verdict === 'none' ? 'لا دليل' : verdict === 'weak' ? 'ضعيفة — تشابه جزئي قد يكون عرَضيًا' : verdict === 'probable' ? 'متوسطة — مراجعة بشرية لازمة' : 'عالية — مراجعة بشرية قبل أي إجراء', evidence, notes,
   };
 }

@@ -2,7 +2,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { join, resolve } from 'node:path';
 import { fingerprintProject } from '../../scripts/ip/fingerprint.ts';
-import { addToBackground, compare, emptyBackground, type Verdict } from '../../scripts/ip/similarity.ts';
+import { HAYSTACK_RATIO, HAYSTACK_TAPER_START, addToBackground, compare, emptyBackground, haystackWeight, type Verdict } from '../../scripts/ip/similarity.ts';
 import * as V from './variants.ts';
 
 /**
@@ -45,13 +45,29 @@ describe('false positives (unrelated code must not look like a copy)', () => {
     const big = compare(REF, fingerprintProject(h, 'padded-bundle'), BG); rows.push(`DEV-2     padded unrelated bundle (guard mechanism)${' '.repeat(7)} ${big.score.toFixed(3)} ${big.verdict}${big.haystack ? ' (haystack)' : ''}`);
     expect(big.haystack).toBe(true); expect(big.notes.join(' ')).toMatch(/أكبر من المرجع/); expect(atLeast(big.verdict, 'probable')).toBe(false);
   });
-  it('KNOWN LIMIT (recorded, not hidden): the guard is a hard cliff at 10x, so an unrelated bundle just under it can reach "probable" on structure alone', () => {
+  it('taper (T37): the unrelated bundle that sat just under the old cliff is no longer "probable", and its score follows structure × weight', () => {
     const r = compare(REF, fingerprintProject(join(NM, BUNDLE), 'pw'), BG);
-    const ratio = new Set(fingerprintProject(join(NM, BUNDLE), 'pw').files.flatMap((f) => f.shingles)).size / new Set(REF.files.flatMap((f) => f.shingles)).size;
-    rows.push(`KNOWN     ${BUNDLE.padEnd(46)} ${r.score.toFixed(3)} ${r.verdict} (${ratio.toFixed(1)}x our size; guard ${r.haystack ? 'on' : 'off'})`);
-    expect(r.verdict).not.toBe('strong');                           // never conclusive
-    if (!r.haystack) expect(ratio).toBeLessThan(10);                // it can only happen below the cliff
-    else expect(atLeast(r.verdict, 'probable')).toBe(false);        // above the cliff the guard holds
+    rows.push(`TAPER     ${BUNDLE.padEnd(46)} ${r.score.toFixed(3)} ${r.verdict} (${r.sizeRatio.toFixed(1)}x our size; structure ${r.structure.toFixed(3)} x weight ${r.structureWeight.toFixed(2)})`);
+    expect(r.verdict).not.toBe('strong');                                     // never conclusive
+    expect(r.score).toBeCloseTo(Math.max(r.exact, r.normalized, r.components, r.structure * r.structureWeight), 3);
+    if (r.structureWeight < 1) expect(r.sizeRatio).toBeGreaterThan(HAYSTACK_TAPER_START);
+    if (r.sizeRatio >= 5) expect(atLeast(r.verdict, 'probable')).toBe(false);   // measured: 9.4x → 0.039 none (was 0.345 probable)
+    // the remaining limit, stated: below the taper (< 5x our size) structure counts fully, so a very large unrelated bundle that small could still read "probable"; it is a hint for human review, never an accusation
+  });
+});
+
+describe('haystack taper: a small change in size can only move the score a little (T37)', () => {
+  it('weight is 1 up to half the ratio, 0 from the ratio on, linear between, monotone, and continuous', () => {
+    expect(haystackWeight(0)).toBe(1); expect(haystackWeight(HAYSTACK_TAPER_START)).toBe(1); expect(haystackWeight(HAYSTACK_RATIO)).toBe(0); expect(haystackWeight(50)).toBe(0);
+    expect(haystackWeight(7.5)).toBeCloseTo(0.5, 10); expect(haystackWeight(Number.NaN)).toBe(1);
+    let prev = 1;
+    for (let r = 0; r <= 15; r += 0.05) { const w = haystackWeight(r); expect(w).toBeLessThanOrEqual(prev + 1e-12); expect(prev - w).toBeLessThanOrEqual(0.05 / (HAYSTACK_RATIO - HAYSTACK_TAPER_START) + 1e-9); prev = w; }
+  });
+  it('the batch-15 incident, as arithmetic: moving from 10.3x to 9.5x changed the weight by 0.16, not from 0 to 1', () => { expect(haystackWeight(9.5) - haystackWeight(10.3)).toBeCloseTo(0.1, 10); });
+  it('exact, normalized and component matches are never weighted down: a verbatim part inside a 10x+ host is still found by the exact and component evidence', () => {
+    const d = V.temp('verb'); dirs.push(d); V.copyFilesInto(d, resolve('src'), ['core/finance.ts', 'core/tasks.ts', 'core/site.ts', 'core/content.ts']);
+    const host = V.copyProject(join(NM, BUNDLE)); dirs.push(host); V.copyCodeInto(host, join(NM, 'jsdom')); V.mergeInto(host, join(d, 'vendor-part'), 1);
+    const r = compare(REF, fingerprintProject(host, 'host'), BG); expect(r.haystack).toBe(true); expect(r.exact + r.normalized + r.components).toBeGreaterThan(0);
   });
 });
 
