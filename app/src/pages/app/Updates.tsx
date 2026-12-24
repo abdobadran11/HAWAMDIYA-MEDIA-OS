@@ -4,22 +4,34 @@ import { Badge, Button, Card, Field, Input, PageHeader, Select } from '@/ui/kit'
 import { AREAS, AREA_LABELS, filterReleases, openDecisions, validateReleases, type ReleaseArea } from '@/core/releases';
 import { MIGRATIONS, RELEASE_NOTES } from '@/data/releaseNotes';
 import { CURRENT } from '@/app/version';
+import { useApp } from '@/app/context';
+import { RESULT_LABELS, nextStep, summarize, trustStatus } from '@/core/updates';
+import { DB_VERSION } from '@/data/db';
 import { applyUpdate, checkForUpdates, postponeUpdate, usePwa, type UpdatePhase } from '@/pwa';
 
 const PHASE_LABEL: Record<UpdatePhase, string> = {
   idle: 'لم يُفحص بعد', checking: 'جارٍ الفحص…', up_to_date: 'أنت على أحدث إصدار منشور', downloading: 'جارٍ تنزيل الإصدار الجديد…',
   ready: 'الإصدار الجديد جاهز للتفعيل', activating: 'جارٍ التفعيل وإعادة التحميل…', error: 'تعذر إكمال التحديث',
 };
-const RESULT_LABEL = { applied: 'طُبِّق', failed: 'فشل', postponed: 'أُجِّل' } as const;
+const SHOWN_DEFAULT = 8;
 
 /** Update Center: shows the running build, the published build (read from the deployed version.json, never assumed), and the real outcome of each update. */
 export default function Updates() {
   const s = usePwa();
+  const { store, can } = useApp();
+  const [onlyFailures, setOnlyFailures] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const sum = summarize(s.history);
+  const trust = trustStatus(s.published);
+  const entries = onlyFailures ? s.history.filter((h) => h.result === 'failed' || h.result === 'check_failed') : s.history;
+  const copies = can('backup.view') ? store.vault.list().length : null;
   const [msg, setMsg] = useState<string | null>(null);
   const [area, setArea] = useState<ReleaseArea | 'all'>('all');
   const [q, setQ] = useState('');
   const problems = validateReleases(RELEASE_NOTES, MIGRATIONS);
-  const notes = filterReleases(RELEASE_NOTES, area, q);
+  const filtered = filterReleases(RELEASE_NOTES, area, q);
+  const narrowed = area !== 'all' || q.trim() !== '';
+  const notes = narrowed || showAll ? filtered : filtered.slice(0, SHOWN_DEFAULT);
   const channelLabel = CURRENT.channel === 'preview' ? 'تجريبية (Preview)' : 'رسمية (Stable)';
   return (
     <>
@@ -48,15 +60,30 @@ export default function Updates() {
           <p className="text-xs text-muted mt-3">يُفحص تلقائيًا كل 30 دقيقة وعند العودة للتبويب. التحديث لا يمسح جلستك ولا بيانات العرض المحفوظة، ويطلب تأكيدك إذا كان في صفحتك نموذج غير محفوظ. لا يطبّق أي تعديل على قاعدة البيانات.</p>
         </Card>
         <Card>
-          <h2 className="font-black mb-3">سجل التحديثات على هذا الجهاز</h2>
-          {s.history.length === 0 ? <p className="text-sm text-muted">لا توجد محاولات تحديث مسجَّلة بعد.</p> : (
-            <ul className="space-y-1 text-sm">{s.history.map((h, i) => (
-              <li key={i} className="glass p-2 flex flex-wrap gap-2 items-center"><Badge tone={h.result === 'applied' ? 'green' : h.result === 'failed' ? 'red' : 'gray'}>{RESULT_LABEL[h.result]}</Badge><span dir="ltr">{h.from} → {h.to}</span><span className="text-xs text-muted" dir="ltr">{h.at.slice(0, 19).replace('T', ' ')}</span>{h.note && <span className="text-xs text-muted">{h.note}</span>}</li>
+          <h2 className="font-black mb-3">سجل التحديثات والأخطاء على هذا الجهاز</h2>
+          <p className="text-sm" data-testid="update-summary">طُبِّق {sum.applied} · فشل {sum.failed} · تعذّر الفحص {sum.checkFailed} · أُجِّل {sum.postponed}</p>
+          <label className="flex items-center gap-2 text-sm mt-2"><input type="checkbox" checked={onlyFailures} onChange={(e) => setOnlyFailures(e.target.checked)} /> الأخطاء فقط</label>
+          {entries.length === 0 ? <p className="text-sm text-muted mt-2">{s.history.length === 0 ? 'لا توجد محاولات تحديث مسجَّلة بعد.' : 'لا أخطاء مسجَّلة.'}</p> : (
+            <ul className="space-y-1 text-sm mt-2" aria-label="سجل التحديثات">{entries.map((h) => (
+              <li key={`${h.at}-${h.result}-${h.note ?? ''}`} className="glass p-2">
+                <div className="flex flex-wrap gap-2 items-center"><Badge tone={h.result === 'applied' ? 'green' : h.result === 'failed' || h.result === 'check_failed' ? 'red' : 'gray'}>{RESULT_LABELS[h.result]}</Badge><span dir="ltr">{h.from}{h.to ? ` → ${h.to}` : ''}</span><span className="text-xs text-muted" dir="ltr">{h.at.slice(0, 16).replace('T', ' ')}</span></div>
+                {h.note && <p className="text-xs text-muted mt-1">{h.note}</p>}
+                {nextStep(h) && <p className="text-xs mt-1">{nextStep(h)}</p>}
+              </li>
             ))}</ul>
           )}
           <p className="text-xs text-muted mt-3">سجل الإصدارات الكامل وتفاصيل التغييرات في <code dir="ltr">docs/CHANGELOG.md</code>. تطبيق migrations قاعدة البيانات لا يتم من الواجهة إطلاقًا.</p>
         </Card>
       </div>
+      <Card className="mt-4" data-testid="trust-card">
+        <h2 className="font-black mb-2">سلامة الإصدار والتوقيع وما يحفظه التحديث</h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted">توقيع الإصدار المنشور</dt><dd><Badge tone={trust.level === 'declared' ? 'gold' : 'red'}>{trust.label}</Badge> <span className="text-xs text-muted">{trust.detail}</span>{trust.keyId && <span className="text-xs" dir="ltr"> {trust.keyId}</span>}</dd>
+          <dt className="text-muted">migrations</dt><dd>{MIGRATIONS.length} مسجّلة، {MIGRATIONS.filter((m) => m.production !== 'not_applied').length} مطبقة على الإنتاج، ولا يطبّق هذا المركز أي migration.</dd>
+          <dt className="text-muted">بيانات هذا الجهاز</dt><dd>مخطط البيانات المحلي v{store.db.version} (الحالي في هذا الإصدار v{DB_VERSION}){copies !== null ? ` · نسخ احتياطية محلية: ${copies}` : ''}. تبقى كما هي بعد التحديث ويُرحَّل المخطط تلقائيًا بنسخة احتياطية قبل الترحيل.</dd>
+          <dt className="text-muted">الجلسة والمسودات</dt><dd>الجلسة تبقى، ونموذج فيه كتابة غير محفوظة يمنع إعادة التحميل حتى تؤكد (يغطي ذلك اختبار ترقية حقيقي بين إصدارين).</dd>
+        </dl>
+      </Card>
       <Card className="mt-4">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
           <h2 className="font-black">ما الجديد في الإصدارات</h2>
@@ -80,7 +107,8 @@ export default function Updates() {
           </ul>
         )}
         {openDecisions(RELEASE_NOTES).length > 0 && <p className="text-xs text-muted mt-3">قرارات مفتوحة عبر الدفعات المعروضة: {openDecisions(RELEASE_NOTES).length}.</p>}
-        <p className="text-xs text-muted mt-2">القائمة تعرض الدفعات الأحدث فقط؛ التاريخ الكامل في <code dir="ltr">docs/CHANGELOG.md</code>.</p>
+        {!narrowed && filtered.length > SHOWN_DEFAULT && <Button variant="ghost" className="mt-3" onClick={() => setShowAll(!showAll)}>{showAll ? 'عرض الأحدث فقط' : `عرض كل الإصدارات (${filtered.length})`}</Button>}
+        <p className="text-xs text-muted mt-2">التفاصيل الكاملة لكل دفعة في <code dir="ltr">docs/CHANGELOG.md</code>.</p>
       </Card>
       <Card className="mt-4">
         <h2 className="font-black mb-1">حالة migrations قاعدة البيانات</h2>

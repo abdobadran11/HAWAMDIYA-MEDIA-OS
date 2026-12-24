@@ -96,10 +96,11 @@ describe('true positives: held-out disguises (not used to set thresholds)', () =
     const r = compare(REF, fingerprintProject(d, 'tenth'), BG); rows.push(`FLOOR     partial copy: a tenth of the files${' '.repeat(12)} ${r.score.toFixed(3)} ${r.verdict}`);
     expect(atLeast(r.verdict, 'probable')).toBe(false); expect(r.score).toBeGreaterThan(0.05);
   });
-  it('known gap, stated plainly: a copy 12x smaller than the host it is hidden in, disguised by compile+minify, is not flagged by structure', async () => {
+  it('known gap, stated plainly: a copy more than 10x smaller than the host it is hidden in, disguised by compile+minify, is not flagged by structure', async () => {
     const d = V.copyProject(resolve('src')); dirs.push(d); await V.minify(d, true);
-    const host = V.copyProject(join(NM, 'playwright-core/lib')); dirs.push(host); V.mergeInto(host, d, 1);
-    const r = compare(REF, fingerprintProject(host, 'host'), BG); rows.push(`GAP       compiled copy hidden in a 12x larger host${' '.repeat(6)} ${r.score.toFixed(3)} ${r.verdict}`);
+    // padded so the host stays above the 10x guard whatever our own size is (the bare bundle sits near 9x and our growth moves it across; see the KNOWN LIMIT test)
+    const host = V.copyProject(join(NM, 'playwright-core/lib')); dirs.push(host); V.copyCodeInto(host, join(NM, 'jsdom')); V.mergeInto(host, d, 1);
+    const r = compare(REF, fingerprintProject(host, 'host'), BG); rows.push(`GAP       compiled copy hidden in a 10x+ larger host${' '.repeat(5)} ${r.score.toFixed(3)} ${r.verdict}`);
     expect(r.haystack).toBe(true); expect(atLeast(r.verdict, 'probable')).toBe(false);
   });
 });
