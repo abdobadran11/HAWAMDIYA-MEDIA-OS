@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { registerSW } from 'virtual:pwa-register';
+import { cleanNote, HISTORY_LIMIT, parseHistory, shouldRecord, type UpdateHistoryItem } from '@/core/updates';
 import { CURRENT, isNewer, parseVersionInfo, type VersionInfo } from '@/app/version';
 
 /**
@@ -10,7 +11,7 @@ import { CURRENT, isNewer, parseVersionInfo, type VersionInfo } from '@/app/vers
  * - Reload-loop guard, one announcement per version, and a persisted history of the real outcome of each update.
  */
 export type UpdatePhase = 'idle' | 'checking' | 'up_to_date' | 'downloading' | 'ready' | 'activating' | 'error';
-export interface UpdateHistoryItem { at: string; from: string; to: string; result: 'applied' | 'failed' | 'postponed'; note?: string }
+export type { UpdateHistoryItem } from '@/core/updates';
 export interface PwaState { phase: UpdatePhase; published: VersionInfo | null; checkedAt?: string; error?: string; history: UpdateHistoryItem[]; postponed: string | null; supported: boolean }
 
 const HIST_KEY = 'hmos.update.history', LAST_KEY = 'hmos.update.last', RELOAD_KEY = 'hmos.update.reloadAt', POSTPONE_KEY = 'hmos.update.postponed';
@@ -19,14 +20,18 @@ const CHECK_EVERY_MS = 30 * 60 * 1000, DOWNLOAD_TIMEOUT_MS = 60_000, RELOAD_GUAR
 const read = <T,>(k: string, d: T, s: Storage = localStorage): T => { try { const v = s.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
 const write = (k: string, v: unknown, s: Storage = localStorage) => { try { s.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
 
-let state: PwaState = { phase: 'idle', published: null, history: read<UpdateHistoryItem[]>(HIST_KEY, []), postponed: read<string | null>(POSTPONE_KEY, null, sessionStorage), supported: typeof navigator !== 'undefined' && 'serviceWorker' in navigator };
+let state: PwaState = { phase: 'idle', published: null, history: parseHistory(read<unknown>(HIST_KEY, [])), postponed: read<string | null>(POSTPONE_KEY, null, sessionStorage), supported: typeof navigator !== 'undefined' && 'serviceWorker' in navigator };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<PwaState>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()); };
 export const getPwaState = () => state;
 export const subscribePwa = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const usePwa = () => useSyncExternalStore(subscribePwa, getPwaState, getPwaState);
 
-function pushHistory(item: UpdateHistoryItem) { const history = [item, ...state.history].slice(0, 20); write(HIST_KEY, history); set({ history }); }
+function pushHistory(item: UpdateHistoryItem) {
+  if (!shouldRecord(state.history, item)) return;
+  const history = [{ ...item, note: item.note ? cleanNote(item.note) : undefined }, ...state.history].slice(0, HISTORY_LIMIT);
+  write(HIST_KEY, history); set({ history });
+}
 
 /* ── unsaved input protection ── */
 let dirty = false;
@@ -70,7 +75,11 @@ export async function checkForUpdates(): Promise<void> {
       }, DOWNLOAD_TIMEOUT_MS);
       await registration?.update();
     }
-  } catch (e) { set({ phase: 'error', error: e instanceof Error ? e.message : 'تعذر التحقق من التحديثات' }); }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : 'تعذر التحقق من التحديثات';
+    set({ phase: 'error', error: msg });
+    pushHistory({ at: new Date().toISOString(), from: CURRENT.appCommit, to: '', result: 'check_failed', note: msg });
+  }
 }
 
 export function postponeUpdate() {
@@ -110,7 +119,7 @@ export function registerPwa() {
     immediate: true,
     onRegisteredSW(_url, r) { registration = r; void checkForUpdates(); },
     onNeedRefresh() { clearTimeout(downloadTimer); set({ phase: 'ready', error: undefined }); },
-    onRegisterError(e) { set({ phase: 'error', error: e instanceof Error ? e.message : 'تعذر تسجيل عامل الخدمة' }); },
+    onRegisterError(e) { const msg = e instanceof Error ? e.message : 'تعذر تسجيل عامل الخدمة'; set({ phase: 'error', error: msg }); pushHistory({ at: new Date().toISOString(), from: CURRENT.appCommit, to: '', result: 'check_failed', note: msg }); },
   });
   setInterval(() => { void checkForUpdates(); }, CHECK_EVERY_MS);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void checkForUpdates(); });
