@@ -2,7 +2,7 @@ import type { Account, ApprovalRequest, ContentCategory, ContentItem, ContentSta
 import { can } from './roles';
 import { canExecute } from './approvals';
 import { isAllowedImage } from './site';
-import type { InvalidLink, ParsedLink } from './links';
+import { isDocumentLink, isVideoLink, type InvalidLink, type ParsedLink } from './links';
 
 export const CONTENT_STATUS_LABELS: Record<ContentStatus, string> = {
   draft: 'مسودة', in_review: 'قيد المراجعة', approved: 'معتمد للنشر', scheduled: 'مجدول', published: 'منشور', unpublished: 'ملغى النشر',
@@ -43,8 +43,8 @@ export function validateContent(i: ContentInput): string | null {
   const bad = i.media.find((m): m is InvalidLink => !m.ok);
   if (bad) return `رابط غير صالح: ${bad.error}`;
   const ok = i.media.filter((m): m is ParsedLink => m.ok);
-  if (NEEDS_VIDEO_LINK.includes(i.type) && !ok.some((m) => /video|reel|short/.test(m.kind))) return 'هذا النوع يتطلب رابط فيديو صالحًا (Facebook أو YouTube)';
-  if (i.type === 'document' && !ok.some((m) => m.kind.startsWith('google_drive'))) return 'المستند يتطلب رابط Google Drive';
+  if (NEEDS_VIDEO_LINK.includes(i.type) && !ok.some(isVideoLink)) return 'هذا النوع يتطلب رابط فيديو صالحًا (Facebook أو YouTube أو ملف فيديو على Drive أو رابط ملف فيديو)';
+  if (i.type === 'document' && !ok.some(isDocumentLink)) return 'المستند يتطلب رابط Google Drive أو مستند Google أو رابط ملف مستند (PDF أو Word أو Excel أو PowerPoint)';
   return null;
 }
 

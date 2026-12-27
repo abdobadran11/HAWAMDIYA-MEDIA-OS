@@ -219,11 +219,18 @@ describe('media links', () => {
     expect(L.parseMediaLink('https://www.facebook.com/page/videos/123')).toMatchObject({ ok: true, kind: 'facebook_video' });
     expect(L.parseMediaLink('https://www.facebook.com/page/posts/123')).toMatchObject({ ok: true, kind: 'facebook_post' });
     expect(L.parseMediaLink('https://drive.google.com/file/d/1AbCdEfGhIjK/view?usp=sharing')).toMatchObject({ ok: true, kind: 'google_drive_file', embeddable: true });
-    expect(L.parseMediaLink('https://drive.google.com/drive/folders/1AbCdEfGhIjK')).toMatchObject({ ok: true, kind: 'google_drive_folder', embeddable: false });
+    expect(L.parseMediaLink('https://drive.google.com/drive/folders/1AbCdEfGhIjK')).toMatchObject({ ok: true, kind: 'google_drive_folder', embeddable: true });   // batch 19: shown through Drive's official folder viewer (was link-only)
   });
   it('rejects unsafe or unsupported input', () => {
-    for (const bad of ['', 'not a url', 'http://youtube.com/watch?v=dQw4w9WgXcQ', 'javascript:alert(1)', 'https://evil.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ', 'https://user:pw@www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=short', 'https://www.facebook.com/page/', 'https://drive.google.com/']) {
+    for (const bad of ['', 'not a url', 'http://youtube.com/watch?v=dQw4w9WgXcQ', 'javascript:alert(1)', 'https://user:pw@www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=short', 'https://www.facebook.com/page/', 'https://drive.google.com/']) {
       expect(L.parseMediaLink(bad).ok, bad).toBe(false);
+    }
+  });
+  it('a look-alike host is never taken for the platform: it is only an external link, shown with its real host and never embedded', () => {
+    for (const lookalike of ['https://evil.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ', 'https://drive.google.com.evil.com/file/d/1AbCdEfGhIjK/view']) {
+      const r = L.parseMediaLink(lookalike);
+      expect(r, lookalike).toMatchObject({ ok: true, kind: 'external_link', embeddable: false });
+      expect((r as L.ParsedLink).embedUrl).toBeUndefined(); expect((r as L.ParsedLink).label).toContain('.com');
     }
   });
   it('embed allow-list only passes official frame hosts', () => {

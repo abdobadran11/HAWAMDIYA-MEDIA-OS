@@ -72,7 +72,7 @@ function Editor({ item, onClose }: { item?: ContentItem; onClose: () => void }) 
       </div>
       {events.length > 0 && <fieldset className="mt-3"><legend className="text-sm font-bold mb-1">فعاليات مرتبطة (تظهر للعموم فقط إن كانت الفعالية نفسها عامة ومعتمدة)</legend><div className="flex flex-wrap gap-3 text-sm">{events.map((e) => <label key={e.id} className="inline-flex items-center gap-1"><input type="checkbox" checked={f.related.includes(e.id)} onChange={(ev) => setF({ ...f, related: ev.target.checked ? [...f.related, e.id] : f.related.filter((x) => x !== e.id) })} /> {e.title}</label>)}</div></fieldset>}
       {check && <p role="alert" className="text-sm text-red-400 mt-2">{check}</p>}
-      <ul className="space-y-3 my-3">{parsed.map(({ l, p }) => <li key={l}>{p.ok ? <><Badge tone="green">رابط صالح</Badge> <MediaEmbed link={p} title="معاينة" /></> : <Badge tone="red">{p.error}</Badge>}</li>)}</ul>
+      <ul className="space-y-3 my-3">{parsed.map(({ l, p }) => <li key={l}>{p.ok ? <><Badge tone="green">رابط صالح</Badge> <MediaEmbed link={p} title="معاينة" advice /></> : <Badge tone="red">{p.error}</Badge>}</li>)}</ul>
       <div className="flex flex-wrap gap-2">
         {can('content.write') && <Button onClick={save} disabled={!!check}>{item ? 'حفظ التعديل (يُسجَّل في سجل التعديلات)' : 'إنشاء مسودة'}</Button>}
         <Button variant="ghost" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>{showPreview ? 'إخفاء المعاينة' : 'معاينة العرض العام'}</Button>

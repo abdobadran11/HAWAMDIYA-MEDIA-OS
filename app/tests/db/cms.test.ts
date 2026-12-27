@@ -64,6 +64,42 @@ describe('0010 field validation (direct SQL, not the UI)', () => {
     expect((await put('pb', 'm_ok', { ...base, media: [link('https://www.facebook.com/page/videos/1234567890', 'https://www.facebook.com/plugins/video.php?href=x')] })).error).toBeUndefined();
     expect((await put('pb', 'm_many', { ...base, media: Array.from({ length: 11 }, (_, i) => link(`https://www.facebook.com/p/videos/${i}`)) })).error).toMatch(/at most 10/);
   });
+  it('accepts Drive files and folders, Google documents and public external links; each with its official embed only', async () => {
+    const ID = '1AbCdEfGhIjKlMnOpQr';
+    const good = [
+      { kind: 'google_drive_file', url: `https://drive.google.com/file/d/${ID}/view`, embedUrl: `https://drive.google.com/file/d/${ID}/preview` },
+      { kind: 'google_drive_folder', url: `https://drive.google.com/drive/folders/${ID}`, embedUrl: `https://drive.google.com/embeddedfolderview?id=${ID}#list` },
+      { kind: 'google_doc', url: `https://docs.google.com/document/d/${ID}/edit`, embedUrl: `https://docs.google.com/document/d/${ID}/preview` },
+      { kind: 'google_sheet', url: `https://docs.google.com/spreadsheets/d/${ID}/edit`, embedUrl: `https://docs.google.com/spreadsheets/d/${ID}/preview` },
+      { kind: 'google_slides', url: `https://docs.google.com/presentation/d/${ID}/edit`, embedUrl: `https://docs.google.com/presentation/d/${ID}/preview` },
+      { kind: 'external_link', url: 'https://news.example.org/a/report.pdf?id=7', externalType: 'document' },
+      { kind: 'external_link', url: 'https://cdn.example.org/clip.mp4', externalType: 'video' },
+    ];
+    for (const [i, m] of good.entries()) expect((await put('pb', `lk_ok${i}`, { ...base, media: [m] })).error, JSON.stringify(m)).toBeUndefined();
+  });
+  it('rejects an external link that is not a public named https site, an embedded external link, unknown kinds and look-alike embeds', async () => {
+    const ID = '1AbCdEfGhIjKlMnOpQr'; const ext = (url: string, more: Record<string, unknown> = {}) => ({ kind: 'external_link', url, externalType: 'other', ...more });
+    const bad: unknown[] = [
+      ext('http://example.org/a'), ext('https://127.0.0.1/a'), ext('https://10.0.0.5/a'), ext('https://[::1]/a'), ext('https://localhost/a'), ext('https://intranet/a'), ext('https://nas.lan/a'), ext('https://printer.local/a'),
+      ext('https://example.org:8443/a'), ext('https://user:pw@example.org/a'), ext('https://EXAMPLE.org/a'), ext('https://example.org/a b'), ext('javascript:alert(1)'),
+      ext('https://example.org/a', { embedUrl: 'https://example.org/embed/a' }), ext('https://example.org/a', { externalType: 'script' }),
+      { kind: 'made_up', url: 'https://example.org/a' }, { url: 'https://example.org/a' },
+      { kind: 'facebook_video', url: 'https://example.org/x/videos/1' },                                                                      // a platform kind must be on the platform's host
+      { kind: 'google_doc', url: `https://docs.google.com/document/d/${ID}/edit`, embedUrl: `https://docs.google.com/forms/d/${ID}/viewform` },
+      { kind: 'google_drive_folder', url: `https://drive.google.com/drive/folders/${ID}`, embedUrl: 'https://drive.google.com/open?id=' + ID },
+      { kind: 'google_doc', url: `https://docs.google.com.evil.example/document/d/${ID}/edit` },
+    ];
+    for (const [i, m] of bad.entries()) expect((await put('pb', `lk_bad${i}`, { ...base, media: [m] })).error, JSON.stringify(m)).toMatch(/media|embed|kind/);
+  });
+  it('video content may stand on a Drive file or an external video file, but not on a document or a folder', async () => {
+    const ID = '1AbCdEfGhIjKlMnOpQr';
+    for (const [n, m, okay] of [['d1', { kind: 'google_drive_file', url: `https://drive.google.com/file/d/${ID}/view` }, true], ['d2', { kind: 'external_link', url: 'https://example.org/a.mp4', externalType: 'video' }, true],
+      ['d3', { kind: 'external_link', url: 'https://example.org/a.pdf', externalType: 'document' }, false], ['d4', { kind: 'google_drive_folder', url: `https://drive.google.com/drive/folders/${ID}` }, false]] as const) {
+      expect((await put('pb', `vd_${n}`, { ...base, type: 'video', media: [m] })).error).toBeUndefined();            // a draft is never blocked
+      const rid = await approvedRequest(`vd_${n}`); const r = await patch('pb', `vd_${n}`, { status: 'in_review', approvalId: rid });
+      if (okay) expect(r.error, n).toBeUndefined(); else expect(r.error, n).toMatch(/video link/);
+    }
+  });
   it('video and reel content need a video link once it leaves draft', async () => {
     expect((await put('pb', 'vr1', { ...base, type: 'reel' })).error).toBeUndefined();      // a draft may be incomplete
     const rid = await approvedRequest('vr1');

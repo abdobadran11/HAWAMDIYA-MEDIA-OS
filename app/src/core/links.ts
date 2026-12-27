@@ -6,7 +6,12 @@
 export type LinkKind =
   | 'facebook_video' | 'facebook_reel' | 'facebook_post' | 'facebook_page'
   | 'youtube_video' | 'youtube_short'
-  | 'google_drive_file' | 'google_drive_folder';
+  | 'google_drive_file' | 'google_drive_folder'
+  | 'google_doc' | 'google_sheet' | 'google_slides'
+  | 'external_link';
+
+/** What an external link points at, judged from its file extension only (nothing is fetched). */
+export type ExternalType = 'image' | 'video' | 'document' | 'other';
 
 export interface ParsedLink {
   ok: true;
@@ -16,6 +21,7 @@ export interface ParsedLink {
   embedUrl?: string;    // official embed, when the platform allows it
   embeddable: boolean;
   label: string;
+  externalType?: ExternalType;   // only for kind 'external_link'
 }
 export interface InvalidLink { ok: false; error: string }
 
@@ -27,7 +33,21 @@ const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 export const KIND_LABELS: Record<LinkKind, string> = {
   facebook_video: 'فيديو فيسبوك', facebook_reel: 'ريل فيسبوك', facebook_post: 'منشور فيسبوك', facebook_page: 'صفحة فيسبوك',
   youtube_video: 'فيديو يوتيوب', youtube_short: 'يوتيوب شورتس', google_drive_file: 'ملف Google Drive', google_drive_folder: 'مجلد Google Drive',
+  google_doc: 'مستند Google Docs', google_sheet: 'جدول Google Sheets', google_slides: 'عرض Google Slides', external_link: 'رابط خارجي',
 };
+export const EXTERNAL_LABELS: Record<ExternalType, string> = { image: 'صورة خارجية', video: 'فيديو خارجي', document: 'مستند خارجي', other: 'رابط خارجي' };
+const EXT: Record<string, ExternalType> = {
+  jpg: 'image', jpeg: 'image', png: 'image', gif: 'image', webp: 'image', avif: 'image',
+  mp4: 'video', webm: 'video', mov: 'video', m4v: 'video',
+  pdf: 'document', doc: 'document', docx: 'document', xls: 'document', xlsx: 'document', ppt: 'document', pptx: 'document', txt: 'document', odt: 'document',
+};
+const DOC_HOSTS = new Set(['docs.google.com']);
+const ID_RE = /^[A-Za-z0-9_-]{10,}$/;
+const KEY_RE = /^[A-Za-z0-9_-]{6,40}$/;
+/** Suffixes that never name a public site (home networks, reserved test names). A bare IP or a one-label host is refused separately. */
+const PRIVATE_SUFFIX = /\.(local|localhost|internal|lan|home|corp|test|invalid|example|intranet|private)$/;
+const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_eid|igshid)$/i;
+
 
 export function parseMediaLink(raw: string): ParsedLink | InvalidLink {
   const text = (raw ?? '').trim();
@@ -78,16 +98,72 @@ export function parseMediaLink(raw: string): ParsedLink | InvalidLink {
     };
   }
 
-  if (DRIVE_HOSTS.has(host)) {
-    const file = path.match(/^\/file\/d\/([A-Za-z0-9_-]{10,})/);
-    const folder = path.match(/^\/drive\/folders\/([A-Za-z0-9_-]{10,})/);
-    if (file) return { ok: true, kind: 'google_drive_file', id: file[1], embeddable: true, url: `https://drive.google.com/file/d/${file[1]}/view`, embedUrl: `https://drive.google.com/file/d/${file[1]}/preview`, label: KIND_LABELS.google_drive_file };
-    if (folder) return { ok: true, kind: 'google_drive_folder', id: folder[1], embeddable: false, url: `https://drive.google.com/drive/folders/${folder[1]}`, label: KIND_LABELS.google_drive_folder };
-    return { ok: false, error: 'رابط Google Drive غير مدعوم (ملف أو مجلد فقط)' };
+  if (DRIVE_HOSTS.has(host)) return parseDrive(u);
+  if (DOC_HOSTS.has(host)) return parseGoogleDoc(u);
+  if (host === 'google.com' || host.endsWith('.google.com') || host.endsWith('.googleusercontent.com')) {
+    return { ok: false, error: 'رابط Google غير مدعوم (Drive أو Docs أو Sheets أو Slides فقط)' };
   }
-
-  return { ok: false, error: 'المنصة غير مدعومة (فيسبوك، يوتيوب، Google Drive)' };
+  return parseExternal(u);
 }
+
+/** Drive links come in many shapes (/file/d/, /open?id=, /uc?id=, /drive/u/0/folders/, /folderview?id=). All are reduced to one canonical form, so the same file cannot be registered twice. */
+function parseDrive(u: URL): ParsedLink | InvalidLink {
+  const path = u.pathname;
+  const fileId = path.match(/^\/file\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/)?.[1]
+    ?? (path === '/open' || path === '/uc' ? u.searchParams.get('id') : null);
+  const folderId = path.match(/^\/drive\/(?:u\/\d+\/|mobile\/)?folders\/([A-Za-z0-9_-]{10,})/)?.[1]
+    ?? (path === '/folderview' || path === '/embeddedfolderview' ? u.searchParams.get('id') : null);
+  const key = u.searchParams.get('resourcekey');
+  const rk = key && KEY_RE.test(key) ? `?resourcekey=${key}` : '';   // older shared files need their resource key to open
+  if (fileId && ID_RE.test(fileId) && !folderId) {
+    return { ok: true, kind: 'google_drive_file', id: fileId, embeddable: true, url: `https://drive.google.com/file/d/${fileId}/view${rk}`, embedUrl: `https://drive.google.com/file/d/${fileId}/preview${rk}`, label: KIND_LABELS.google_drive_file };
+  }
+  if (folderId && ID_RE.test(folderId)) {
+    // The official folder viewer lists the contents only to people who may see the folder; it is not an API call and needs no sign-in to this system.
+    return { ok: true, kind: 'google_drive_folder', id: folderId, embeddable: true, url: `https://drive.google.com/drive/folders/${folderId}${rk}`, embedUrl: `https://drive.google.com/embeddedfolderview?id=${folderId}#list`, label: KIND_LABELS.google_drive_folder };
+  }
+  return { ok: false, error: 'رابط Google Drive غير مدعوم (ملف أو مجلد فقط)' };
+}
+
+const DOC_KINDS = { document: ['google_doc', 'document'], spreadsheets: ['google_sheet', 'spreadsheets'], presentation: ['google_slides', 'presentation'] } as const;
+function parseGoogleDoc(u: URL): ParsedLink | InvalidLink {
+  const m = u.pathname.match(/^\/(document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/(e\/)?([A-Za-z0-9_-]{10,})/);
+  if (!m) return { ok: false, error: 'رابط Google Docs غير مدعوم (مستند أو جدول أو عرض فقط، وليس النماذج)' };
+  if (m[2]) return { ok: false, error: 'روابط «النشر على الويب» غير مدعومة؛ استخدم رابط المشاركة من زر «مشاركة»' };
+  const [kind, seg] = DOC_KINDS[m[1] as keyof typeof DOC_KINDS]; const id = m[3];
+  return { ok: true, kind, id, embeddable: true, url: `https://docs.google.com/${seg}/d/${id}/edit`, embedUrl: `https://docs.google.com/${seg}/d/${id}/preview`, label: KIND_LABELS[kind] };
+}
+
+/** Any other public https page or file. Never embedded and never loaded by this system: it is shown as a link only, so a visitor's address is not passed to a third party until they choose to open it. */
+function parseExternal(u: URL): ParsedLink | InvalidLink {
+  const host = u.hostname.toLowerCase();
+  if (u.port) return { ok: false, error: 'المنافذ غير مسموحة في الروابط الخارجية' };
+  if (host.startsWith('[') || /^[0-9.]+$/.test(host)) return { ok: false, error: 'عناوين IP غير مسموحة؛ استخدم اسم موقع' };
+  if (!host.includes('.') || PRIVATE_SUFFIX.test(host) || host.endsWith('.')) return { ok: false, error: 'الرابط لا يشير إلى موقع عام' };
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) return { ok: false, error: 'اسم الموقع غير صالح' };
+  const keep = [...u.searchParams].filter(([k]) => !TRACKING.test(k));
+  const search = keep.length ? `?${new URLSearchParams(keep).toString()}` : '';
+  const url = `https://${host}${u.pathname}${search}`;
+  const ext = u.pathname.split('.').pop()?.toLowerCase() ?? '';
+  const externalType: ExternalType = u.pathname.includes('.') ? (EXT[ext] ?? 'other') : 'other';
+  return { ok: true, kind: 'external_link', url, embeddable: false, label: `${EXTERNAL_LABELS[externalType]} — ${host}`, externalType };
+}
+
+/** Why a link may not show as expected, in plain Arabic, so the author is not surprised at review time. */
+export function linkAdvice(link: ParsedLink): string | null {
+  switch (link.kind) {
+    case 'google_drive_file': return 'تأكد أن المشاركة «أي شخص لديه الرابط — عارض»؛ إن كان الملف خاصًا سيظهر للزائر طلب الوصول بدل المحتوى.';
+    case 'google_drive_folder': return 'يعرض المجلد محتوياته فقط إن كان مشاركًا «أي شخص لديه الرابط». لا يُعرض محتوى المجلدات الخاصة، ولا يقرأ النظام حساب Drive ولا يطلب صلاحية عليه.';
+    case 'google_doc': case 'google_sheet': case 'google_slides': return 'يُعرض المستند للقراءة فقط وبشرط مشاركته «أي شخص لديه الرابط». التعديلات اللاحقة في المستند الأصلي تظهر في العرض دون مراجعة؛ للمحتوى الرسمي ارفع نسخة PDF.';
+    case 'external_link': return 'رابط خارجي يُعرض كرابط فقط ولا يُحمَّل داخل الموقع. المحتوى على موقع آخر قد يتغير أو يُحذف بعد الاعتماد.';
+    default: return null;
+  }
+}
+
+/** True when the link can stand as a document attachment. */
+export const isDocumentLink = (l: ParsedLink) => l.kind.startsWith('google_drive') || l.kind === 'google_doc' || l.kind === 'google_sheet' || l.kind === 'google_slides' || (l.kind === 'external_link' && l.externalType === 'document');
+/** True when the link can stand as the video of video content (a Drive file or external video file is the author's claim; the reviewer sees the preview before approving). */
+export const isVideoLink = (l: ParsedLink) => /video|reel|short/.test(l.kind) || l.kind === 'google_drive_file' || (l.kind === 'external_link' && l.externalType === 'video');
 
 /** Frame hosts allowed in `<iframe src>` — used by the embed component and tested. */
 export function isAllowedEmbedUrl(url: string): boolean {
@@ -97,7 +173,9 @@ export function isAllowedEmbedUrl(url: string): boolean {
     return (
       (u.hostname === 'www.youtube-nocookie.com' && u.pathname.startsWith('/embed/')) ||
       (u.hostname === 'www.facebook.com' && u.pathname.startsWith('/plugins/')) ||
-      (u.hostname === 'drive.google.com' && /^\/file\/d\/[A-Za-z0-9_-]+\/preview$/.test(u.pathname))
+      (u.hostname === 'drive.google.com' && /^\/file\/d\/[A-Za-z0-9_-]+\/preview$/.test(u.pathname)) ||
+      (u.hostname === 'drive.google.com' && u.pathname === '/embeddedfolderview' && /^[A-Za-z0-9_-]{10,}$/.test(u.searchParams.get('id') ?? '')) ||
+      (u.hostname === 'docs.google.com' && /^\/(document|spreadsheets|presentation)\/d\/[A-Za-z0-9_-]+\/preview$/.test(u.pathname))
     );
   } catch { return false; }
 }
