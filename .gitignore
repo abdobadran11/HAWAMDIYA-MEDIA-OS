@@ -12,3 +12,4 @@ app/dev-dist/
 app/coverage/
 app/test-results/
 app/playwright-report/
+.local-supabase/

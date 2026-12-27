@@ -10,7 +10,7 @@
 5. جرّب على مشروع Supabase مؤقت (Branch أو مشروع تجريبي) قبل الإنتاج.
 
 ## التطبيق
-بالترتيب 0001 ← 0010، من SQL Editor أو `supabase db push` بعد اعتماد المالك. ثم أنشئ أول مدير بعد تسجيل حسابك:
+بالترتيب 0001 ← 0013، من SQL Editor أو `supabase db push` بعد اعتماد المالك. ثم أنشئ أول مدير بعد تسجيل حسابك:
 ```sql
 -- يُنفَّذ مرة واحدة في SQL Editor بصلاحية المالك (غير متاح لـ anon/authenticated)
 select public.bootstrap_first_admin('<uuid حساب أمين الإعلام من auth.users>');
@@ -18,7 +18,7 @@ select public.bootstrap_first_admin('<uuid حساب أمين الإعلام من
 الدالة ترفض العمل إن وُجد أمين إعلام نشط، وتسجّل العملية في `audit_log`.
 
 ## الرجوع (عكس الترتيب)
-`supabase/rollback/20261217000010_down.sql` ← `…0009_down.sql` ← `…0008_down.sql` ← `…0007_down.sql` ← `…0006_down.sql` ← `…0004_down.sql` ← `…0003_down.sql` ← `…0001_down.sql`. الرجوع **يحذف بيانات** الجداول الجديدة (الاعتمادات، القرارات، الأدوار، سجل التدقيق) فصدّرها أولًا، ويعيد سياسات V1 المعروفة بثغراتها. مختبَر آليًا: الرجوع ثم إعادة التطبيق.
+`20261227000013_down.sql` (يرفض العمل إن وُجدت بيانات لأبو النمرس) ← `20261217000012_down.sql` ← `…0011_down.sql` ← `supabase/rollback/20261217000010_down.sql` ← `…0009_down.sql` ← `…0008_down.sql` ← `…0007_down.sql` ← `…0006_down.sql` ← `…0004_down.sql` ← `…0003_down.sql` ← `…0001_down.sql`. الرجوع **يحذف بيانات** الجداول الجديدة (الاعتمادات، القرارات، الأدوار، سجل التدقيق) فصدّرها أولًا، ويعيد سياسات V1 المعروفة بثغراتها. مختبَر آليًا: الرجوع ثم إعادة التطبيق.
 
 ## بعد التطبيق
 أعد تشغيل مراجعة القراءة فقط (انظر `SUPABASE_REVIEW.md`) وتأكد أن `anon` لا يقرأ أي جدول أساسي.
@@ -41,3 +41,6 @@ select public.bootstrap_first_admin('<uuid حساب أمين الإعلام من
 - `app_docs_state_guard` أُعيد تعريفه بنسخة من 0007 مع انتقالات جديدة (approved/scheduled/published → in_review، unpublished → approved).
 - العرض العام `public_content` يضيف أعمدة: category, tags, cover, pinned, breaking (قائمة بيضاء).
 - الرجوع يحذف المحرس ويعيد دالة 0007 وعرض 0006. مختبَر: رجوع ثم إعادة تطبيق.
+
+## تجربة كاملة على Supabase حقيقي محلي
+`bash scripts/local-supabase/up.sh` ثم `cd app && npm run test:real`. يتطلب Docker (في جلسة سحابية: شغّل `dockerd &`).

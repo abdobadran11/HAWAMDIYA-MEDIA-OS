@@ -82,6 +82,21 @@ describe('creating and editing', () => {
     expect(() => act.content.create({ ...base, title: 'ثالث', links: [links[2], links[2]] })).toThrow(/مكرر/);
     expect(() => act.content.edit(c.id, { links })).not.toThrow(); // re-saving its own links is fine
   });
+  it('content from Drive, Google documents and external links goes through review, approval and publication; the public sees links and previews, never the author guidance or an unreviewed change', () => {
+    const ID = '1AbCdEfGhIjKlMnOpQr';
+    const { st, act } = mk();
+    const id = publish(act, { type: 'document', title: 'ملف ختامي بروابط متنوعة', links: [`https://drive.google.com/drive/folders/${ID}?usp=sharing`, `https://docs.google.com/document/d/${ID}/edit`, 'https://example.org/files/report.pdf?utm_source=x'] });
+    const pub = publicContent(st.db, ['document'], NOW).find((c) => c.id === id)!;
+    expect(pub.media.map((m) => m.kind)).toEqual(['google_drive_folder', 'google_doc', 'external_link']);
+    expect(pub.media[0]).toMatchObject({ embedUrl: `https://drive.google.com/embeddedfolderview?id=${ID}#list`, url: `https://drive.google.com/drive/folders/${ID}` });
+    expect(pub.media[2]).toMatchObject({ url: 'https://example.org/files/report.pdf', externalType: 'document', embeddable: false });
+    expect(JSON.stringify(pub)).not.toMatch(/أي شخص لديه الرابط/);                 // advice is computed in the editor only, never stored or published
+    // swapping a folder for another file is a material change: the approval falls and the item leaves the public site until re-approved
+    as(act, 'u_cw'); act.content.edit(id, { links: [`https://drive.google.com/file/d/${ID}/view`] });
+    expect(get(st, id).status).not.toBe('published'); expect(publicContent(st.db, ['document'], NOW).some((c) => c.id === id)).toBe(false);
+    // the same Drive file written another way is the same file: it cannot be registered again elsewhere
+    expect(() => act.content.create({ ...base, title: 'نسخة ثانية', links: [`https://drive.google.com/open?id=${ID}`] })).toThrow(/مكرر/);
+  });
   it('non-material edits (tags, category) keep an approved/published item live; material edits return it to review and drop its emphasis', () => {
     const { st, act } = mk(); const id = publish(act);
     as(act, 'u_cw'); act.content.edit(id, { tags: ['جديد'], category: 'events' });

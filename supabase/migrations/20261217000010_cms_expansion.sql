@@ -120,17 +120,32 @@ begin
   end if;
   if jsonb_typeof(coalesce(d -> 'media', '[]'::jsonb)) <> 'array' or jsonb_array_length(coalesce(d -> 'media', '[]'::jsonb)) > 10 then raise exception 'media must be an array of at most 10 links' using errcode = '22023'; end if;
   for m in select jsonb_array_elements(coalesce(d -> 'media', '[]'::jsonb)) loop
-    if jsonb_typeof(m) <> 'object' or length(coalesce(m ->> 'url', '')) > 2048 or coalesce(m ->> 'url', '') ~ '[^A-Za-z0-9._~:/?#@!$&()*+,;=%-]'
-       or (coalesce(m ->> 'url', '') !~ '^https://(www\.|m\.|web\.)?(facebook\.com|fb\.com|youtube\.com|drive\.google\.com)/.' and coalesce(m ->> 'url', '') !~ '^https://(fb\.watch|youtu\.be)/.') then
+    if jsonb_typeof(m) <> 'object' or length(coalesce(m ->> 'url', '')) > 2048 or coalesce(m ->> 'url', '') ~ '[^A-Za-z0-9._~:/?#@!$&()*+,;=%-]' then
       raise exception 'media link must be an https link on an allowed host' using errcode = '22023';
+    end if;
+    if coalesce(m ->> 'kind', '') not in ('facebook_video','facebook_reel','facebook_post','facebook_page','youtube_video','youtube_short','google_drive_file','google_drive_folder','google_doc','google_sheet','google_slides','external_link') then
+      raise exception 'unknown media link kind' using errcode = '22023';
+    end if;
+    -- Platform links must be on the platform's own host. An external link may be any public https host: a named site (no IP, no port, no credentials, no home-network or reserved suffix), and it is never embedded.
+    if not (
+         coalesce(m ->> 'url', '') ~ '^https://(www\.|m\.|web\.)?(facebook\.com|fb\.com|youtube\.com|drive\.google\.com|docs\.google\.com)/.'
+         or coalesce(m ->> 'url', '') ~ '^https://(fb\.watch|youtu\.be)/.'
+         or (m ->> 'kind' = 'external_link'
+             and coalesce(m ->> 'url', '') ~ '^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}(/|$)'
+             and coalesce(m ->> 'url', '') !~ '^https://[^/?#]*\.(local|localhost|internal|lan|home|corp|test|invalid|example|intranet|private)(/|$|\?)')
+       ) then
+      raise exception 'media link must be an https link on an allowed host' using errcode = '22023';
+    end if;
+    if m ->> 'kind' = 'external_link' and (nullif(m ->> 'embedUrl', '') is not null or coalesce(m ->> 'externalType', 'other') not in ('image','video','document','other')) then
+      raise exception 'an external link is never embedded' using errcode = '22023';
     end if;
     if nullif(m ->> 'embedUrl', '') is not null
        and (length(m ->> 'embedUrl') > 2048 or m ->> 'embedUrl' ~ '[^A-Za-z0-9._~:/?#@!$&()*+,;=%-]'
-            or m ->> 'embedUrl' !~ '^https://(www\.youtube-nocookie\.com/embed/|www\.facebook\.com/plugins/|drive\.google\.com/file/d/).') then
+            or m ->> 'embedUrl' !~ '^https://(www\.youtube-nocookie\.com/embed/|www\.facebook\.com/plugins/|drive\.google\.com/(file/d/|embeddedfolderview\?id=)|docs\.google\.com/(document|spreadsheets|presentation)/d/).') then
       raise exception 'embed must use an official embed host' using errcode = '22023';
     end if;
   end loop;
-  if t in ('video', 'reel') and not exists (select 1 from jsonb_array_elements(coalesce(d -> 'media', '[]'::jsonb)) x where x ->> 'kind' ~ 'video|reel|short') and new_s <> 'draft' then
+  if t in ('video', 'reel') and not exists (select 1 from jsonb_array_elements(coalesce(d -> 'media', '[]'::jsonb)) x where (x ->> 'kind' ~ 'video|reel|short|google_drive_file' or (x ->> 'kind' = 'external_link' and x ->> 'externalType' = 'video'))) and new_s <> 'draft' then
     raise exception 'video content needs a video link' using errcode = '22023';
   end if;
   if jsonb_typeof(coalesce(d -> 'relatedEventIds', '[]'::jsonb)) <> 'array' or jsonb_array_length(coalesce(d -> 'relatedEventIds', '[]'::jsonb)) > 10 then raise exception 'too many related events' using errcode = '22023'; end if;
