@@ -16,6 +16,8 @@ export interface Account {
   twoFactor: boolean;     // required for leadership in Stable (Supabase MFA)
   skills: string[];
   createdAt: ISODate;
+  units?: string[];         // secretariats the person belongs to (both = central management); shared backend only
+  requestedUnit?: string;   // what an applicant asked for; grants nothing
 }
 
 /* ───────── approvals ───────── */

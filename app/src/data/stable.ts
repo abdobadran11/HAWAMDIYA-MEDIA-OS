@@ -21,13 +21,13 @@ export interface AuthClient {
       challengeAndVerify(p: { factorId: string; code: string }): PromiseLike<{ error: Err }>;
     };
   };
-  from(table: 'users' | 'user_roles'): { select(cols: string): PromiseLike<{ data: Record<string, unknown>[] | null; error: Err }> };
+  from(table: 'users' | 'user_roles' | 'unit_members'): { select(cols: string): PromiseLike<{ data: Record<string, unknown>[] | null; error: Err }> };
 }
 
 const STATUSES: AccountStatus[] = ['pending', 'active', 'suspended', 'banned', 'rejected'];
 
 /** Pure mapping from the identity tables to app accounts. Unknown roles/statuses are dropped, never trusted. */
-export function mapAccounts(users: Record<string, unknown>[], roleRows: Record<string, unknown>[], myId: string, myEmail: string): Account[] {
+export function mapAccounts(users: Record<string, unknown>[], roleRows: Record<string, unknown>[], myId: string, myEmail: string, unitRows: Record<string, unknown>[] = []): Account[] {
   const byUser = new Map<string, RoleKey[]>();
   for (const r of roleRows) {
     const k = r.role_key as RoleKey;
@@ -40,21 +40,35 @@ export function mapAccounts(users: Record<string, unknown>[], roleRows: Record<s
     return {
       id, name: String(u.name ?? ''), email: id === myId ? myEmail : '', orgTitle: String(u.org_title ?? u.title ?? ''),
       roles: status === 'active' ? byUser.get(id) ?? [] : [], status, twoFactor: false,
-      skills: Array.isArray(u.skills) ? (u.skills as unknown[]).map(String) : [],
+      skills: Array.isArray(u.skills) ? (u.skills as unknown[]).map(String) : [], createdAt: String(u.created_at ?? ''),
+      statusReason: u.status_reason ? String(u.status_reason) : undefined, requestedUnit: u.requested_unit ? String(u.requested_unit) : undefined,
+      units: unitRows.filter((m) => String(m.user_id) === id).map((m) => String(m.unit_id)),
     } as Account;
   });
 }
 
-export type SignInResult = { ok: true; needsMfa: boolean; factorId?: string; userId?: string } | { ok: false; error: string };
+export type SignInResult = { ok: true; needsMfa: boolean; /** leadership without an authenticator yet: must add one now */ needsEnroll?: boolean; factorId?: string; userId?: string } | { ok: false; error: string };
 
-export async function signInStable(client: AuthClient, store: Store, gateway: DataGateway, email: string, password: string): Promise<SignInResult> {
+export async function signInStable(client: AuthClient, store: Store, gateway: DataGateway, email: string, password: string, opts: { enroll?: boolean } = {}): Promise<SignInResult> {
   const { data, error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
   if (error || !data.user) return { ok: false, error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' };
-  const [u, r] = await Promise.all([client.from('users').select('*'), client.from('user_roles').select('user_id, role_key')]);
-  if (u.error || r.error) { await client.auth.signOut(); return { ok: false, error: 'تعذر تحميل بيانات الحساب' }; }
-  const accounts = mapAccounts(u.data ?? [], r.data ?? [], data.user.id, data.user.email ?? email);
-  const me = accounts.find((a) => a.id === data.user!.id);
-  if (!me || me.status !== 'active') { await client.auth.signOut(); return { ok: false, error: me?.status === 'pending' ? 'حسابك قيد المراجعة' : 'الحساب غير نشط' }; }
+  return openSession(client, store, gateway, { id: data.user.id, email: data.user.email ?? email }, opts);
+}
+
+/** Identity as the database lets this person see it. Null when it cannot be read. */
+export async function loadAccounts(client: AuthClient, myId: string, myEmail: string): Promise<Account[] | null> {
+  const [u, r, m] = await Promise.all([client.from('users').select('*'), client.from('user_roles').select('user_id, role_key'), client.from('unit_members').select('user_id, unit_id')]);
+  if (u.error || r.error || m.error) return null;
+  return mapAccounts(u.data ?? [], r.data ?? [], myId, myEmail, m.data ?? []);
+}
+const statusMessage = (a?: Account) => (a?.status === 'pending' ? 'حسابك قيد المراجعة' : a?.status === 'rejected' ? `لم يُقبل طلب انضمامك${a.statusReason ? `: ${a.statusReason}` : ''}` : 'الحساب غير نشط');
+
+/** Everything after the password (or a restored session): account state, second factor for leadership, then data. */
+export async function openSession(client: AuthClient, store: Store, gateway: DataGateway, user: { id: string; email: string }, opts: { enroll?: boolean } = {}): Promise<SignInResult> {
+  const accounts = await loadAccounts(client, user.id, user.email);
+  if (!accounts) { await client.auth.signOut(); return { ok: false, error: 'تعذر تحميل بيانات الحساب' }; }
+  const me = accounts.find((a) => a.id === user.id);
+  if (!me || me.status !== 'active') { await client.auth.signOut(); return { ok: false, error: statusMessage(me) }; }
 
   // leadership must hold an AAL2 (TOTP-verified) session before any data is loaded
   if (me.roles.some(isLeadershipRole)) {
@@ -62,6 +76,7 @@ export async function signInStable(client: AuthClient, store: Store, gateway: Da
     if (aal.error || aal.data?.currentLevel !== 'aal2') {
       const f = await client.auth.mfa.listFactors();
       const factor = f.data?.totp.find((x) => x.status === 'verified');
+      if (!factor && opts.enroll) return { ok: true, needsMfa: true, needsEnroll: true, userId: me.id };
       if (!factor) { await client.auth.signOut(); return { ok: false, error: 'حسابات القيادة تتطلب تفعيل المصادقة الثنائية أولًا' }; }
       // the AAL1 session is kept only to complete the TOTP challenge; no data has been loaded into the app
       return { ok: true, needsMfa: true, factorId: factor.id, userId: me.id };
@@ -84,9 +99,8 @@ export async function verifyMfaStable(client: AuthClient, store: Store, gateway:
   if (v.error) return { ok: false, error: 'رمز التحقق غير صحيح' };
   const aal = await client.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal.error || aal.data?.currentLevel !== 'aal2') { await client.auth.signOut(); return { ok: false, error: 'تعذر رفع مستوى الجلسة' }; }
-  const [u, r] = await Promise.all([client.from('users').select('*'), client.from('user_roles').select('user_id, role_key')]);
-  if (u.error || r.error) { await client.auth.signOut(); return { ok: false, error: 'تعذر تحميل بيانات الحساب' }; }
-  const accounts = mapAccounts(u.data ?? [], r.data ?? [], userId, '');
+  const accounts = await loadAccounts(client, userId, '');
+  if (!accounts) { await client.auth.signOut(); return { ok: false, error: 'تعذر تحميل بيانات الحساب' }; }
   if (!accounts.some((a) => a.id === userId && a.status === 'active')) { await client.auth.signOut(); return { ok: false, error: 'الحساب غير نشط' }; }
   await completeSignIn(store, gateway, accounts, userId);
   return { ok: true, needsMfa: false };

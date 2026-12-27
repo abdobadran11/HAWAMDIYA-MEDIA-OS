@@ -33,7 +33,7 @@ function fakeClient(rows: { collection: string; id: string; data: unknown }[], f
   const err = (m: string) => ({ error: { message: m } });
   const client: DocClient = {
     from: () => ({
-      select: () => ({ range: async (from: number, to: number) => (fail === 'select' ? { data: null, error: { message: 'denied' } } : { data: rows.slice(from, to + 1), error: null }) }),
+      select: () => ({ order: () => ({ order: () => ({ range: async (from: number, to: number) => (fail === 'select' ? { data: null, error: { message: 'denied' } } : { data: rows.slice(from, to + 1), error: null }) }) }) }),
       update: (v) => ({ eq: (_c, coll) => ({ eq: (_i, id) => ({ select: async () => {
         calls.push(`update:${coll}:${id}`);
         if (fail === 'update') return { data: null, error: { message: 'rls' } };

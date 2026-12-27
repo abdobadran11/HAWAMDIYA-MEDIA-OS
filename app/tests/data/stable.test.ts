@@ -19,7 +19,7 @@ function client(o: { users: Record<string, unknown>[]; roles: Record<string, unk
         challengeAndVerify: async () => { if (o.badCode) return { error: { message: 'x' } }; level = 'aal2'; return { error: null }; },
       },
     },
-    from: (t) => ({ select: async () => ({ data: t === 'users' ? o.users : o.roles, error: null }) }),
+    from: (t) => ({ select: async () => ({ data: t === 'users' ? o.users : t === 'user_roles' ? o.roles : [], error: null }) }),
   };
   return { c, log };
 }

@@ -1,3 +1,4 @@
+import { UNITS } from '@/core/units';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
@@ -156,8 +157,11 @@ const APP_NAV: { group: string; items: NavItem[] }[] = [
   ] },
 ];
 
+/** Screens whose data is not on the shared backend yet: hidden there, so nobody enters work that only their browser would keep. */
+const NOT_SHARED = ['/app/decisions', '/app/site', '/app/design', '/app/legal', '/app/support', '/app/help', '/app/status', '/app/backup', '/app/developer', '/app/demo'];
+
 export function AppLayout() {
-  const { me, db, can, act, run, mode } = useApp();
+  const { me, db, can, act, run, mode, team, runAsync } = useApp();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = usePageTransition();
@@ -171,7 +175,7 @@ export function AppLayout() {
   const sidebar = (
     <nav aria-label="القائمة الجانبية" className="space-y-5">
       {APP_NAV.map((g) => {
-        const items = g.items.filter((i) => allowed(i.perm) && (!i.previewOnly || mode === 'preview'));
+        const items = g.items.filter((i) => allowed(i.perm) && (!i.previewOnly || mode === 'preview') && !(team && NOT_SHARED.includes(i.to)));
         if (!items.length) return null;
         return (
           <div key={g.group}>
@@ -210,9 +214,11 @@ export function AppLayout() {
                 </select>
               </>
             )}
+            {team && (me.units?.length ?? 0) > 1 && <><label className="sr-only" htmlFor="work-unit">الأمانة التي تُضاف إليها الأعمال الجديدة</label>
+              <select id="work-unit" className="input !min-h-0 !py-1 !w-auto text-xs" value={team.gateway.workUnit ?? ''} onChange={(e) => team.setWorkUnit(e.target.value)}>{UNITS.filter((u) => me.units!.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></>}
             <ThemeToggle />
-            <Link to="/app/profile" className="btn btn-ghost !min-h-0 !py-1.5 text-xs hidden sm:inline-flex"><UserCircle size={16} />{me.orgTitle}</Link>
-            <button className="btn btn-ghost !min-h-0 !p-2" aria-label="تسجيل الخروج" onClick={() => run(() => { act.auth.logout(); nav('/login', { replace: true }); })}><LogOut size={18} /></button>
+            <Link to="/app/profile" aria-label={`حسابي: ${me.name}`} className="btn btn-ghost !min-h-0 !py-1.5 text-xs hidden sm:inline-flex"><UserCircle size={16} />{me.orgTitle || me.name}</Link>
+            <button className="btn btn-ghost !min-h-0 !p-2" aria-label="تسجيل الخروج" onClick={() => team ? void runAsync(() => team.signOut()) : run(() => { act.auth.logout(); nav('/login', { replace: true }); })}><LogOut size={18} /></button>
           </div>
         </div>
       </header>
@@ -223,7 +229,8 @@ export function AppLayout() {
           {mode === 'preview' && <p className="text-[11px] text-red-300 mt-2 px-3">Preview: بيانات صناعية</p>}
         </aside>
         {open && <div className="lg:hidden fixed inset-0 z-30 top-16 bg-black/60" onClick={() => setOpen(false)}><aside className="w-72 max-w-[85%] h-full overflow-auto p-4" style={{ background: 'rgb(var(--c-paper))' }} onClick={(e) => e.stopPropagation()}>{sidebar}</aside></div>}
-        <main id="main" ref={ref} className="flex-1 min-w-0 p-4 md:p-6 max-w-7xl"><Outlet /></main>
+        <main id="main" ref={ref} className="flex-1 min-w-0 p-4 md:p-6 max-w-7xl">{team && NOT_SHARED.some((p) => pathname.startsWith(p))
+          ? <div className="glass p-8 text-center"><h1 className="text-xl font-black mb-1">غير متاح في النسخة المشتركة بعد</h1><p className="text-muted text-sm">هذا القسم يعمل في النسخة التجريبية فقط، ولم يُربط بالخادم بعد.</p></div> : <Outlet />}</main>
       </div>
     </div>
   );

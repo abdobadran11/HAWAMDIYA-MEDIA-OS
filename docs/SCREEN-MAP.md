@@ -21,6 +21,7 @@
 | `/calendar` | CalendarPublic | `src/pages/public/pages` | — | `content`، `site` |
 | `/stats` | StatsPublic | `src/pages/public/pages` | — | `content`، `site` |
 | `/login` | Login | `src/pages/Auth` | — | `invitations`، `roles` |
+| `/signup` | SignupPage | `—` | — | — |
 | `/invite/:id` | AcceptInvite | `src/pages/Auth` | — | `invitations`، `roles` |
 
 ## شاشات التطبيق (تتطلب تسجيل دخول)
@@ -29,7 +30,7 @@
 | `/app` | Dashboard | `src/pages/app/Dashboard` | حساب نشط | `approvals`، `calendar`، `finance`، `gear`، `podcast`، `roles`، `tasks` |
 | `/app/search` | SearchPage | `src/pages/app/Search` | حساب نشط | — |
 | `/app/notifications` | Notifications | `src/pages/app/Notifications` | حساب نشط | `types` |
-| `/app/profile` | Profile | `src/pages/app/Profile` | حساب نشط | `roles` |
+| `/app/profile` | ProfilePage | `—` | حساب نشط | — |
 | `/app/demo` | Demo | `src/pages/app/Demo` | حساب نشط | `roles` |
 | `/app/updates` | Updates | `src/pages/app/Updates` | حساب نشط | `releases`، `updates` |
 | `/app/legal` | Legal | `src/pages/app/Legal` | `legal.view` | `legal` |
@@ -54,7 +55,7 @@
 | `/app/kb` | Kb | `src/pages/app/Kb` | `kb.read_internal` | `arabic`، `types` |
 | `/app/team` | Team | `src/pages/app/Team` | `team.view` أو `training.view` | `roles`، `tasks` |
 | `/app/reports` | Reports | `src/pages/app/Reports` | `reports.view` | `report` |
-| `/app/admin` | Admin | `src/pages/app/Admin` | `accounts.review` أو `audit.view` | `invitations`، `roles` |
+| `/app/admin` | AdminPage | `—` | `accounts.review` أو `audit.view` | — |
 
 ## اتجاه الاعتماديات بين الطبقات (يفرضه اختبار `tests/architecture.test.ts`)
 ```

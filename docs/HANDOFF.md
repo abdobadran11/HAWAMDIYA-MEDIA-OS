@@ -115,3 +115,11 @@ Update this file at the end of every working session.
 - Earlier notes said Docker/Postgres were unavailable in the cloud session. That was wrong: `dockerd &` starts it.
 - Unit rules: a person's reach = rows in `unit_members`; both rows = central. A central person must put `unit` in the document. `shared` is written by central people only. Never widen a RESTRICTIVE policy to fix a failing flow.
 - NEXT: (1) app: `unit` on documents and accounts, unit filter in the store, public page per unit; (2) wire `supabase-js` to login/sign-up/approval in the Stable-type build (`data/stable.ts`, `pages/Auth.tsx` still shows "not enabled"); approvals are NOT in `DOC_COLLECTIONS` and need mapping to `request_approval`/`decide_approval`; (3) SEO prerender. Hosting waits for the owner (T38).
+
+## Update (2026-12-27, batch 20 — shared version client)
+- Batch 19 merged (PR #40). This batch: `feature/team-backend-client`. Build: `VITE_STABLE_BACKEND=enabled VITE_SUPABASE_URL=… VITE_SUPABASE_ANON_KEY=… npx vite build --mode team --outDir dist-team`.
+- Try it: `dockerd &`, `bash scripts/local-supabase/up.sh`, `cd app && npm run test:e2e:team` (fresh stack each run).
+- Approvals are translated to RPCs in `data/approvalSync.ts`; ids are issued by the database, so the store reloads after an approval write.
+- `NOT_SHARED` in `app/layouts.tsx` lists screens still local-only. Connect one, then remove it from the list.
+- The first administrator: `select public.bootstrap_first_admin('<uuid>')` in the SQL editor. The first secretary-general can only be granted from the SQL editor as well: no screen may create leadership without leadership.
+- NEXT: (1) hosted project: apply 0001–0013 to the NEW project only, never `cjpdmewpzzjtogxyibro`; (2) deploy path for the shared build, separate from `/preview/`; (3) Storage uploads; (4) public page per unit, SEO.

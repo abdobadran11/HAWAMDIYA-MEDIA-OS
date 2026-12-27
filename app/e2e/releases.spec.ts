@@ -1,12 +1,16 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, loginAs } from './fixtures';
+
+// the default list keeps moving with every batch: always look for the newest note, never a fixed number
+const newest = (JSON.parse(readFileSync(new URL('../src/data/releaseNotes.json', import.meta.url), 'utf8')) as { notes: { batch: string }[] }).notes[0].batch;
 
 test.describe('مركز التحديثات: ما الجديد وحالة migrations', () => {
   test('الفلترة بالمجال والبحث تعمل، وحالة migrations صريحة بأنها غير مطبقة على الإنتاج', async ({ page }) => {
     await loginAs(page, 'u_mh');
     await page.goto('/#/app/updates');
     const list = page.getByRole('list', { name: 'سجل الإصدارات' });
-    await expect(list.getByTestId('release-13')).toBeVisible();
+    await expect(list.getByTestId(`release-${newest}`)).toBeVisible();
     await page.getByRole('button', { name: /عرض كل الإصدارات/ }).click();   // the default view shows only the newest few, which move on with every batch
     await expect(list.getByTestId('release-11')).toBeVisible();
     await page.getByLabel('المجال').selectOption('security');
@@ -26,7 +30,7 @@ test.describe('مركز التحديثات: ما الجديد وحالة migrati
     await loginAs(page, 'u_mh');
     await page.goto('/#/app/updates');
     const list = page.getByRole('list', { name: 'سجل الإصدارات' });
-    await expect(list.getByTestId('release-15')).toBeVisible();
+    await expect(list.getByTestId(`release-${newest}`)).toBeVisible();
     await expect(list.getByTestId('release-1')).toHaveCount(0);
     await page.getByRole('button', { name: /عرض كل الإصدارات/ }).click();
     await expect(list.getByTestId('release-1')).toBeVisible();

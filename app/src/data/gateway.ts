@@ -1,4 +1,5 @@
 import type { DB } from './db';
+import type { ApprovalOp } from './approvalSync';
 
 /**
  * Data gateway: the seam between the in-memory Store (domain state) and a persistent backend.
@@ -41,13 +42,15 @@ export interface DataGateway {
   /** Everything the signed-in user is allowed to read (the database filters rows by RLS). */
   load(): Promise<Partial<DB>>;
   save(changes: DocChange[]): Promise<void>;
+  /** Present when approvals are shared too; always runs before the documents that depend on them. */
+  saveApprovals?(ops: ApprovalOp[]): Promise<void>;
 }
 
 type Res = { error: { message: string } | null };
 /** The slice of supabase-js used here (so tests can pass a fake without network). */
 export interface DocClient {
   from(table: 'app_docs'): {
-    select(cols: string): { range(from: number, to: number): PromiseLike<{ data: { collection: string; id: string; data: unknown }[] | null; error: { message: string } | null }> };
+    select(cols: string): { order(col: string): { order(col: string): { range(from: number, to: number): PromiseLike<{ data: { collection: string; id: string; data: unknown }[] | null; error: { message: string } | null }> } } };
     update(values: { data: unknown }): { eq(col: string, v: string): { eq(col: string, v: string): { select(cols: string): PromiseLike<Res & { data: unknown[] | null }> } } };
     insert(row: { collection: string; id: string; data: unknown }): PromiseLike<Res>;
     delete(): { eq(col: string, v: string): { eq(col: string, v: string): PromiseLike<Res> } };
@@ -63,7 +66,7 @@ export class SupabaseGateway implements DataGateway {
   async load(): Promise<Partial<DB>> {
     const out: Record<string, unknown[]> = Object.fromEntries(DOC_KEYS.map((k) => [k, []]));
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await this.client.from('app_docs').select('collection,id,data').range(from, from + PAGE - 1);
+      const { data, error } = await this.client.from('app_docs').select('collection,id,data').order('collection').order('id').range(from, from + PAGE - 1);
       if (error) throw new Error(`تعذر تحميل البيانات: ${error.message}`);
       for (const row of data ?? []) {
         const key = KEY_BY_COLLECTION[row.collection];

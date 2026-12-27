@@ -45,6 +45,7 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 
 /** How much of REFERENCE is found in SUSPECT (containment, not symmetric similarity: a copy inside a bigger project still shows). */
 export function compare(ref: ProjectFp, sus: ProjectFp, bg: Background = emptyBackground()): Report {
+  if (ref.schema !== sus.schema) throw new Error(`fingerprints of different schemas cannot be compared (${ref.schema} and ${sus.schema}): fingerprint both again`);
   const susExact = new Set(sus.files.map((f) => f.exact)); const susNorm = new Set(sus.files.map((f) => f.normalized));
   const susShingles = new Set(sus.files.flatMap((f) => f.shingles));
   const susStructs = new Map<string, FileFp>(); sus.files.forEach((f) => f.units.forEach((u) => susStructs.set(u.struct, f)));

@@ -59,7 +59,6 @@ jobs:
         run: |
           bash ../scripts/local-supabase/up.sh
           npm run test:real
-          bash ../scripts/local-supabase/down.sh
       - name: Production build (stable) and preview build
         run: |
           npm run build
@@ -76,6 +75,13 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: E2E (desktop + mobile)
         run: npx playwright test --trace off
+        env:
+          CI: "true"
+      - name: Shared version in separate browsers against a fresh real stack
+        run: |
+          bash ../scripts/local-supabase/up.sh
+          npm run test:e2e:team
+          bash ../scripts/local-supabase/down.sh
         env:
           CI: "true"
       - name: Upload E2E report on failure

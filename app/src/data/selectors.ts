@@ -4,6 +4,7 @@ import { isPublicEpisode } from '@/core/podcast';
 import { canExecute } from '@/core/approvals';
 import type { CalItem, ContentItem, ContentType } from '@/core/types';
 import { APP_MODE } from './store';
+import { publicRemote } from './publicRemote';
 import { publicIdentityOf, resolveActive } from '@/core/design';
 import { bannerLive, COUNTER_LABELS, COUNTER_SOURCE, toPublicBanner, type CounterKey, type HomeSectionId, type PublicBanner } from '@/core/site';
 
@@ -12,9 +13,9 @@ import { bannerLive, COUNTER_LABELS, COUNTER_SOURCE, toPublicBanner, type Counte
  * no authors, approvals, drafts, minutes, attendees, costs or personal data.
  */
 export function publicContent(db: DB, types: ContentType[], now = new Date()): PublicContent[] {
-  if (APP_MODE === 'stable') return [];
-  return db.content.filter((c) => types.includes(c.type) && isPublic(c, now)).map((c) => publicShape(db, c))
-    // pinned first, then newest first
+  const items = APP_MODE === 'stable' ? (publicRemote()?.content ?? []).filter((c) => types.includes(c.type)) : db.content.filter((c) => types.includes(c.type) && isPublic(c, now)).map((c) => publicShape(db, c));
+  // pinned first, then newest first
+  return [...items]
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
 }
 
@@ -52,7 +53,7 @@ export function publicEpisodes(db: DB): PublicEpisode[] {
 
 export interface PublicCalItem { id: string; title: string; kind: CalItem['kind']; startAt: string; endAt: string; place: string }
 export function publicCalendar(db: DB): PublicCalItem[] {
-  if (APP_MODE === 'stable') return [];
+  if (APP_MODE === 'stable') return [...(publicRemote()?.calendar ?? [])].sort((a, b) => a.startAt.localeCompare(b.startAt));
   return db.calendar.filter((c) => c.isPublic && c.status !== 'cancelled' && (!c.requiresApproval || canExecute(db.approvals.find((a) => a.id === c.approvalId))))
     .map((c) => ({ id: c.id, title: c.title, kind: c.kind, startAt: c.startAt, endAt: c.endAt, place: c.place }))
     .sort((a, b) => a.startAt.localeCompare(b.startAt));
@@ -73,7 +74,7 @@ export interface PublicCounter { key: CounterKey; label: string; value: number; 
 export interface PublicSite { sections: HomeSectionId[]; banners: PublicBanner[]; ticker: PublicBanner[]; counters: PublicCounter[]; autoplay: boolean }
 /** Home-page configuration the visitor may see: visible sections in order, approved+live banners, and counters that are real or explicitly synthetic (Preview only). */
 export function publicSite(db: DB, now = new Date()): PublicSite {
-  if (APP_MODE === 'stable') return { sections: [], banners: [], ticker: [], counters: [], autoplay: false };
+  if (APP_MODE === 'stable') return { sections: publicRemote() ? db.site.sections.filter((s) => s.visible).map((s) => s.id) : [], banners: [], ticker: [], counters: [], autoplay: false };
   const live = db.site.banners.filter((b) => bannerLive(b, now));
   const real: Partial<Record<CounterKey, number>> = {
     news: publicContent(db, ['news', 'announcement', 'article', 'press_release'], now).length, events: publicCalendar(db).filter((e) => new Date(e.startAt) >= now).length, episodes: publicEpisodes(db).length,
