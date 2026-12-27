@@ -16,6 +16,7 @@
     "db:gen": "tsx scripts/gen-rbac-sql.ts",
     "test:unit": "vitest run --exclude tests/db --exclude tests/real",
     "test:rls": "vitest run tests/db --hookTimeout 30000",
+    "test:e2e:team": "playwright test -c playwright.team.config.ts",
     "test:real": "REQUIRE_REAL=1 vitest run tests/real",
     "docs:screens": "tsx scripts/gen-screen-map.ts"
   },

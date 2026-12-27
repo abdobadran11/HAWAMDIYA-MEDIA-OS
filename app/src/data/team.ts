@@ -1,0 +1,113 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Account } from '@/core/types';
+import type { RoleKey, AccountStatus } from '@/core/roles';
+import { isUnit } from '@/core/units';
+import { makeActions, type Actions } from './actions';
+import { emptyDb } from './empty';
+import { setPublicRemote } from './publicRemote';
+import { loadAccounts, openSession, signInStable, verifyMfaStable, type AuthClient, type SignInResult } from './stable';
+import { Store } from './store';
+import { TeamGateway } from './teamGateway';
+
+export const MIN_PASSWORD = 10;
+/** Database messages are English and technical; people get the reason in Arabic. */
+const REASONS: [RegExp, string][] = [
+  [/outside your unit|do not belong to unit/i, 'هذا الحساب خارج أمانتك'], [/not authorized|row-level security|permission denied/i, 'غير مصرح لك بهذا الإجراء'],
+  [/own (roles|status|units)|yourself/i, 'لا يجوز تعديل حسابك بنفسك'], [/not awaiting review/i, 'راجع شخص آخر هذا الطلب بالفعل'], [/at least one role/i, 'اختر دورًا واحدًا على الأقل'],
+  [/rate limit|too many/i, 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة'], [/fetch|network/i, 'تعذر الاتصال بالخادم'],
+];
+export const arabicReason = (m: string): string => REASONS.find(([re]) => re.test(m))?.[1] ?? 'تعذر تنفيذ الإجراء على الخادم';
+const check = (r: { error: { message: string } | null }) => { if (r.error) throw new Error(arabicReason(r.error.message)); };
+
+/** The running shared system in one browser: a signed-in session, the data it may see, and the operations on people. */
+export class Team {
+  readonly gateway: TeamGateway; readonly store: Store; readonly act: Actions;
+  /** true after opening a password-recovery link: the only thing offered is choosing a new password */
+  recovering = false;
+  private auth: AuthClient;
+  constructor(readonly sb: SupabaseClient) {
+    this.gateway = new TeamGateway(sb); this.store = new Store({ gateway: this.gateway, db: emptyDb(new Date()) }); this.act = makeActions(this.store);
+    this.auth = sb as unknown as AuthClient;
+  }
+
+  async signUp(f: { name: string; email: string; password: string; unit: string }) {
+    if (f.name.trim().length < 3) throw new Error('اكتب اسمك الكامل');
+    if (!isUnit(f.unit)) throw new Error('اختر الأمانة التي تنتمي إليها');
+    if (f.password.length < MIN_PASSWORD) throw new Error(`كلمة المرور ${MIN_PASSWORD} أحرف على الأقل`);
+    const r = await this.sb.auth.signUp({ email: f.email.trim().toLowerCase(), password: f.password, options: { data: { name: f.name.trim(), requested_unit: f.unit }, emailRedirectTo: this.home() } });
+    // an address that already has an account gets the same answer as a new one, so the form cannot be used to find out who is registered
+    if (r.error && !/already/i.test(r.error.message)) throw new Error(/password/i.test(r.error.message) ? 'كلمة المرور ضعيفة' : /email/i.test(r.error.message) ? 'تحقق من البريد الإلكتروني' : arabicReason(r.error.message));
+    await this.sb.auth.signOut();
+  }
+  signIn(email: string, password: string) { return this.settle(signInStable(this.auth, this.store, this.gateway, email, password, { enroll: true })); }
+  /** Continue a session kept by the browser (page reload). */
+  async restore(): Promise<SignInResult | null> {
+    const u = (await this.sb.auth.getSession()).data.session?.user;
+    return u && !this.recovering ? this.settle(openSession(this.auth, this.store, this.gateway, { id: u.id, email: u.email ?? '' }, { enroll: true })) : null;
+  }
+  verify(userId: string, factorId: string, code: string) { return this.settle(verifyMfaStable(this.auth, this.store, this.gateway, userId, factorId, code)); }
+  /** Start adding an authenticator app; unfinished attempts are cleared first. */
+  async enroll(): Promise<{ factorId: string; qr: string; secret: string }> {
+    const old = await this.sb.auth.mfa.listFactors();
+    for (const f of old.data?.all ?? []) if (f.status !== 'verified') await this.sb.auth.mfa.unenroll({ factorId: f.id });
+    const r = await this.sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'HMOS' }); check(r);
+    return { factorId: r.data!.id, qr: r.data!.totp.qr_code, secret: r.data!.totp.secret };
+  }
+  private async settle(p: Promise<SignInResult>) {
+    const r = await p; const mine = this.store.me?.units ?? [];
+    this.gateway.workUnit = mine[0] ?? null;
+    return r;
+  }
+  async signOut(everywhere = false) {
+    await this.store.flush(); await this.sb.auth.signOut({ scope: everywhere ? 'global' : 'local' });
+    this.store.reset(emptyDb(new Date())); this.gateway.workUnit = null;
+  }
+  setWorkUnit(unit: string) { if (this.store.me?.units?.includes(unit)) { this.gateway.workUnit = unit; this.store.touch(); } }
+
+  /** Always answers the same way, so it does not reveal whether the address is registered. */
+  async requestReset(email: string) { await this.sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: this.home() }); }
+  async setPassword(password: string) {
+    if (password.length < MIN_PASSWORD) throw new Error(`كلمة المرور ${MIN_PASSWORD} أحرف على الأقل`);
+    const r = await this.sb.auth.updateUser({ password });
+    if (r.error) throw new Error(/different/i.test(r.error.message) ? 'اختر كلمة مرور مختلفة عن السابقة' : 'انتهت صلاحية الرابط أو أن كلمة المرور ضعيفة. اطلب رابطًا جديدًا');
+    this.recovering = false; await this.signOut(true);
+  }
+
+  // ── people ──
+  async reloadPeople() { const me = this.store.me; if (!me) return; const a = await loadAccounts(this.auth, me.id, me.email); if (a) this.store.commitAccounts(a); }
+  async emailOf(id: string): Promise<string> { const r = await this.sb.rpc('applicant_email', { target: id }); return r.error ? '' : String(r.data ?? ''); }
+  private async change(fn: string, args: Record<string, unknown>) { check(await this.sb.rpc(fn, args)); await this.reloadPeople(); }
+  approve(id: string, unit: string, roles: RoleKey[]) { return this.change('approve_account', { target: id, p_unit: unit, p_roles: roles }); }
+  reject(id: string, reason: string) { return this.change('reject_account', { target: id, reason }); }
+  reopen(id: string) { return this.change('reopen_account', { target: id }); }
+  setStatus(id: string, status: AccountStatus) { return this.change('admin_set_status', { target: id, new_status: status }); }
+  setRoles(id: string, roles: RoleKey[]) { return this.change('admin_set_roles', { target: id, new_roles: roles }); }
+  setUnits(id: string, units: string[]) { return this.change('admin_set_units', { target: id, new_units: units }); }
+
+  /** What everyone may see; works signed out. */
+  async loadPublic() {
+    const [c, k] = await Promise.all([this.sb.from('public_content').select('*').limit(500), this.sb.from('public_calendar').select('*').limit(500)]);
+    if (c.error || k.error) return;
+    setPublicRemote(c.data, k.data); this.store.touch();
+  }
+  /** Bring in what others did: data every 20 seconds while the page is visible, and at once on return. A suspended account is signed out here. */
+  async pull() {
+    await this.loadPublic();
+    if (!this.store.me) return;
+    await this.reloadPeople();
+    if (this.store.me?.status !== 'active') { await this.signOut(); return; }
+    await this.store.refresh();
+  }
+  private home() { return typeof location === 'undefined' ? undefined : `${location.origin}${location.pathname}`; }
+}
+export type { Account };
+
+export async function startTeam(url: string, key: string): Promise<Team> {
+  const sb = createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'hmos.team.auth' } });
+  const team = new Team(sb);
+  sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { team.recovering = true; team.store.touch(); } });
+  try { await sb.auth.initialize(); await Promise.all([team.restore(), team.loadPublic()]); } catch { /* offline: the site still opens, signed out */ }
+  const pull = () => { if (document.visibilityState === 'visible') void team.pull().catch(() => undefined); };
+  setInterval(pull, 20_000); document.addEventListener('visibilitychange', pull);
+  return team;
+}

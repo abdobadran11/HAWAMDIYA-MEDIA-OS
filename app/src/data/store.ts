@@ -5,6 +5,7 @@ import { buildSeed } from './seed';
 import { BackupVault } from './backupVault';
 import { loadAndMigrate, pruneSuperseded, restoreFromBackup, storageKey, writeVerified, type LocalDataState } from './localMigrate';
 import { diffDocs, DOC_KEYS, type DataGateway } from './gateway';
+import { diffApprovals } from './approvalSync';
 
 export const APP_MODE: 'preview' | 'stable' = typeof __APP_MODE__ === 'undefined' ? 'preview' : __APP_MODE__;
 const SESSION_KEY = 'hmos.preview.session';
@@ -29,6 +30,8 @@ export class Store {
   private gateway?: DataGateway;
   private synced: DB;
   private queue: Promise<void> = Promise.resolve();
+  private waiting = 0;
+  private stale = false;   // the database issued ids or timestamps this snapshot does not have yet
   syncState: SyncState = { status: 'idle' };
   /** Bumped on every change; used as the React snapshot. */
   rev = 0;
@@ -94,6 +97,7 @@ export class Store {
   hydrate(part: Partial<DB>) {
     const next = { ...this._db } as Record<string, unknown>;
     for (const k of DOC_KEYS) if (part[k]) next[k] = part[k];
+    if (part.approvals) next.approvals = part.approvals;
     this._db = next as unknown as DB; this.synced = this._db;
     this.emit(false);
   }
@@ -106,17 +110,40 @@ export class Store {
     const gw = this.gateway;
     if (!gw) return;
     const changes = diffDocs(this.synced, this._db);
-    if (!changes.length) return;
+    const ops = gw.saveApprovals ? diffApprovals(this.synced.approvals, this._db.approvals) : [];
+    if (!changes.length && !ops.length) return;
     this.synced = this._db;
     this.syncState = { status: 'saving' };
+    this.waiting++;
     this.queue = this.queue.then(async () => {
-      try { await gw.save(changes); if (this.syncState.status === 'saving') this.syncState = { status: 'idle' }; }
-      catch (e) {
+      try {
+        if (ops.length) { this.stale = true; await gw.saveApprovals!(ops); }
+        await gw.save(changes);
+        this.waiting--;
+        if (!this.waiting) {
+          if (this.syncState.status === 'saving') this.syncState = { status: 'idle' };
+          if (this.stale) { await this.refresh(); this.stale = false; }
+          else this.notifyListeners();
+        }
+      } catch (e) {
+        this.waiting--;
         this.syncState = { status: 'error', message: (e as Error).message };
-        try { const fresh = await gw.load(); this.hydrate(fresh); this.syncState = { status: 'error', message: (e as Error).message }; } catch { /* keep error state */ }
-        this.listeners.forEach((l) => l());
+        try { this.hydrate(await gw.load()); } catch { /* keep error state */ }
+        this.notifyListeners();
       }
     });
+  }
+  /** Re-render after something outside the documents changed. */
+  touch() { this.notifyListeners(); }
+  /** Drop everything on sign-out: the next person on this device must find nothing. */
+  reset(db: DB) { this._db = db; this.synced = db; this._session = { userId: null, pending2fa: null }; this.syncState = { status: 'idle' }; this.notifyListeners(); }
+  private notifyListeners() { this.rev++; this.listeners.forEach((l) => l()); }
+  /** Fetch what others changed. Skipped while a local write is on its way, so it can never overwrite one. */
+  async refresh(): Promise<void> {
+    if (!this.gateway || this.waiting || !this.me) return;
+    const at = this._db;
+    const fresh = await this.gateway.load();
+    if (!this.waiting && this._db === at && this.me) this.hydrate(fresh);
   }
   /** Resolves when every queued write has finished (used by tests and before sign-out). */
   flush() { return this.queue; }

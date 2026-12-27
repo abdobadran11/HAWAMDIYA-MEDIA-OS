@@ -5,9 +5,14 @@ import { useApp } from '@/app/context';
 import { Badge, Button, Card, Field, Input, Select, Textarea } from '@/ui/kit';
 import { ROLE_LABELS } from '@/core/roles';
 import { effectiveStatus } from '@/core/invitations';
+import { TeamLogin } from './TeamAuth';
 import { DEMO_2FA_CODE, DEMO_PASSWORD } from '@/data/seed';
 
 export function Login() {
+  const { team } = useApp();
+  return team ? <TeamLogin team={team} /> : <LocalLogin />;
+}
+function LocalLogin() {
   const { act, run, db, mode, store, identity } = useApp();
   const nav = useNavigate();
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [code, setCode] = useState('');

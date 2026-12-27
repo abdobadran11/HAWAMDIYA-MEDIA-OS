@@ -1,0 +1,63 @@
+import { useEffect, useState } from 'react';
+import { useApp } from '@/app/context';
+import type { Account } from '@/core/types';
+import { isLeadershipRole, ROLE_KEYS, ROLE_LABELS, type RoleKey } from '@/core/roles';
+import { UNITS, unitName } from '@/core/units';
+import type { Team } from '@/data/team';
+import { Badge, Button, Card, Empty, Field, Input, PageHeader, Select, STATUS_TONE } from '@/ui/kit';
+
+const ST = { pending: 'بانتظار الاعتماد', active: 'نشط', suspended: 'موقوف', banned: 'محظور', rejected: 'مرفوض' } as const;
+
+/** People of the shared version. Every button asks the server, which applies its own rules. */
+export function Members({ team }: { team: Team }) {
+  const { db, me, can } = useApp();
+  const waiting = db.accounts.filter((a) => a.status === 'pending'); const rest = db.accounts.filter((a) => a.status !== 'pending');
+  return <>
+    <PageHeader title="الأعضاء والصلاحيات" subtitle="اعتماد طلبات التسجيل، وتحديد الأمانة والدور، وإيقاف الحسابات." />
+    <section aria-label="طلبات التسجيل"><h2 className="font-black mb-2">طلبات التسجيل ({waiting.length})</h2>
+      {waiting.length ? <div className="grid md:grid-cols-2 gap-3">{waiting.map((a) => <Applicant key={a.id} a={a} team={team} />)}</div> : <Card><Empty title="لا توجد طلبات" /></Card>}</section>
+    <section aria-label="الأعضاء" className="mt-6"><h2 className="font-black mb-2">الأعضاء ({rest.length})</h2>
+      <div className="grid md:grid-cols-2 gap-3">{rest.map((a) => <Member key={a.id} a={a} team={team} editable={a.id !== me?.id && can('accounts.manage')} />)}</div></section>
+  </>;
+}
+
+const RolePicker = ({ value, onChange }: { value: RoleKey[]; onChange: (r: RoleKey[]) => void }) => { const { can } = useApp(); return <fieldset><legend className="label">الأدوار</legend><div className="grid grid-cols-2 gap-1 max-h-40 overflow-auto" tabIndex={0} role="region" aria-label="قائمة الأدوار">
+  {ROLE_KEYS.filter((r) => can('roles.grant_leadership') || !isLeadershipRole(r)).map((r) => <label key={r} className="text-sm flex gap-2"><input type="checkbox" checked={value.includes(r)} onChange={(e) => onChange(e.target.checked ? [...value, r] : value.filter((x) => x !== r))} />{ROLE_LABELS[r]}</label>)}</div></fieldset>; };
+
+function Applicant({ a, team }: { a: Account; team: Team }) {
+  const { me, runAsync, can } = useApp(); const mine = UNITS.filter((u) => me?.units?.includes(u.id));
+  const [email, setEmail] = useState(''); const [unit, setUnit] = useState<string>(mine.some((u) => u.id === a.requestedUnit) ? a.requestedUnit! : mine[0]?.id ?? ''); const [roles, setRoles] = useState<RoleKey[]>(['member']); const [reason, setReason] = useState('');
+  useEffect(() => { let live = true; void team.emailOf(a.id).then((e) => { if (live) setEmail(e); }); return () => { live = false; }; }, [a.id, team]);
+  return <Card><h3 className="font-bold">{a.name}</h3><p className="text-xs text-muted" dir="ltr">{email}</p><p className="text-sm mt-1">الأمانة المطلوبة: {unitName(a.requestedUnit)}</p>
+    {can('accounts.manage') && <div className="space-y-2 mt-3">
+      <Field label="الأمانة">{(id) => <Select id={id} value={unit} onChange={(e) => setUnit(e.target.value)}>{mine.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select>}</Field>
+      <RolePicker value={roles} onChange={setRoles} />
+      <Button onClick={() => void runAsync(() => team.approve(a.id, unit, roles), 'اعتُمد الحساب')}>اعتماد {a.name}</Button></div>}
+    {can('accounts.review') && <form className="flex gap-2 mt-3 items-end" onSubmit={(e) => { e.preventDefault(); void runAsync(() => team.reject(a.id, reason), 'رُفض الطلب'); }}>
+      <Field label="سبب الرفض">{(id) => <Input id={id} required minLength={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field><Button type="submit" variant="ghost">رفض</Button></form>}
+  </Card>;
+}
+
+function Member({ a, team, editable }: { a: Account; team: Team; editable: boolean }) {
+  const { runAsync } = useApp(); const [edit, setEdit] = useState(false); const [roles, setRoles] = useState(a.roles); const [units, setUnits] = useState(a.units ?? []);
+  const save = async () => { if (await runAsync(async () => { if (units.join() !== (a.units ?? []).join()) await team.setUnits(a.id, units); if (roles.join() !== a.roles.join()) await team.setRoles(a.id, roles); }, 'حُفظت الصلاحيات')) setEdit(false); };
+  return <Card><div className="flex justify-between gap-2"><h3 className="font-bold">{a.name}</h3><Badge tone={STATUS_TONE[a.status]}>{ST[a.status]}</Badge></div>
+    <p className="text-sm text-muted">{a.roles.map((r) => ROLE_LABELS[r]).join('، ') || 'بلا دور'} — {a.units?.length === UNITS.length ? 'إدارة مركزية (الأمانتان)' : a.units?.map(unitName).join('، ') || 'بلا أمانة'}</p>
+    {editable && !edit && <div className="flex gap-2 mt-2 flex-wrap">
+      {a.status === 'active' && <><Button variant="ghost" onClick={() => { setRoles(a.roles); setUnits(a.units ?? []); setEdit(true); }}>تعديل الصلاحيات</Button><Button variant="ghost" onClick={() => void runAsync(() => team.setStatus(a.id, 'suspended'), 'أُوقف الحساب')}>إيقاف</Button></>}
+      {a.status === 'suspended' && <Button variant="ghost" onClick={() => void runAsync(() => team.setStatus(a.id, 'active'), 'أُعيد تفعيل الحساب')}>إعادة التفعيل</Button>}
+      {a.status === 'rejected' && <Button variant="ghost" onClick={() => void runAsync(() => team.reopen(a.id), 'أُعيد فتح الطلب')}>إعادة فتح الطلب</Button>}</div>}
+    {edit && <div className="space-y-2 mt-2"><RolePicker value={roles} onChange={setRoles} />
+      <fieldset><legend className="label">الأمانات (الاثنتان = إدارة مركزية)</legend>{UNITS.map((u) => <label key={u.id} className="text-sm flex gap-2"><input type="checkbox" checked={units.includes(u.id)} onChange={(e) => setUnits(e.target.checked ? [...units, u.id] : units.filter((x) => x !== u.id))} />{u.name}</label>)}</fieldset>
+      <div className="flex gap-2"><Button onClick={() => void save()}>حفظ</Button><Button variant="ghost" onClick={() => setEdit(false)}>إلغاء</Button></div></div>}
+  </Card>;
+}
+
+export function TeamProfile({ team }: { team: Team }) {
+  const { me, runAsync } = useApp(); const [pw, setPw] = useState('');
+  if (!me) return null;
+  return <><PageHeader title="حسابي" /><Card><p className="font-bold">{me.name}</p><p className="text-sm text-muted" dir="ltr">{me.email}</p><p className="text-sm mt-1">{me.roles.map((r) => ROLE_LABELS[r]).join('، ')} — {me.units?.map(unitName).join('، ')}</p>
+    <form className="mt-4 space-y-2 max-w-sm" onSubmit={(e) => { e.preventDefault(); void runAsync(() => team.setPassword(pw), 'تغيّرت كلمة المرور. سجّل الدخول من جديد.'); }}>
+      <Field label="كلمة مرور جديدة" hint="10 أحرف على الأقل. ستُنهى كل جلساتك.">{(id) => <Input id={id} type="password" autoComplete="new-password" dir="ltr" required minLength={10} value={pw} onChange={(e) => setPw(e.target.value)} />}</Field><Button type="submit">تغيير كلمة المرور</Button></form>
+    <Button variant="ghost" className="mt-4" onClick={() => void runAsync(() => team.signOut(true))}>تسجيل الخروج من كل الأجهزة</Button></Card></>;
+}

@@ -1,9 +1,10 @@
+import { RecoveryRedirect, TeamLogin } from '@/pages/TeamAuth';
 import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { UpdateBanner } from '@/ui/UpdateBanner';
 import { DataNotice } from '@/ui/DataNotice';
-import { AppProvider } from '@/app/context';
+import { AppProvider, useApp } from '@/app/context';
 import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
 import { AcceptInvite, Login, NotFound } from '@/pages/Auth';
 import { About, CalendarPublic, ContentDetail, DirectoryPublic, Documents, Events, Gallery, Home, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
@@ -39,6 +40,12 @@ const Team = lazy(() => import('@/pages/app/Team'));
 const Reports = lazy(() => import('@/pages/app/Reports'));
 const Admin = lazy(() => import('@/pages/app/Admin'));
 
+const Members = lazy(() => import('@/pages/app/Members').then((m) => ({ default: m.Members })));
+const TeamProfile = lazy(() => import('@/pages/app/Members').then((m) => ({ default: m.TeamProfile })));
+// the shared version keeps people on the server; Preview keeps its synthetic screens
+const AdminPage = () => { const { team } = useApp(); return team ? <Members team={team} /> : <Admin />; };
+const ProfilePage = () => { const { team } = useApp(); return team ? <Suspense fallback={null}><TeamProfile team={team} /></Suspense> : <Profile />; };
+const SignupPage = () => { const { team } = useApp(); return team ? <TeamLogin team={team} initial="signup" /> : <Navigate to="/login" replace />; };
 const Loading = () => <div className="p-8 text-center text-muted" role="status">جارٍ التحميل…</div>;
 const G = ({ perm, children }: { perm?: Parameters<typeof Guard>[0]['perm']; children: React.ReactNode }) => <Guard perm={perm}><Suspense fallback={<Loading />}>{children}</Suspense></Guard>;
 
@@ -46,6 +53,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
   return (
     <AppProvider instance={instance}>
       <HashRouter useTransitions={false}>
+        <RecoveryRedirect />
         <UpdateBanner />
         <DataNotice />
         <ErrorBoundary>
@@ -67,13 +75,14 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
             <Route path="calendar" element={<CalendarPublic />} />
             <Route path="stats" element={<StatsPublic />} />
             <Route path="login" element={<Login />} />
+            <Route path="signup" element={<SignupPage />} />
             <Route path="invite/:id" element={<AcceptInvite />} />
           </Route>
           <Route path="app" element={<AppLayout />}>
             <Route index element={<G><Dashboard /></G>} />
             <Route path="search" element={<SearchPage />} />
             <Route path="notifications" element={<Notifications />} />
-            <Route path="profile" element={<Profile />} />
+            <Route path="profile" element={<ProfilePage />} />
             <Route path="demo" element={<Demo />} />
           <Route path="updates" element={<Updates />} />
             <Route path="legal" element={<G perm="legal.view"><Legal /></G>} />
@@ -98,7 +107,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
             <Route path="kb" element={<G perm="kb.read_internal"><Kb /></G>} />
             <Route path="team" element={<G perm={['team.view', 'training.view']}><Team /></G>} />
             <Route path="reports" element={<G perm="reports.view"><Reports /></G>} />
-            <Route path="admin" element={<G perm={['accounts.review', 'audit.view']}><Admin /></G>} />
+            <Route path="admin" element={<G perm={['accounts.review', 'audit.view']}><AdminPage /></G>} />
           </Route>
           <Route path="home" element={<Navigate to="/" replace />} />
           <Route path="*" element={<PublicLayout />}><Route path="*" element={<NotFound />} /></Route>
