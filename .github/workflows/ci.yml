@@ -55,6 +55,11 @@ jobs:
         run: npm run test:unit
       - name: PostgreSQL RLS / privilege-escalation tests (isolated PGlite, migrations from supabase/migrations)
         run: npm run test:rls
+      - name: Real Supabase stack (throwaway, on this runner) - every migration, then two-session tests
+        run: |
+          bash ../scripts/local-supabase/up.sh
+          npm run test:real
+          bash ../scripts/local-supabase/down.sh
       - name: Production build (stable) and preview build
         run: |
           npm run build
