@@ -24,6 +24,9 @@ afterAll(() => { console.log(`\nACCURACY TABLE\n${rows.join('\n')}`); });
 
 const HELD_OUT = ['vite/dist/node', 'vitest/dist', '@babel/core/lib', 'rolldown/dist', 'ajv/dist', 'workbox-build/build', '@typescript-eslint/typescript-estree/dist', 'axe-core', 'commander', 'esbuild/lib', '@vitejs/plugin-react/dist', 'chokidar'];
 const DEV2 = ['@supabase/supabase-js', '@supabase/postgrest-js', 'postcss', 'eslint/lib', 'tailwindcss/lib', 'react', 'chart.js'];
+/** Unrelated packages added to BUNDLE so the host stays above 10x our size (12.4x at batch 20). `haystack` is asserted, so a host that falls below as we grow fails loudly: add another package. */
+const PADDING = ['jsdom', '@babel/core/lib', 'eslint/lib', 'ajv/dist', 'axe-core'];
+const pad = (host: string) => PADDING.forEach((p) => V.copyCodeInto(host, join(NM, p)));
 const BUNDLE = 'playwright-core/lib';   // was 12x our code, so it tested the haystack guard; it shrinks relative to us as our code grows (10.3x at batch 14b, 9.5x at batch 15), so it is tested on its own below
 
 describe('false positives (unrelated code must not look like a copy)', () => {
@@ -40,8 +43,8 @@ describe('false positives (unrelated code must not look like a copy)', () => {
   it('dev-2 set (informed the haystack guard): the 12x larger bundle no longer scores on structure alone', () => {
     for (const n of DEV2) { const r = compare(REF, fingerprintProject(join(NM, n), n), BG); rows.push(`DEV-2     ${n.padEnd(46)} ${r.score.toFixed(3)} ${r.verdict}${r.haystack ? ' (haystack)' : ''}`); expect(atLeast(r.verdict, 'probable'), n).toBe(false); }
   });
-  it('haystack guard (mechanism): an unrelated bundle more than 10x our size does not score on structure alone — built to be 10x+ whatever our own size is', () => {
-    const h = V.copyProject(join(NM, BUNDLE)); dirs.push(h); V.copyCodeInto(h, join(NM, 'jsdom'));
+  it('haystack guard (mechanism): an unrelated bundle more than 10x our size does not score on structure alone', () => {
+    const h = V.copyProject(join(NM, BUNDLE)); dirs.push(h); pad(h);
     const big = compare(REF, fingerprintProject(h, 'padded-bundle'), BG); rows.push(`DEV-2     padded unrelated bundle (guard mechanism)${' '.repeat(7)} ${big.score.toFixed(3)} ${big.verdict}${big.haystack ? ' (haystack)' : ''}`);
     expect(big.haystack).toBe(true); expect(big.notes.join(' ')).toMatch(/أكبر من المرجع/); expect(atLeast(big.verdict, 'probable')).toBe(false);
   });
@@ -67,7 +70,7 @@ describe('haystack taper: a small change in size can only move the score a littl
   it('the batch-15 incident, as arithmetic: moving from 10.3x to 9.5x changed the weight by 0.16, not from 0 to 1', () => { expect(haystackWeight(9.5) - haystackWeight(10.3)).toBeCloseTo(0.1, 10); });
   it('exact, normalized and component matches are never weighted down: a verbatim part inside a 10x+ host is still found by the exact and component evidence', () => {
     const d = V.temp('verb'); dirs.push(d); V.copyFilesInto(d, resolve('src'), ['core/finance.ts', 'core/tasks.ts', 'core/site.ts', 'core/content.ts']);
-    const host = V.copyProject(join(NM, BUNDLE)); dirs.push(host); V.copyCodeInto(host, join(NM, 'jsdom')); V.mergeInto(host, join(d, 'vendor-part'), 1);
+    const host = V.copyProject(join(NM, BUNDLE)); dirs.push(host); pad(host); V.mergeInto(host, join(d, 'vendor-part'), 1);
     const r = compare(REF, fingerprintProject(host, 'host'), BG); expect(r.haystack).toBe(true); expect(r.exact + r.normalized + r.components).toBeGreaterThan(0);
   });
 });
@@ -116,7 +119,7 @@ describe('true positives: held-out disguises (not used to set thresholds)', () =
   it('known gap, stated plainly: a copy more than 10x smaller than the host it is hidden in, disguised by compile+minify, is not flagged by structure', async () => {
     const d = V.copyProject(resolve('src')); dirs.push(d); await V.minify(d, true);
     // padded so the host stays above the 10x guard whatever our own size is (the bare bundle sits near 9x and our growth moves it across; see the KNOWN LIMIT test)
-    const host = V.copyProject(join(NM, 'playwright-core/lib')); dirs.push(host); V.copyCodeInto(host, join(NM, 'jsdom')); V.mergeInto(host, d, 1);
+    const host = V.copyProject(join(NM, 'playwright-core/lib')); dirs.push(host); pad(host); V.mergeInto(host, d, 1);
     const r = compare(REF, fingerprintProject(host, 'host'), BG); rows.push(`GAP       compiled copy hidden in a 10x+ larger host${' '.repeat(5)} ${r.score.toFixed(3)} ${r.verdict}`);
     expect(r.haystack).toBe(true); expect(atLeast(r.verdict, 'probable')).toBe(false);
   });

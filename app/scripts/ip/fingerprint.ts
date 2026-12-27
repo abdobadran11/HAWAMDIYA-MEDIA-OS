@@ -11,7 +11,7 @@ import { sha256, walk, readBytes } from './util.ts';
  *                function forms unified; winnowed k-gram hashes  → same code after renaming, minifying, re-ordering
  *  - units:      one structural hash per top-level function/class/component → reuse of individual components
  */
-export const FP_SCHEMA = 1;
+export const FP_SCHEMA = 2;   // 2: stable syntax ids (fingerprints stored under 1 are not comparable)
 const CODE_EXT = /\.(tsx?|jsx?|mjs|cjs)$/i;
 const ASSET_EXT = /\.(png|jpe?g|webp|gif|ico|svg|woff2?|ttf|mp4|webm|mp3|css|webmanifest)$/i;
 const K = 7;              // k-gram length (syntax tokens)
@@ -24,7 +24,15 @@ export interface AssetFp { path: string; bytes: number; exact: string; normalize
 export interface ProjectFp { schema: number; projectId: string; files: FileFp[]; assets: AssetFp[] }
 
 const kindIds = new Map<string, number>();
-const kid = (name: string): number => { let v = kindIds.get(name); if (v === undefined) { v = kindIds.size + 1; kindIds.set(name, v); } return v; };
+/**
+ * The id of a syntax kind is derived from its name alone (FNV-1a). It used to be a counter in order of first appearance, so adding one file
+ * could change the fingerprint of every file read after it, and a stored fingerprint was only comparable with one made in the same order.
+ */
+export const kid = (name: string): number => {
+  let v = kindIds.get(name);
+  if (v === undefined) { v = 2166136261; for (let i = 0; i < name.length; i++) v = Math.imul(v ^ name.charCodeAt(i), 16777619); v >>>= 0; kindIds.set(name, v); }
+  return v;
+};
 
 const scriptKind = (path: string): ts.ScriptKind => (/\.tsx$/i.test(path) ? ts.ScriptKind.TSX : /\.jsx$/i.test(path) ? ts.ScriptKind.JSX : /\.tsx?$/i.test(path) ? ts.ScriptKind.TS : ts.ScriptKind.JS);
 

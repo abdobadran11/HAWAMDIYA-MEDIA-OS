@@ -155,5 +155,6 @@ export function copyFilesInto(host: string, from: string, rels: string[]) {
 /** Copies every code file found under `fromDir` (whatever the disguise renamed them to) into `host/vendor-part/`. */
 export function copyCodeInto(host: string, fromDir: string) {
   mkdirSync(join(host, 'vendor-part'), { recursive: true });
-  codeFiles(fromDir).forEach((f, i) => writeFileSync(join(host, 'vendor-part', `q${i}.${f.rel.split('.').pop()}`), readFileSync(f.abs)));
+  const first = readdirSync(join(host, 'vendor-part')).length;   // a second package is added to the first, never written over it
+  codeFiles(fromDir).forEach((f, i) => writeFileSync(join(host, 'vendor-part', `q${first + i}.${f.rel.split('.').pop()}`), readFileSync(f.abs)));
 }
