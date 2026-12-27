@@ -109,3 +109,9 @@ Update this file at the end of every working session.
 - Done on `feature/site-3d`: `core/depth.ts` (pure tilt/parallax maths, `effectsEnabled`), `ui/depth.tsx` (`DepthStage`, `Coin3D`, `Tilt`, `Reveal`, `Effects3dToggle`), CSS under `/* 3D interface */` in `index.css`, home hero rebuilt as a depth stage, cards wrapped in `Tilt`, toggle in the public header.
 - Rules: CSS transforms only (no WebGL/library); reduced motion always wins and disables the toggle; tilt only for a fine mouse; the cover image keeps its alt text (not aria-hidden); rim slices must stay strictly between the two faces; `.d3-content` position comes from the caller (a utility class would otherwise be overridden by the later unlayered CSS).
 - Not done: 3D inside the internal app screens, measuring on a low-end device. Open: whether to extend it (owner decision).
+
+## Update (2026-12-27, batch 19 — Drive links, unit isolation, real Supabase)
+- Done on `feature/drive-links-real-backend`: `core/links.ts` intake; migration 0010 amended (never applied anywhere); migration 0013 (two units) with rollback; `scripts/local-supabase/{up,down}.sh` runs a real throwaway stack; `npm run test:real` = two people, two sessions, over HTTP with supabase-js.
+- Earlier notes said Docker/Postgres were unavailable in the cloud session. That was wrong: `dockerd &` starts it.
+- Unit rules: a person's reach = rows in `unit_members`; both rows = central. A central person must put `unit` in the document. `shared` is written by central people only. Never widen a RESTRICTIVE policy to fix a failing flow.
+- NEXT: (1) app: `unit` on documents and accounts, unit filter in the store, public page per unit; (2) wire `supabase-js` to login/sign-up/approval in the Stable-type build (`data/stable.ts`, `pages/Auth.tsx` still shows "not enabled"); approvals are NOT in `DOC_COLLECTIONS` and need mapping to `request_approval`/`decide_approval`; (3) SEO prerender. Hosting waits for the owner (T38).
