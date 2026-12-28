@@ -31,7 +31,7 @@ export const RADIUS_REM: Record<RadiusKey, [number, number]> = { sm: [0.375, 0.5
 export const RADIUS_LABELS: Record<RadiusKey, string> = { sm: 'حواف حادة', md: 'متوسطة (الافتراضي)', lg: 'مستديرة' };
 
 /** Logos a theme may use: files that ship in `public/brand`. A theme can never point at an arbitrary URL. */
-export const LOGO_ASSETS = [{ id: 'logo', path: 'brand/logo.jpg', label: 'شعار الحزب', alt: 'شعار حزب حماة الوطن' }, { id: 'cover', path: 'brand/cover.jpg', label: 'الغلاف', alt: 'غلاف حزب حماة الوطن' }] as const;
+export const LOGO_ASSETS = [{ id: 'logo', path: 'brand/emblem.jpg', label: 'شعار الحزب', alt: 'شعار حزب حماة الوطن' }, { id: 'cover', path: 'brand/cover.jpg', label: 'الغلاف', alt: 'غلاف حزب حماة الوطن' }] as const;
 export type LogoId = (typeof LOGO_ASSETS)[number]['id'];
 
 export interface DesignTokens { dark: ThemeColors; light: ThemeColors; brand: { gold: string; red: string }; font: FontKey; radius: RadiusKey }
@@ -61,7 +61,7 @@ export const DEFAULT_TOKENS: DesignTokens = {
   font: 'cairo', radius: 'md',
 };
 export const DEFAULT_IDENTITY: Identity = {
-  orgName: 'أمانة الحوامدية', unitName: 'الإعلام الرقمي', tagline: 'حزب حماة الوطن — أمانة مدينة الحوامدية',
+  orgName: 'منظومة الإدارة الإعلامية', unitName: 'أمانتا الحوامدية وأبو النمرس', tagline: 'حزب حماة الوطن',
   logo: 'logo', loginHeadline: 'تسجيل الدخول', loginSubtitle: '',
 };
 

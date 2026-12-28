@@ -31,6 +31,9 @@ function versionFile(channel: string, commit: string): Plugin {
   };
 }
 
+/** Synthetic pages must never appear in search results. */
+const hideFromSearch: Plugin = { name: 'hmos-noindex', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' }] };
+
 // Preview / Stable: the same code base, selected by Vite mode.
 //   vite build --mode preview  -> synthetic demo data only, no network access to Supabase
 //   vite build                 -> stable build (not deployed without owner approval)
@@ -41,14 +44,15 @@ export default defineConfig(({ mode }) => {
   base: process.env.APP_BASE ?? './',
   plugins: [
     react(),
+    ...(channel === 'preview' ? [hideFromSearch] : []),
     versionFile(channel, commit),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        name: 'منظومة الإدارة الإعلامية — أمانة الحوامدية',
-        short_name: 'إعلام الحوامدية',
-        description: 'منظومة الإدارة الإعلامية لأمانة مدينة الحوامدية وبودكاست «صوت الأمانات»',
+        name: 'منظومة الإدارة الإعلامية — الحوامدية وأبو النمرس',
+        short_name: 'إعلام الأمانتين',
+        description: 'أخبار وفعاليات أمانتي الحوامدية وأبو النمرس وبودكاست «صوت الأمانات»',
         lang: 'ar',
         dir: 'rtl',
         theme_color: '#070B2E',
@@ -65,6 +69,7 @@ export default defineConfig(({ mode }) => {
       workbox: {
         // Only the public shell and static assets are precached. No API or internal data is cached.
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}'],
+        globIgnores: ['**/introStage-*.js'],
         navigateFallback: 'index.html',
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [],

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Pause, Play } from 'lucide-react';
 import type { PublicCounter } from '@/data/selectors';
 import type { PublicBanner } from '@/core/site';
+import { mediaSrc } from '@/core/media';
 import { Badge } from '@/ui/kit';
 import { MediaEmbed } from '@/ui/Embed';
 import { num } from '@/ui/format';
@@ -32,7 +33,8 @@ export function BannerCarousel({ banners, autoplay }: { banners: PublicBanner[];
     <div className={`relative overflow-hidden rounded-2xl glass min-h-[180px] md:min-h-[260px] flex items-end ${reduced ? '' : cur.transition === 'slide' ? 'hm-slide' : 'hm-fade'}`} key={cur.id}>
       {cur.kind === 'video' && cur.embedUrl ? <div className="w-full aspect-video"><MediaEmbed link={{ ok: true, kind: cur.embedUrl.includes('facebook') ? 'facebook_video' : cur.embedUrl.includes('drive.google') ? 'google_drive_file' : 'youtube_video', url: cur.sourceUrl ?? '', embedUrl: cur.embedUrl, embeddable: true, label: cur.title }} title={cur.title} /></div>
         : <>
-          {cur.image && <img src={cur.image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-60" loading="lazy" />}
+          {cur.image && <img src={mediaSrc(cur.image)} alt="" className="absolute inset-0 w-full h-full object-cover opacity-60" loading="lazy" />}
+          <div className="absolute inset-0 bg-gradient-to-t from-navy-950/95 to-transparent" aria-hidden="true" />
           <div className="relative p-5 md:p-8"><h2 className="text-xl md:text-3xl font-black gold-text">{cur.title}</h2>{cur.text && <p className="mt-2 text-sm md:text-base">{cur.text}</p>}</div>
         </>}
     </div>

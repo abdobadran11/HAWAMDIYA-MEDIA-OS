@@ -35,6 +35,12 @@ export const STEPS: Record<number, Step> = {
   10: (db, seed) => ({ ...db, tickets: db.tickets ?? seed.tickets, version: 11 }),
   /** v11→v12: the backup log (starts empty; local backup copies live under their own storage key and are not part of this snapshot). */
   11: (db) => ({ ...db, backups: (db.backups as unknown[] | undefined) ?? [], version: 12 }),
+  12: (db, seed) => {
+    const site = db.site as Record<string, unknown> | undefined;
+    const sections = (site?.sections as { id: string }[] | undefined) ?? [];
+    const withUnits = sections.some((s) => s.id === 'units') ? sections : [...sections.slice(0, 1), { id: 'units', visible: true }, ...sections.slice(1)];
+    return { ...db, unitPages: db.unitPages ?? seed.unitPages, site: site ? { ...site, sections: withUnits, intro: site.intro ?? seed.site.intro } : seed.site, version: 13 };
+  },
 };
 
 export const STORAGE_PREFIX = 'hmos.preview.db';

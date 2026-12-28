@@ -1,5 +1,12 @@
 # سجل التغييرات (CHANGELOG)
 
+## [غير منشور] — الدفعة 21: موقع واحد للأمانتين
+- **0014**: صفحات الأمانات، مخزن الملفات `site-media`، العروض العامة `public_units` و`public_site_config` و`public_podcast`، و`system_overview()`.
+- لوحة الأمانة، لوحة المطوّر، رفع الملفات، أربع افتتاحيات Three.js بدل `intro.mp4`، وصفحة عامة لكل أمانة.
+- `npm run build:live`: صفحات ثابتة لمحركات البحث و`sitemap.xml`. وPreview صارت `noindex`.
+- نصّا 0002 و0012 تغيّرا قبل أول تطبيق لهما (تسمية «أمين الأمانة» واسم المنظومة).
+- إصلاحات شكل: قص الحروف الذهبية، الشعار الصغير، تنسيق القوائم، ونص البنر فوق الصورة.
+
 ## [غير منشور] — الدفعة 20: النسخة المشتركة (عميل Supabase)
 - `data/team.ts` (الجلسة والأشخاص)، `data/teamGateway.ts` و`data/approvalSync.ts` (الاعتمادات عبر دوال القاعدة لا كمستندات)، `data/empty.ts` (بداية بلا أي بيانات صناعية)، `data/publicRemote.ts` (الموقع العام من العروض العامة).
 - الواجهات: `pages/TeamAuth.tsx`، `pages/app/Members.tsx`. تُبنى فقط مع `VITE_STABLE_BACKEND=enabled`؛ حزمة Preview لا تحوي عميل Supabase.

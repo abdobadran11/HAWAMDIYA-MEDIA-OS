@@ -44,6 +44,6 @@ describe('the shared version starts empty and leaves nothing behind', () => {
 });
 
 describe('public rows', () => {
-  afterEach(() => setPublicRemote(null, null));
-  it('maps only the published columns and tolerates missing ones', () => { setPublicRemote([{ id: 'a', type: 'news', title: 'خ', author: 'secret', unit: 'hawamdiya' }], []); expect(publicRemote()!.content[0]).toMatchObject({ id: 'a', media: [], tags: [], demoSample: false }); expect(JSON.stringify(publicRemote())).not.toContain('secret'); });
+  afterEach(() => setPublicRemote(null));
+  it('maps only the published columns and tolerates missing ones', () => { setPublicRemote({ content: [{ id: 'a', type: 'news', title: 'خ', author: 'hidden-author', unit: 'hawamdiya' }], calendar: [], episodes: [], units: [{ id: 'abu_nomros', about: 'نبذة', phone: null }], banners: [], site: [] }); expect(publicRemote()!.content[0]).toMatchObject({ id: 'a', media: [], tags: [], demoSample: false }); expect(JSON.stringify(publicRemote())).not.toContain('hidden-author'); });
 });

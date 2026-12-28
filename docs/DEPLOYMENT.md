@@ -4,6 +4,7 @@
 |---|---|---|
 | الموقع القديم/الصفحة الحالية | جذر GitHub Pages (`site/`) | يبقى كما هو |
 | **Preview** | https://abdobadran11.github.io/HAWAMDIYA-MEDIA-OS/preview/ | منشور (2026-12-17). يُنشر بـ `.github/workflows/pages.yml` («Deploy Preview (Pages)»): يدويًا من Actions (Run workflow، المُدخل `ref` افتراضيًا `develop`)، وتلقائيًا بعد نجاح CI على `develop` **بعد دمج PR #9 في main**. يتبع النشر job اختبار دخان (HTTP + Playwright: تنقل، دخول تجريبي، دخول خاطئ) على الرابط المنشور |
+| **المشتركة** | `/amanati/` (مخطط) | غير منشورة: تنتظر قيم `app/live.config.json`. البناء: `npm run build:live`، ويتخطى نفسه ما دام الملف فارغًا |
 | **Stable** | — | **غير منشورة** حتى اعتماد المالك |
 
 ## ملاحظات

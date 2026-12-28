@@ -1,5 +1,6 @@
 import type { DB } from './db';
 import type { ApprovalOp } from './approvalSync';
+import { introFrom, defaultSiteConfig, type Banner, type SiteConfig } from '@/core/site';
 
 /**
  * Data gateway: the seam between the in-memory Store (domain state) and a persistent backend.
@@ -11,10 +12,13 @@ import type { ApprovalOp } from './approvalSync';
 export const DOC_COLLECTIONS = {
   plans: 'plans', tasks: 'tasks', content: 'content', kb: 'kb', episodes: 'podcast', guests: 'guests', calendar: 'calendar',
   messages: 'messages', templates: 'templates', notifications: 'notifications', budget: 'budget', expenses: 'expenses',
-  gear: 'gear', archive: 'archive', training: 'training', skillRequests: 'skill_requests', evaluations: 'evaluations',
+  gear: 'gear', archive: 'archive', training: 'training', skillRequests: 'skill_requests', evaluations: 'evaluations', unitPages: 'unit_pages',
 } as const;
 export type DocKey = keyof typeof DOC_COLLECTIONS;
 export const DOC_KEYS = Object.keys(DOC_COLLECTIONS) as DocKey[];
+
+/** The site settings are one document, and each banner is its own: they have different writers. */
+const siteDoc = (db: DB) => { const { banners: _, ...config } = db.site; return config; };
 
 export interface DocChange { collection: string; id: string; op: 'upsert' | 'delete'; data?: unknown }
 type Doc = { id: string };
@@ -22,8 +26,9 @@ type Doc = { id: string };
 /** Pure diff between two snapshots, per collection. Unchanged collections (same reference) are skipped in O(1). */
 export function diffDocs(prev: DB, next: DB): DocChange[] {
   const out: DocChange[] = [];
-  for (const key of DOC_KEYS) {
-    const a = prev[key] as unknown as Doc[]; const b = next[key] as unknown as Doc[];
+  if (prev.site !== next.site && JSON.stringify(siteDoc(prev)) !== JSON.stringify(siteDoc(next))) out.push({ collection: 'site', id: 'config', op: 'upsert', data: siteDoc(next) });
+  const lists: [string, Doc[], Doc[]][] = [...DOC_KEYS.map((k): [string, Doc[], Doc[]] => [DOC_COLLECTIONS[k], prev[k] as unknown as Doc[], next[k] as unknown as Doc[]]), ['banners', prev.site.banners, next.site.banners]];
+  for (const [collection, a, b] of lists) {
     if (a === b) continue;
     const before = new Map(a.map((d) => [d.id, d]));
     const seen = new Set<string>();
@@ -31,9 +36,9 @@ export function diffDocs(prev: DB, next: DB): DocChange[] {
       seen.add(d.id);
       const old = before.get(d.id);
       if (old === d) continue;
-      if (!old || JSON.stringify(old) !== JSON.stringify(d)) out.push({ collection: DOC_COLLECTIONS[key], id: d.id, op: 'upsert', data: d });
+      if (!old || JSON.stringify(old) !== JSON.stringify(d)) out.push({ collection, id: d.id, op: 'upsert', data: d });
     }
-    for (const d of a) if (!seen.has(d.id)) out.push({ collection: DOC_COLLECTIONS[key], id: d.id, op: 'delete' });
+    for (const d of a) if (!seen.has(d.id)) out.push({ collection, id: d.id, op: 'delete' });
   }
   return out;
 }
@@ -65,16 +70,20 @@ export class SupabaseGateway implements DataGateway {
 
   async load(): Promise<Partial<DB>> {
     const out: Record<string, unknown[]> = Object.fromEntries(DOC_KEYS.map((k) => [k, []]));
+    const banners: Banner[] = []; let config: Partial<SiteConfig> = {};
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await this.client.from('app_docs').select('collection,id,data').order('collection').order('id').range(from, from + PAGE - 1);
       if (error) throw new Error(`تعذر تحميل البيانات: ${error.message}`);
       for (const row of data ?? []) {
+        if (row.collection === 'site') config = row.data as Partial<SiteConfig>;
+        if (row.collection === 'banners') banners.push({ ...(row.data as Banner), id: row.id });
         const key = KEY_BY_COLLECTION[row.collection];
         if (key && row.data && typeof row.data === 'object') out[key].push({ ...(row.data as object), id: row.id });
       }
       if (!data || data.length < PAGE) break;
     }
-    return out as unknown as Partial<DB>;
+    const site = { ...defaultSiteConfig(new Date(0).toISOString()), ...config, banners };
+    return { ...out, site: { ...site, intro: introFrom(site.intro) } } as unknown as Partial<DB>;
   }
 
   /**

@@ -1,5 +1,20 @@
 # تقرير الاختبارات (TEST-REPORT)
 
+## الدفعة 21 (2026-12-28)
+
+| الفئة | الأمر | النتيجة |
+|---|---|---|
+| وحدة وتكامل | `npx vitest run --exclude tests/db --exclude tests/real --exclude tests/ip` | 565 / 565 |
+| حماية الملكية وكشف النسخ | `npx vitest run tests/ip` | 125 / 125 |
+| قواعد البيانات على PGlite | `npm run test:rls` | 272 / 272 |
+| Supabase حقيقي محلي (دخول، عزل، رفع ملفات) | `npm run test:real` | 10 / 10 |
+| النسخة المشتركة بأشخاص من الأمانتين | `npm run test:e2e:team` | 3 / 3 |
+| Preview في المتصفح، كمبيوتر | `npx playwright test --project=desktop` | 109 ناجح، 2 متخطّى |
+| Preview في المتصفح، هاتف محاكى | `npx playwright test --project=mobile` | 107 ناجح، 4 متخطّى |
+
+لم يُختبر: مشروع Supabase مستضاف، هاتف حقيقي، قارئ شاشة، الفهرسة في Google.
+
+## سجل أقدم
 آخر تشغيل كامل: 2026-12-17 بعد الدفعة 7 (الدعوات + CMS). نفس الخطوات تعمل في CI (job `check`)، ونجحت على آخر commit مدفوع قبل هذه الوثائق.
 
 | الفئة | الأمر | النتيجة |

@@ -32,7 +32,7 @@ function LocalLogin() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-10 grid md:grid-cols-2 gap-6 items-start">
       <Card>
-        <img src="brand/logo.jpg" alt="" width={72} height={72} className="rounded-full ring-2 ring-gold/60 mb-3" />
+        <img src="brand/emblem.jpg" alt="" width={72} height={72} className="rounded-full ring-2 ring-gold/60 mb-3" />
         {view === 'login' && (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); go(); }} noValidate>
             <h1 className="text-2xl font-black gold-text">{identity.loginHeadline}</h1>

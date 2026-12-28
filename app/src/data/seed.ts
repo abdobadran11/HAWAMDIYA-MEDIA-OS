@@ -9,6 +9,7 @@ import type { DB } from './db';
 import { DB_VERSION } from './db';
 import { extendDemoData } from './seedExtra';
 import { defaultSiteConfig } from '@/core/site';
+import { unitPagesSeed } from './seedUnits';
 
 /**
  * 100% synthetic Preview data. No real people, no real contacts, no real figures.
@@ -259,6 +260,6 @@ export function buildSeed(now: Date): DB {
   return extendDemoData({
     version: DB_VERSION, seededAt: iso, accounts, passwords, invitations: [], joinRequests: [{ id: 'jr_1', name: 'متقدم تجريبي', email: 'applicant@demo.invalid', wantedRole: 'عضو فريق', note: 'طلب انضمام تجريبي', at: day(-1), status: 'pending' }],
     sessions: [], roleChanges: [], approvals, plans, decisions, tasks, content, kb: kbs, episodes, guests, calendar, messages, templates, notifications, budget, expenses, gear, archive,
-    site: defaultSiteConfig(iso), legalDocs: legalSeed(iso), consents: [], tickets: supportSeed(iso), backups: [], ...designSeed(iso), training, skillRequests: [], evaluations: [], audit: [{ id: 'au0', at: iso, actor: 'system', action: 'seed', entity: 'db', entityId: 'demo', detail: 'تهيئة بيانات Preview الصناعية' }],
+    site: defaultSiteConfig(iso), unitPages: unitPagesSeed(), legalDocs: legalSeed(iso), consents: [], tickets: supportSeed(iso), backups: [], ...designSeed(iso), training, skillRequests: [], evaluations: [], audit: [{ id: 'au0', at: iso, actor: 'system', action: 'seed', entity: 'db', entityId: 'demo', detail: 'تهيئة بيانات Preview الصناعية' }],
   }, now);
 }

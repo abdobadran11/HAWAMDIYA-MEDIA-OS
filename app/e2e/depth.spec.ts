@@ -18,15 +18,13 @@ const overflowX = (page: Page) => page.evaluate(() => {
 const stage = (page: Page) => page.locator('.d3-stage');
 
 test.describe('الواجهة ثلاثية الأبعاد', () => {
-  test('الصفحة الرئيسية: مسرح عميق بطبقات وعملة ثلاثية الأبعاد، والنص الحقيقي وصورة الغلاف بنصها البديل باقيان', async ({ page, isMobile }) => {
+  test('الصفحة الرئيسية: مسرح عميق بطبقات وعملة ثلاثية الأبعاد، والنص الحقيقي باقٍ', async ({ page }) => {
     await page.goto('/#/');
     await expect(stage(page)).toHaveAttribute('data-d3', /pointer|float/);
-    // the coin needs room: it shows from tablet width up, phones get the layered float instead
-    if (isMobile) await expect(page.getByTestId('coin3d')).toBeHidden(); else await expect(page.getByTestId('coin3d')).toBeVisible();
+    await expect(page.getByTestId('coin3d')).toBeVisible();
     await expect(page.getByTestId('coin3d')).toHaveAttribute('aria-hidden', 'true');
     await expect(page.getByRole('heading', { level: 1, name: 'منظومة الإدارة الإعلامية' })).toBeVisible();
-    await expect(page.getByRole('img', { name: /غلاف أمانة مدينة الحوامدية/ })).toBeVisible();   // the cover keeps its alt text (not aria-hidden)
-    const layers = await page.locator('.d3-layer').count(); expect(layers).toBe(3);
+    await expect(page.locator('.d3-layer')).toHaveCount(2);
     const z = await stage(page).evaluate((el) => getComputedStyle(el).perspective); expect(z).not.toBe('none');
     // the coin really is 3D: faces and rim slices at different depths
     const depths = await page.locator('.d3-coin-body > *').evaluateAll((els) => els.map((e) => (e as HTMLElement).style.transform));
@@ -41,12 +39,11 @@ test.describe('الواجهة ثلاثية الأبعاد', () => {
     await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.2, { steps: 4 });
     await expect(stage(page)).toHaveAttribute('data-d3-live', 'true');
     const tx = (n: number) => page.locator('.d3-layer').nth(n).evaluate((e) => (e as HTMLElement).style.getPropertyValue('--d3-tx'));
-    await expect.poll(() => tx(2)).not.toBe('0px');
-    const deep = Math.abs(parseFloat(await tx(2))), shallow = Math.abs(parseFloat(await tx(0)));
-    expect(deep).toBeGreaterThan(shallow);                                          // the coin (0.9) moves more than the cover (0.25)
-    expect(parseFloat(await tx(1))).toBeCloseTo(0, 5);                              // the shade layer (0) stays put
+    await expect.poll(() => tx(1)).not.toBe('0px');
+    const deep = Math.abs(parseFloat(await tx(1))), shallow = Math.abs(parseFloat(await tx(0)));
+    expect(deep).toBeGreaterThan(shallow);                                          // the near ring moves more than the far rings
     await page.mouse.move(2, 2); await page.mouse.move(box.x + box.width / 2, box.y + box.height + 400);
-    await expect.poll(() => tx(2)).toBe('0px');
+    await expect.poll(() => tx(1)).toBe('0px');
 
     const card = page.locator('.d3-tilt').first();
     await card.scrollIntoViewIfNeeded();

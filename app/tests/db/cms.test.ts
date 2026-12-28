@@ -166,7 +166,7 @@ describe('0010 review integrity', () => {
 describe('0010 public view', () => {
   it('exposes only whitelisted public columns, with the new ones; never authors, approvals, revisions or status', async () => {
     const cols = (await h.owner(`select column_name from information_schema.columns where table_name='public_content' order by 1`)).map((r) => r.column_name);
-    expect(cols).toEqual(['body', 'breaking', 'category', 'cover', 'id', 'images', 'media', 'pinned', 'published_at', 'summary', 'tags', 'title', 'type', 'unit']);
+    expect(cols).toEqual(['body', 'breaking', 'category', 'cover', 'files', 'id', 'images', 'media', 'pinned', 'published_at', 'summary', 'tags', 'title', 'type', 'unit']);
     const rows = (await h.q('anon', null, `select id, pinned, breaking, category, tags from public.public_content where id in ('f2','f4')`)).rows;
     expect(rows.every((r) => r.pinned === true)).toBe(true);
   });

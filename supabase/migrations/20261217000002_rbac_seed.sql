@@ -3,7 +3,7 @@
 
 insert into public.roles (role_key, label, is_leadership) values
   ('secretary_general', 'الأمين العام', true),
-  ('secretary_branch', 'أمين أمانة الحوامدية', true),
+  ('secretary_branch', 'أمين الأمانة', true),
   ('media_head', 'أمين الإعلام (مدير النظام)', false),
   ('deputy_media_head', 'نائب أمين الإعلام', false),
   ('production_manager', 'مدير الإنتاج', false),

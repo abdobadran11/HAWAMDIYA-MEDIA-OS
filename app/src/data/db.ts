@@ -8,6 +8,7 @@ import type {
   Account, ApprovalRequest, ArchiveItem, AuditEntry, BudgetLine, CalItem, ContentItem, Decision, Episode, Evaluation, Expense, GearItem,
   GuestSheet, JoinRequest, KbArticle, Message, MessageTemplate, Notification, Plan, RoleChange, SkillRequest, Task, TrainingProgram,
 } from '@/core/types';
+import type { UnitPage } from '@/core/unitPages';
 
 export interface SessionInfo { id: string; userId: string; device: string; at: string; current: boolean }
 
@@ -40,6 +41,7 @@ export interface DB {
   skillRequests: SkillRequest[];
   evaluations: Evaluation[];
   site: SiteConfig;
+  unitPages: UnitPage[];
   legalDocs: LegalDoc[];
   consents: Consent[];   // append-only
   tickets: Ticket[];     // synthetic support tickets (Preview only; never sent to real people)
@@ -49,4 +51,4 @@ export interface DB {
   /** log of backup actions (who/when/why/result); never holds content, kept across a restore */
   backups: BackupLogEntry[];
 }
-export const DB_VERSION = 12;
+export const DB_VERSION = 13;

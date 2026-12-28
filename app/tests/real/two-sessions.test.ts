@@ -84,4 +84,21 @@ describe.skipIf(!present)('real Supabase: sign-up, approval, shared data, the bo
     const one = device(), two = device(); for (const c of [one, two]) expect((await c.auth.signInWithPassword({ email: mail('writer'), password: PW })).error).toBeNull();
     expect((await one.auth.signOut({ scope: 'global' })).error).toBeNull(); expect((await two.auth.refreshSession()).error).toBeTruthy();
   });
+  it('files: only into one’s own unit, only the allowed types, and readable by visitors', async () => {
+    const store = (n: string) => people[n].c.storage.from('site-media'); const png = new Blob([Uint8Array.from([137, 80, 78, 71])], { type: 'image/png' }); const name = `${crypto.randomUUID()}.png`;
+    expect((await store('writer').upload(`hawamdiya/${name}`, png)).error).toBeNull();
+    for (const [who, path] of [['writer', `abu_nomros/${name}`], ['writer', `shared/${name}`], ['headB', `hawamdiya/${crypto.randomUUID()}.png`], ['writer', 'hawamdiya/any-name.png']]) expect((await store(who!).upload(path!, png)).error, `${who} ${path}`).toBeTruthy();
+    expect((await store('writer').upload(`hawamdiya/${crypto.randomUUID()}.png`, new Blob(['<svg/>'], { type: 'image/svg+xml' }))).error).toBeTruthy();
+    expect((await device().storage.from('site-media').upload(`hawamdiya/${crypto.randomUUID()}.png`, png)).error).toBeTruthy();
+    expect((await fetch(device().storage.from('site-media').getPublicUrl(`hawamdiya/${name}`).data.publicUrl)).status).toBe(200);
+    await store('headB').remove([`hawamdiya/${name}`]); expect((await store('writer').list('hawamdiya', { search: name })).data).toHaveLength(1);
+  });
+  it('a secretariat edits its own page only, and visitors read it', async () => {
+    const b = people.headB.c; const page = (unit: string) => ({ collection: 'unit_pages', id: unit, data: { id: unit, unit, about: `نبذة ${run}` } });
+    expect((await b.from('app_docs').insert(page('abu_nomros'))).error).toBeNull(); expect((await b.from('app_docs').insert(page('hawamdiya'))).error).toBeTruthy(); expect((await b.from('app_docs').insert({ collection: 'site', id: 'config', data: { sections: [], counters: [], autoplay: true } })).error).toBeTruthy();
+    expect((await device().from('public_units').select('id, about').eq('id', 'abu_nomros')).data).toEqual([{ id: 'abu_nomros', about: `نبذة ${run}` }]);
+  });
+  it('the system overview answers central management only', async () => {
+    expect((await people.headB.c.rpc('system_overview')).error).toBeTruthy(); expect((await device().rpc('system_overview')).error).toBeTruthy();
+  });
 });

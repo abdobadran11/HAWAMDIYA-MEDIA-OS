@@ -34,7 +34,7 @@ export type RoleKey = (typeof ROLE_KEYS)[number];
 
 export const ROLE_LABELS: Record<RoleKey, string> = {
   secretary_general: 'الأمين العام',
-  secretary_branch: 'أمين أمانة الحوامدية',
+  secretary_branch: 'أمين الأمانة',
   media_head: 'أمين الإعلام (مدير النظام)',
   deputy_media_head: 'نائب أمين الإعلام',
   production_manager: 'مدير الإنتاج',

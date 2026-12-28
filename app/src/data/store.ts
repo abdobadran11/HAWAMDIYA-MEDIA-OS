@@ -98,6 +98,7 @@ export class Store {
     const next = { ...this._db } as Record<string, unknown>;
     for (const k of DOC_KEYS) if (part[k]) next[k] = part[k];
     if (part.approvals) next.approvals = part.approvals;
+    if (part.site) next.site = part.site;
     this._db = next as unknown as DB; this.synced = this._db;
     this.emit(false);
   }

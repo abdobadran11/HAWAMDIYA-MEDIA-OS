@@ -47,7 +47,7 @@ export class TeamGateway extends SupabaseGateway {
       let text = JSON.stringify(c.data);
       for (const [local, real] of this.issued) text = text.replaceAll(`"${local}"`, `"${real}"`);
       const data = JSON.parse(text) as Record<string, unknown>;
-      return { ...c, data: data.unit || !this.workUnit ? data : { ...data, unit: this.workUnit } };
+      return { ...c, data: data.unit || !this.workUnit || c.collection === 'site' || c.collection === 'banners' ? data : { ...data, unit: this.workUnit } };
     }));
   }
 }

@@ -10,7 +10,7 @@ test.describe('الموقع العام', () => {
   });
 
   test('التنقل بين الصفحات العامة', async ({ page }) => {
-    for (const [path, heading] of [['about', /عن الأمانة|التعريف/], ['news', /الأخبار/], ['events', /الفعاليات/], ['gallery', /الصور/], ['videos', /الفيديو/], ['podcast', /صوت الأمانات/], ['org', /الهيكل/], ['directory', /دليل/], ['calendar', /التقويم/], ['stats', /إحصائيات|الإحصائيات/]] as const) {
+    for (const [path, heading] of [['about', /عن المنظومة/], ['news', /الأخبار/], ['events', /الفعاليات/], ['gallery', /الصور/], ['videos', /الفيديو/], ['podcast', /صوت الأمانات/], ['org', /الهيكل/], ['directory', /دليل/], ['calendar', /التقويم/], ['stats', /إحصائيات|الإحصائيات/]] as const) {
       await page.goto(`/#/${path}`);
       await expect(page.getByRole('heading', { level: 1 }).first()).toContainText(heading);
     }
@@ -40,7 +40,7 @@ test.describe('الموقع العام', () => {
   });
 });
 
-raw.describe('فيديو الافتتاح', () => {
+raw.describe('الافتتاحية', () => {
   raw('قابل للتخطي ولا يمنع الوصول للتطبيق', async ({ page }) => {
     await page.goto('/');
     const skip = page.getByRole('button', { name: 'تخطي الافتتاح' });

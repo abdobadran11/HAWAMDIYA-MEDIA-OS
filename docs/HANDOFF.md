@@ -2,6 +2,14 @@
 
 Update this file at the end of every working session.
 
+## Current state (2026-12-28, batch 21): read this first
+- Product: one public site for two secretariats, a dashboard for each (`/app/unit`), a developer dashboard (`/app/control`), four switchable Three.js intros. The shared build starts empty.
+- Preview (synthetic data) stays at `/preview/`. The shared build is planned at `/amanati/` and is **not deployed**: `app/live.config.json` has no database yet.
+- Database: migrations 0001-0014, applied to the throwaway local stack only. Production `cjpdmewpzzjtogxyibro` is untouched and stays read-only.
+- To go live: (1) the owner connects the NEW Supabase project; (2) apply 0001-0014 to it; (3) set the Auth site URL and redirect URLs to the `/amanati/` address; (4) sign up the owner, then `select public.bootstrap_first_admin('<uuid>')`; (5) put the project URL and the **publishable** key in `app/live.config.json` through a PR; (6) `pages.yml` on `main` builds it with `npm run build:live`.
+- Checks: `cd app && npm run lint && npm run typecheck && npm run test:unit && npm run test:rls`; on a fresh stack `npm run test:real` and `npm run test:e2e:team`.
+- Next code work: the screens in `NOT_SHARED` (`app/src/app/layouts.tsx`), invitations, real analytics.
+
 ## Rules
 - Cloud only: GitHub (code, Actions, Pages) + Supabase Cloud. No local servers, no SSH to the owner's machine.
 - Branches: `main` (stable), `develop` (integration), `feature/*`, `fix/*`, `release/*`. Never merge untested changes into `main`.
