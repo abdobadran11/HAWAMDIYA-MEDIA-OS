@@ -5,7 +5,7 @@ test.describe('الصلاحيات (RBAC) في الواجهة', () => {
     await loginAs(page, 'u_tr');
     await openMenuIfMobile(page);
     const nav = page.getByRole('navigation', { name: 'القائمة الجانبية' });
-    await expect(nav.getByRole('link', { name: 'الحسابات والتدقيق' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'الأعضاء والصلاحيات' })).toHaveCount(0);
     await expect(nav.getByRole('link', { name: 'التقارير' })).toHaveCount(0);
     await page.goto('/#/app/admin');
     await expect(page.getByText('غير مصرح')).toBeVisible();

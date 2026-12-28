@@ -59,10 +59,10 @@ function InstallButton() {
 
 const PUBLIC_NAV = [
   { to: '/', label: 'الرئيسية', end: true }, ...UNITS.map((u) => ({ to: `/unit/${u.id}`, label: u.name.replace('أمانة ', ''), end: false })),
-  { to: '/news', label: 'الأخبار' }, { to: '/events', label: 'الفعاليات' }, { to: '/podcast', label: 'صوت الأمانات' }, { to: '/gallery', label: 'الصور' }, { to: '/videos', label: 'الفيديو' }, { to: '/about', label: 'عن المنظومة' },
+  { to: '/news', label: 'الأخبار' }, { to: '/events', label: 'الفعاليات' }, { to: '/podcast', label: 'صوت الأمانات' }, { to: '/gallery', label: 'الصور' }, { to: '/videos', label: 'الفيديو' },
 ];
 const FOOTER_NAV = [
-  { to: '/documents', label: 'المستندات' }, { to: '/calendar', label: 'التقويم' }, { to: '/org', label: 'الهيكل التنظيمي', demo: true }, { to: '/directory', label: 'دليل الأمانات', demo: true }, { to: '/stats', label: 'إحصائيات' }, { to: '/login', label: 'بوابة الفريق' },
+  { to: '/about', label: 'عن المنظومة' }, { to: '/documents', label: 'المستندات' }, { to: '/calendar', label: 'التقويم' }, { to: '/org', label: 'الهيكل التنظيمي', demo: true }, { to: '/directory', label: 'دليل الأمانات', demo: true }, { to: '/stats', label: 'إحصائيات' }, { to: '/login', label: 'بوابة الفريق' },
 ];
 
 const SITE_TITLE = 'أمانتا الحوامدية وأبو النمرس | حزب حماة الوطن';
@@ -119,48 +119,39 @@ export function PublicLayout() {
 }
 
 interface NavItem { to: string; label: string; icon: React.ReactNode; perm?: Permission | Permission[]; previewOnly?: boolean; centralOnly?: boolean }
-const APP_NAV: { group: string; items: NavItem[] }[] = [
-  { group: 'الرئيسية', items: [
-    { to: '/app', label: 'لوحة التحكم', icon: <LayoutDashboard size={18} />, previewOnly: true },
-    { to: '/app/control', label: 'لوحة المطوّر', icon: <Gauge size={18} />, perm: 'developer.view', centralOnly: true },
-    { to: '/app/unit', label: 'لوحة الأمانة', icon: <Landmark size={18} />, perm: 'content.read_drafts' },
-    { to: '/app/search', label: 'البحث الشامل', icon: <Search size={18} /> },
-    { to: '/app/notifications', label: 'الإشعارات', icon: <Bell size={18} /> },
-    { to: '/app/updates', label: 'التحديثات والإصدارات', icon: <Download size={18} /> },
-    { to: '/app/demo', label: 'مركز العرض التجريبي', icon: <Play size={18} />, previewOnly: true },
-    { to: '/app/support', label: 'الدعم والمساعدة وحالة النظام', icon: <LifeBuoy size={18} />, perm: 'support.view' },
-    { to: '/app/backup', label: 'النسخ الاحتياطي والاستعادة', icon: <DatabaseBackup size={18} />, perm: 'backup.view' },
-    { to: '/app/legal', label: 'الوثائق القانونية والموافقات', icon: <Gavel size={18} />, perm: 'legal.view' },
-    { to: '/app/design', label: 'التصميم والهوية', icon: <Palette size={18} />, perm: 'design.view' },
-    { to: '/app/developer', label: 'الإصدار والحماية', icon: <Code2 size={18} />, perm: 'developer.view' },
-  ] },
-  { group: 'القيادة والاعتماد', items: [
-    { to: '/app/approvals', label: 'مركز الموافقات', icon: <ShieldCheck size={18} />, perm: ['approvals.view_own', 'approvals.view_all'] },
-    { to: '/app/decisions', label: 'القرارات والتوجيهات', icon: <Gavel size={18} />, perm: 'decisions.view' },
-    { to: '/app/plans', label: 'الخطط', icon: <ClipboardList size={18} />, perm: 'plans.view' },
-  ] },
-  { group: 'العمل اليومي', items: [
-    { to: '/app/tasks', label: 'المهام والتكليفات', icon: <CheckSquare size={18} />, perm: 'tasks.view_own' },
-    { to: '/app/podcast', label: 'بودكاست صوت الأمانات', icon: <Mic size={18} />, perm: 'podcast.view' },
-    { to: '/app/calendar', label: 'التقويم والفعاليات', icon: <Calendar size={18} />, perm: 'calendar.view' },
-    { to: '/app/messages', label: 'المراسلات', icon: <Mail size={18} />, perm: 'messages.view' },
-    { to: '/app/cms', label: 'إدارة المحتوى', icon: <Newspaper size={18} />, perm: 'content.read_drafts' },
-    { to: '/app/site', label: 'الصفحة الرئيسية والبنرات', icon: <LayoutDashboard size={18} />, perm: ['site.manage', 'content.approve'] },
-  ] },
-  { group: 'الموارد', items: [
-    { to: '/app/finance', label: 'المصروفات والميزانية', icon: <Wallet size={18} />, perm: ['finance.view', 'finance.view_own'] },
-    { to: '/app/gear', label: 'المعدات والعهد', icon: <Package size={18} />, perm: 'gear.view' },
-    { to: '/app/archive', label: 'الأرشيف الإعلامي', icon: <Archive size={18} />, perm: 'archive.view' },
-  ] },
-  { group: 'المعرفة والفريق', items: [
-    { to: '/app/kb', label: 'الدليل التنظيمي', icon: <BookOpen size={18} />, perm: 'kb.read_internal' },
-    { to: '/app/team', label: 'الفريق والتدريب', icon: <Users size={18} />, perm: ['team.view', 'training.view'] },
-    { to: '/app/reports', label: 'التقارير', icon: <BarChart3 size={18} />, perm: 'reports.view' },
-  ] },
-  { group: 'الإدارة', items: [
-    { to: '/app/admin', label: 'الحسابات والتدقيق', icon: <Settings size={18} />, perm: ['accounts.review', 'audit.view'] },
-  ] },
+const MAIN_NAV: NavItem[] = [
+  { to: '/app/control', label: 'لوحة المطوّر', icon: <Gauge size={18} />, perm: 'developer.view', centralOnly: true },
+  { to: '/app/unit', label: 'لوحة الأمانة', icon: <Landmark size={18} />, perm: 'content.read_drafts' },
+  { to: '/app/approvals', label: 'مركز الموافقات', icon: <ShieldCheck size={18} />, perm: ['approvals.view_own', 'approvals.view_all'] },
+  { to: '/app/calendar', label: 'التقويم والفعاليات', icon: <Calendar size={18} />, perm: 'calendar.view' },
+  { to: '/app/tasks', label: 'المهام والتكليفات', icon: <CheckSquare size={18} />, perm: 'tasks.view_own' },
+  { to: '/app/podcast', label: 'بودكاست صوت الأمانات', icon: <Mic size={18} />, perm: 'podcast.view' },
+  { to: '/app/admin', label: 'الأعضاء والصلاحيات', icon: <Settings size={18} />, perm: ['accounts.review', 'audit.view'] },
 ];
+const MORE_NAV: NavItem[] = [
+  { to: '/app', label: 'لوحة التحكم', icon: <LayoutDashboard size={18} />, previewOnly: true },
+  { to: '/app/search', label: 'البحث الشامل', icon: <Search size={18} /> },
+  { to: '/app/notifications', label: 'الإشعارات', icon: <Bell size={18} /> },
+  { to: '/app/updates', label: 'التحديثات والإصدارات', icon: <Download size={18} /> },
+  { to: '/app/demo', label: 'مركز العرض التجريبي', icon: <Play size={18} />, previewOnly: true },
+  { to: '/app/support', label: 'الدعم والمساعدة وحالة النظام', icon: <LifeBuoy size={18} />, perm: 'support.view' },
+  { to: '/app/backup', label: 'النسخ الاحتياطي والاستعادة', icon: <DatabaseBackup size={18} />, perm: 'backup.view' },
+  { to: '/app/legal', label: 'الوثائق القانونية والموافقات', icon: <Gavel size={18} />, perm: 'legal.view' },
+  { to: '/app/design', label: 'التصميم والهوية', icon: <Palette size={18} />, perm: 'design.view' },
+  { to: '/app/developer', label: 'الإصدار والحماية', icon: <Code2 size={18} />, perm: 'developer.view' },
+  { to: '/app/decisions', label: 'القرارات والتوجيهات', icon: <Gavel size={18} />, perm: 'decisions.view' },
+  { to: '/app/plans', label: 'الخطط', icon: <ClipboardList size={18} />, perm: 'plans.view' },
+  { to: '/app/messages', label: 'المراسلات', icon: <Mail size={18} />, perm: 'messages.view' },
+  { to: '/app/cms', label: 'إدارة المحتوى', icon: <Newspaper size={18} />, perm: 'content.read_drafts' },
+  { to: '/app/site', label: 'الصفحة الرئيسية والبنرات', icon: <LayoutDashboard size={18} />, perm: ['site.manage', 'content.approve'] },
+  { to: '/app/finance', label: 'المصروفات والميزانية', icon: <Wallet size={18} />, perm: ['finance.view', 'finance.view_own'] },
+  { to: '/app/gear', label: 'المعدات والعهد', icon: <Package size={18} />, perm: 'gear.view' },
+  { to: '/app/archive', label: 'الأرشيف الإعلامي', icon: <Archive size={18} />, perm: 'archive.view' },
+  { to: '/app/kb', label: 'الدليل التنظيمي', icon: <BookOpen size={18} />, perm: 'kb.read_internal' },
+  { to: '/app/team', label: 'الفريق والتدريب', icon: <Users size={18} />, perm: ['team.view', 'training.view'] },
+  { to: '/app/reports', label: 'التقارير', icon: <BarChart3 size={18} />, perm: 'reports.view' },
+];
+const SHORT_MENU = 3;
 
 /** Screens whose data is not on the shared backend yet: hidden there, so nobody enters work that only their browser would keep. */
 const NOT_SHARED = ['/app/decisions', '/app/design', '/app/legal', '/app/support', '/app/help', '/app/status', '/app/backup', '/app/developer', '/app/demo'];
@@ -177,23 +168,23 @@ export function AppLayout() {
   const unread = db.notifications.filter((n) => n.userId === me.id && !n.read).length;
   const allowed = (p?: NavItem['perm']) => !p || (Array.isArray(p) ? p.some(can) : can(p));
 
+  const visible = (items: NavItem[]) => items.filter((i) => allowed(i.perm) && (!i.previewOnly || mode === 'preview') && (!i.centralOnly || work.central) && !(team && NOT_SHARED.includes(i.to)));
+  const main = visible(MAIN_NAV), more = visible(MORE_NAV);
+  const link = (i: NavItem) => (
+    <NavLink key={i.to} to={i.to} end={i.to === '/app'} className={({ isActive }) => `flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold ${isActive ? 'bg-gold/20 text-gold-300 shadow-glow' : 'hover:bg-white/5'}`}>
+      {i.icon}<span className="flex-1">{i.label}</span>
+      {i.to === '/app/notifications' && unread > 0 && <span className="badge bg-brandred text-white">{unread}</span>}
+    </NavLink>
+  );
   const sidebar = (
-    <nav aria-label="القائمة الجانبية" className="space-y-5">
-      {APP_NAV.map((g) => {
-        const items = g.items.filter((i) => allowed(i.perm) && (!i.previewOnly || mode === 'preview') && (!i.centralOnly || work.central) && !(team && NOT_SHARED.includes(i.to)));
-        if (!items.length) return null;
-        return (
-          <div key={g.group}>
-            <div className="text-[11px] font-bold text-gold/70 px-3 mb-1">{g.group}</div>
-            {items.map((i) => (
-              <NavLink key={i.to} to={i.to} end={i.to === '/app'} className={({ isActive }) => `flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold ${isActive ? 'bg-gold/20 text-gold-300 shadow-glow' : 'hover:bg-white/5'}`}>
-                {i.icon}<span className="flex-1">{i.label}</span>
-                {i.to === '/app/notifications' && unread > 0 && <span className="badge bg-brandred text-white">{unread}</span>}
-              </NavLink>
-            ))}
-          </div>
-        );
-      })}
+    <nav aria-label="القائمة الجانبية">
+      {main.map(link)}
+      {main.length < SHORT_MENU ? more.map(link) : more.length > 0 && (
+        <details key={String(more.some((i) => i.to === pathname))} open={more.some((i) => i.to === pathname)} className="mt-3 border-t border-gold/15 pt-3">
+          <summary className="cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold text-muted hover:bg-white/5">المزيد</summary>
+          {more.map(link)}
+        </details>
+      )}
     </nav>
   );
 

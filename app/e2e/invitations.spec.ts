@@ -32,7 +32,7 @@ test.describe('الدعوات والحسابات المرفوضة', () => {
     await page.getByRole('button', { name: /^دخول$/ }).click();
     await expect(page).toHaveURL(/#\/app/);
     await page.goto('/#/app/admin');
-    await expect(page.getByRole('heading', { name: 'الحسابات والتدقيق' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'الأعضاء والصلاحيات' })).toHaveCount(0);
   });
 
   test('دعوة بدور موسّع لا تُفعّل الحساب حتى تؤكدها القيادة', async ({ page }) => {

@@ -119,7 +119,7 @@ test.describe('الدعم والمساعدة وحالة النظام', () => {
     const nav = page.getByRole('navigation', { name: 'القائمة الجانبية' });
     await expect(nav.getByRole('link', { name: 'الدعم والمساعدة وحالة النظام' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'الإصدار والحماية' })).toBeVisible();
-    for (const hidden of ['الدليل التنظيمي', 'الأرشيف الإعلامي', 'المصروفات والميزانية', 'الحسابات والتدقيق', 'إدارة المحتوى']) await expect(nav.getByRole('link', { name: hidden })).toHaveCount(0);
+    for (const hidden of ['الدليل التنظيمي', 'الأرشيف الإعلامي', 'المصروفات والميزانية', 'الأعضاء والصلاحيات', 'إدارة المحتوى']) await expect(nav.getByRole('link', { name: hidden })).toHaveCount(0);
     await page.goto('/#/app/archive');
     await expect(page.getByText(/غير مصرح|لا تملك/).first()).toBeVisible();
   });

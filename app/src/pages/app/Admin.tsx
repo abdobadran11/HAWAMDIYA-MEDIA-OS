@@ -13,7 +13,7 @@ export default function Admin() {
   const [tab, setTab] = useState<'join' | 'invites' | 'accounts' | 'roles' | 'audit'>('join');
   return (
     <>
-      <PageHeader title="الحسابات والتدقيق" subtitle="مراجعة طلبات الانضمام، إدارة الحسابات والأدوار، وسجل التدقيق غير القابل للتعديل." />
+      <PageHeader title="الأعضاء والصلاحيات" subtitle="مراجعة طلبات الانضمام، إدارة الحسابات والأدوار، وسجل التدقيق غير القابل للتعديل." />
       <Tabs value={tab} onChange={setTab} tabs={[...(can('accounts.review') ? [{ id: 'join' as const, label: 'طلبات الانضمام', count: db.joinRequests.filter((j) => j.status === 'pending').length }] : []), ...(can('accounts.review') || can('accounts.manage') ? [{ id: 'invites' as const, label: 'الدعوات', count: db.invitations.filter((i) => ['pending', 'awaiting_review'].includes(effectiveStatus(i, new Date()))).length }] : []), ...(can('accounts.manage') ? [{ id: 'accounts' as const, label: 'الحسابات والأدوار' }, { id: 'roles' as const, label: 'سجل تغييرات الصلاحيات' }] : []), ...(can('audit.view') ? [{ id: 'audit' as const, label: 'سجل التدقيق' }] : [])]} />
       {tab === 'join' && <Join />}{tab === 'invites' && <Invites />}{tab === 'accounts' && <Accounts />}{tab === 'roles' && <RoleLog />}{tab === 'audit' && <Audit />}
     </>
