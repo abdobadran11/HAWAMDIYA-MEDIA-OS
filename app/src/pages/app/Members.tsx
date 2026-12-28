@@ -26,9 +26,9 @@ const RolePicker = ({ value, onChange }: { value: RoleKey[]; onChange: (r: RoleK
 
 function Applicant({ a, team }: { a: Account; team: Team }) {
   const { me, runAsync, can } = useApp(); const mine = UNITS.filter((u) => me?.units?.includes(u.id));
-  const [email, setEmail] = useState(''); const [unit, setUnit] = useState<string>(mine.some((u) => u.id === a.requestedUnit) ? a.requestedUnit! : mine[0]?.id ?? ''); const [roles, setRoles] = useState<RoleKey[]>(['member']); const [reason, setReason] = useState('');
-  useEffect(() => { let live = true; void team.emailOf(a.id).then((e) => { if (live) setEmail(e); }); return () => { live = false; }; }, [a.id, team]);
-  return <Card><h3 className="font-bold">{a.name}</h3><p className="text-xs text-muted" dir="ltr">{email}</p><p className="text-sm mt-1">الأمانة المطلوبة: {unitName(a.requestedUnit)}</p>
+  const [contact, setContact] = useState(''); const [unit, setUnit] = useState<string>(mine.some((u) => u.id === a.requestedUnit) ? a.requestedUnit! : mine[0]?.id ?? ''); const [roles, setRoles] = useState<RoleKey[]>(['member']); const [reason, setReason] = useState('');
+  useEffect(() => { let live = true; void team.contactOf(a.id).then((c) => { if (live) setContact(c); }); return () => { live = false; }; }, [a.id, team]);
+  return <Card><h3 className="font-bold">{a.name}</h3><p className="text-xs text-muted" dir="ltr">{contact}</p>{contact && !contact.includes('@') && <p className="text-xs">الرقم غير مؤكد: اتصل بصاحبه قبل الاعتماد.</p>}<p className="text-sm mt-1">الأمانة المطلوبة: {unitName(a.requestedUnit)}</p>
     {can('accounts.manage') && <div className="space-y-2 mt-3">
       <Field label="الأمانة">{(id) => <Select id={id} value={unit} onChange={(e) => setUnit(e.target.value)}>{mine.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select>}</Field>
       <RolePicker value={roles} onChange={setRoles} />

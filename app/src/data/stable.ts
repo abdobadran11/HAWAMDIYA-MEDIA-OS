@@ -1,4 +1,5 @@
 import type { Account } from '@/core/types';
+import { contactLabel, parseContact, type Contact } from '@/core/contact';
 import { isLeadershipRole, ROLE_KEYS, type AccountStatus, type RoleKey } from '@/core/roles';
 import type { DataGateway } from './gateway';
 import type { Store } from './store';
@@ -13,7 +14,7 @@ type Err = { message: string } | null;
 /** The slice of supabase-js used for identity (fakeable in tests). */
 export interface AuthClient {
   auth: {
-    signInWithPassword(c: { email: string; password: string }): PromiseLike<{ data: { user: { id: string; email?: string } | null }; error: Err }>;
+    signInWithPassword(c: Contact & { password: string }): PromiseLike<{ data: { user: { id: string; email?: string; phone?: string } | null }; error: Err }>;
     signOut(): PromiseLike<{ error: Err }>;
     mfa: {
       getAuthenticatorAssuranceLevel(): PromiseLike<{ data: { currentLevel: string | null; nextLevel: string | null } | null; error: Err }>;
@@ -47,12 +48,16 @@ export function mapAccounts(users: Record<string, unknown>[], roleRows: Record<s
   });
 }
 
-export type SignInResult = { ok: true; needsMfa: boolean; /** leadership without an authenticator yet: must add one now */ needsEnroll?: boolean; factorId?: string; userId?: string } | { ok: false; error: string };
+export type SignInResult = { ok: true; needsMfa: boolean; /** leadership without an authenticator yet: must add one now */ needsEnroll?: boolean; factorId?: string; userId?: string } | { ok: false; error: string; /** a waiting applicant who has not named a unit; the session is kept for that one step */ needsUnit?: boolean };
 
-export async function signInStable(client: AuthClient, store: Store, gateway: DataGateway, email: string, password: string, opts: { enroll?: boolean } = {}): Promise<SignInResult> {
-  const { data, error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-  if (error || !data.user) return { ok: false, error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' };
-  return openSession(client, store, gateway, { id: data.user.id, email: data.user.email ?? email }, opts);
+interface OpenOptions { enroll?: boolean; askUnit?: boolean }
+
+export async function signInStable(client: AuthClient, store: Store, gateway: DataGateway, login: string, password: string, opts: OpenOptions = {}): Promise<SignInResult> {
+  const contact = parseContact(login);
+  if (!contact) return { ok: false, error: 'اكتب بريدًا إلكترونيًا أو رقم موبايل صحيحًا' };
+  const { data, error } = await client.auth.signInWithPassword({ ...contact, password });
+  if (error || !data.user) return { ok: false, error: `${'phone' in contact ? 'رقم الموبايل' : 'البريد الإلكتروني'} أو كلمة المرور غير صحيحة` };
+  return openSession(client, store, gateway, { id: data.user.id, email: contactLabel(data.user.email, data.user.phone) }, opts);
 }
 
 /** Identity as the database lets this person see it. Null when it cannot be read. */
@@ -64,10 +69,11 @@ export async function loadAccounts(client: AuthClient, myId: string, myEmail: st
 const statusMessage = (a?: Account) => (a?.status === 'pending' ? 'حسابك قيد المراجعة' : a?.status === 'rejected' ? `لم يُقبل طلب انضمامك${a.statusReason ? `: ${a.statusReason}` : ''}` : 'الحساب غير نشط');
 
 /** Everything after the password (or a restored session): account state, second factor for leadership, then data. */
-export async function openSession(client: AuthClient, store: Store, gateway: DataGateway, user: { id: string; email: string }, opts: { enroll?: boolean } = {}): Promise<SignInResult> {
+export async function openSession(client: AuthClient, store: Store, gateway: DataGateway, user: { id: string; email: string }, opts: OpenOptions = {}): Promise<SignInResult> {
   const accounts = await loadAccounts(client, user.id, user.email);
   if (!accounts) { await client.auth.signOut(); return { ok: false, error: 'تعذر تحميل بيانات الحساب' }; }
   const me = accounts.find((a) => a.id === user.id);
+  if (opts.askUnit && me?.status === 'pending' && !me.requestedUnit) return { ok: false, error: '', needsUnit: true };
   if (!me || me.status !== 'active') { await client.auth.signOut(); return { ok: false, error: statusMessage(me) }; }
 
   // leadership must hold an AAL2 (TOTP-verified) session before any data is loaded
