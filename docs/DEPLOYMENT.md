@@ -16,7 +16,9 @@
 
 ## إعدادات Supabase للنسخة المشتركة (من لوحة المشروع، مرة واحدة)
 1. Authentication ← URL Configuration: ضع رابط `/amanati/` في Site URL وفي Redirect URLs.
-2. Authentication ← Sign In / Providers ← Email: أوقف Confirm email، أو اضبط SMTP خاصًا. خدمة البريد الافتراضية لا ترسل إلا لأعضاء حساب Supabase، فيفشل تسجيل أي عضو آخر. الاعتماد الإداري يبقى مطلوبًا في الحالتين.
+2. Authentication ← SMTP: اضبط بريدًا خاصًا واترك Confirm email مفعّلًا. خدمة البريد الافتراضية لا ترسل إلا لأعضاء حساب Supabase، فيفشل تسجيل أي بريد آخر. إيقاف Confirm email بديل أضعف: لا يثبت أن البريد لصاحبه.
+   - **Google**: أنشئ OAuth client من نوع Web في Google Cloud، وعنوان الرجوع `https://hcpgepqaiqjwpnuzthqa.supabase.co/auth/v1/callback`، ثم ضع Client ID وSecret في Providers ← Google.
+   - **الموبايل**: Providers ← Phone، مع إيقاف Enable phone confirmations. بهذا لا تُرسل رسائل نصية ولا تكلفة.
 3. اجعل الحد الأدنى لكلمة المرور 10 أحرف.
 4. بعد تسجيل المالك: `select public.bootstrap_first_admin('<uuid>')`.
 

@@ -20,6 +20,7 @@ for r in supabase_auth_admin supabase_storage_admin authenticator postgres; do e
 docker run -d --name hmos-auth --network host -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=9999 -e API_EXTERNAL_URL=http://127.0.0.1:54321 -e GOTRUE_DB_DRIVER=postgres \
   -e GOTRUE_DB_DATABASE_URL="$(url supabase_auth_admin)" -e GOTRUE_SITE_URL=http://127.0.0.1:4174 -e GOTRUE_JWT_SECRET="$JWT" -e GOTRUE_JWT_EXP=3600 \
   -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
+  -e GOTRUE_EXTERNAL_PHONE_ENABLED=true -e GOTRUE_SMS_AUTOCONFIRM=true -e GOTRUE_EXTERNAL_GOOGLE_ENABLED=true -e GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID=local -e GOTRUE_EXTERNAL_GOOGLE_SECRET=local -e GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI=http://127.0.0.1:54321/auth/v1/callback \
   -e GOTRUE_PASSWORD_MIN_LENGTH=10 -e GOTRUE_MFA_TOTP_ENROLL_ENABLED=true -e GOTRUE_MFA_TOTP_VERIFY_ENABLED=true -e GOTRUE_RATE_LIMIT_TOKEN_REFRESH=1000 "$AUTH_IMAGE" >/dev/null
 for _ in $(seq 40); do curl -sf --noproxy '*' -o /dev/null http://127.0.0.1:9999/health && break; sleep 1; done
 ( umask 077; node "$ROOT/scripts/local-supabase/keys.mjs" "$JWT" > "$OUT/env" )

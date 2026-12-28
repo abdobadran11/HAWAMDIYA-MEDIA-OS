@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Account } from '@/core/types';
+import { contactLabel, parseContact } from '@/core/contact';
 import type { RoleKey, AccountStatus } from '@/core/roles';
 import { isUnit, SHARED_UNIT } from '@/core/units';
 import { makeActions, type Actions } from './actions';
@@ -12,6 +13,7 @@ import { TeamGateway } from './teamGateway';
 
 export const MIN_PASSWORD = 10;
 const BUCKET = 'site-media';
+const GOOGLE_TRIP = 'hmos.google';
 export interface UnitOverview { members: number; pending: number; drafts: number; review: number; published: number; events: number; lastActivity: string | null }
 export interface Overview { units: Record<string, UnitOverview>; databaseBytes: number; files: number; storageBytes: number }
 /** Database messages are English and technical; people get the reason in Arabic. */
@@ -35,26 +37,49 @@ export class Team {
   readonly gateway: TeamGateway; readonly store: Store; readonly act: Actions;
   /** true after opening a password-recovery link: the only thing offered is choosing a new password */
   recovering = false;
+  /** outcome of a return from Google, until the login screen shows it */
+  arrival: SignInResult | null = null;
+  /** ways to sign in besides an e-mail address, as switched on at the server */
+  methods = { google: false, phone: false };
   private auth: AuthClient;
   constructor(readonly sb: SupabaseClient) {
     this.gateway = new TeamGateway(sb); this.store = new Store({ gateway: this.gateway, db: emptyDb(new Date()) }); this.act = makeActions(this.store);
     this.auth = sb as unknown as AuthClient;
   }
 
-  async signUp(f: { name: string; email: string; password: string; unit: string }) {
+  async signUp(f: { name: string; login: string; password: string; unit: string }) {
     if (f.name.trim().length < 3) throw new Error('اكتب اسمك الكامل');
     if (!isUnit(f.unit)) throw new Error('اختر الأمانة التي تنتمي إليها');
     if (f.password.length < MIN_PASSWORD) throw new Error(`كلمة المرور ${MIN_PASSWORD} أحرف على الأقل`);
-    const r = await this.sb.auth.signUp({ email: f.email.trim().toLowerCase(), password: f.password, options: { data: { name: f.name.trim(), requested_unit: f.unit }, emailRedirectTo: this.home() } });
+    const contact = parseContact(f.login);
+    if (!contact) throw new Error('اكتب بريدًا إلكترونيًا أو رقم موبايل صحيحًا');
+    const data = { name: f.name.trim(), requested_unit: f.unit };
+    const r = await this.sb.auth.signUp('phone' in contact ? { ...contact, password: f.password, options: { data } } : { ...contact, password: f.password, options: { data, emailRedirectTo: this.home() } });
     // an address that already has an account gets the same answer as a new one, so the form cannot be used to find out who is registered
     if (r.error && !/already/i.test(r.error.message)) throw new Error(signUpReason(r.error));
     await this.sb.auth.signOut();
   }
-  signIn(email: string, password: string) { return this.settle(signInStable(this.auth, this.store, this.gateway, email, password, { enroll: true })); }
+  signIn(login: string, password: string) { return this.settle(signInStable(this.auth, this.store, this.gateway, login, password, { enroll: true, askUnit: true })); }
+  /** Leaves the page for Google and comes back to the site root; `finishGoogle` picks up from there. */
+  async signInWithGoogle() {
+    sessionStorage.setItem(GOOGLE_TRIP, '1');
+    const r = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: this.home(), queryParams: { prompt: 'select_account' } } });
+    if (r.error) { sessionStorage.removeItem(GOOGLE_TRIP); throw new Error('تعذر فتح صفحة Google. حاول مرة أخرى'); }
+  }
+  /** After the return from Google: the outcome waits for the login screen. */
+  async finishGoogle() {
+    if (!sessionStorage.getItem(GOOGLE_TRIP)) return false;
+    sessionStorage.removeItem(GOOGLE_TRIP);
+    this.arrival = await this.restore().catch(() => null) ?? { ok: false, error: 'لم يكتمل الدخول بحساب Google. حاول مرة أخرى.' };
+    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+    return true;
+  }
+  /** The one thing a waiting applicant may still say: which unit they belong to. */
+  async chooseUnit(unit: string) { if (!isUnit(unit)) throw new Error('اختر الأمانة التي تنتمي إليها'); check(await this.sb.rpc('request_unit', { p_unit: unit })); await this.sb.auth.signOut(); }
   /** Continue a session kept by the browser (page reload). */
   async restore(): Promise<SignInResult | null> {
     const u = (await this.sb.auth.getSession()).data.session?.user;
-    return u && !this.recovering ? this.settle(openSession(this.auth, this.store, this.gateway, { id: u.id, email: u.email ?? '' }, { enroll: true })) : null;
+    return u && !this.recovering ? this.settle(openSession(this.auth, this.store, this.gateway, { id: u.id, email: contactLabel(u.email, u.phone) }, { enroll: true, askUnit: true })) : null;
   }
   verify(userId: string, factorId: string, code: string) { return this.settle(verifyMfaStable(this.auth, this.store, this.gateway, userId, factorId, code)); }
   /** Start adding an authenticator app; unfinished attempts are cleared first. */
@@ -86,7 +111,7 @@ export class Team {
 
   // ── people ──
   async reloadPeople() { const me = this.store.me; if (!me) return; const a = await loadAccounts(this.auth, me.id, me.email); if (a) this.store.commitAccounts(a); }
-  async emailOf(id: string): Promise<string> { const r = await this.sb.rpc('applicant_email', { target: id }); return r.error ? '' : String(r.data ?? ''); }
+  async contactOf(id: string): Promise<string> { const r = await this.sb.rpc('applicant_email', { target: id }); const c = r.error ? '' : String(r.data ?? ''); return c.includes('@') ? c : contactLabel('', c); }
   private async change(fn: string, args: Record<string, unknown>) { check(await this.sb.rpc(fn, args)); await this.reloadPeople(); }
   approve(id: string, unit: string, roles: RoleKey[]) { return this.change('approve_account', { target: id, p_unit: unit, p_roles: roles }); }
   reject(id: string, reason: string) { return this.change('reject_account', { target: id, reason }); }
@@ -120,6 +145,11 @@ export class Team {
   async discard(path: string) { await this.sb.storage.from(BUCKET).remove([path.slice('media/'.length)]); }
   async overview(): Promise<Overview> { const r = await this.sb.rpc('system_overview'); check(r); return r.data as Overview; }
 
+  /** A number is offered only when the server accepts it without a text message, which would cost money. */
+  async loadMethods(url: string, key: string) {
+    const s = await (await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })).json() as { external?: Record<string, boolean>; phone_autoconfirm?: boolean };
+    this.methods = { google: s.external?.google === true, phone: s.external?.phone === true && s.phone_autoconfirm === true };
+  }
   private home() { return typeof location === 'undefined' ? undefined : `${location.origin}${location.pathname}`; }
 }
 export type { Account };
@@ -129,7 +159,7 @@ export async function startTeam(url: string, key: string): Promise<Team> {
   const team = new Team(sb);
   setMediaBase(`${url}/storage/v1/object/public/${BUCKET}/`);
   sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { team.recovering = true; team.store.touch(); } });
-  try { await sb.auth.initialize(); await Promise.all([team.restore(), team.loadPublic()]); } catch { /* offline: the site still opens, signed out */ }
+  try { await sb.auth.initialize(); await Promise.all([team.finishGoogle().then((back) => (back ? null : team.restore())), team.loadPublic(), team.loadMethods(url, key).catch(() => undefined)]); } catch { /* offline: the site still opens, signed out */ }
   const pull = () => { if (document.visibilityState === 'visible') void team.pull().catch(() => undefined); };
   setInterval(pull, 20_000); document.addEventListener('visibilitychange', pull);
   return team;
