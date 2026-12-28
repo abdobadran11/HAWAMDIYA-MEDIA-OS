@@ -18,7 +18,7 @@ import { Socials } from './Unit';
 function Hero() {
   const { me } = useApp();
   return (
-    <DepthStage className="hero" contentClassName="relative mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 py-12 text-center md:flex-row md:justify-between md:py-20 md:text-start"
+    <DepthStage className="hero on-dark" contentClassName="relative mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 py-12 text-center md:flex-row md:justify-between md:py-20 md:text-start"
       layers={[{ depth: 0.25, node: <div className="hero-rings" /> }, { depth: 0.6, node: <div className="hero-rings hero-rings-far" /> }]}>
       <div className="md:order-1"><Coin3D src="brand/emblem.jpg" /></div>
       <div>

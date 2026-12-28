@@ -136,6 +136,10 @@ body {
 .intro-title { position: absolute; inset-inline: 0; bottom: 9%; padding-inline: 1.25rem; text-align: center; opacity: 0; transform: translateY(18px); transition: opacity .8s ease, transform .8s ease; pointer-events: none; }
 .intro-title.is-on { opacity: 1; transform: none; }
 
+[data-theme='light'] .on-dark { color: #f5f0e1; }
+[data-theme='light'] .on-dark .text-gold-300 { color: #e6cb6e; }
+[data-theme='light'] .on-dark .text-red-300 { color: #fecaca; }
+[data-theme='light'] .on-dark .link { color: #ffe9a8; }
 .hero { background: radial-gradient(700px 460px at 20% 50%, #1c2c96, transparent 70%), linear-gradient(135deg, #0b1246, #070b2e 70%); }
 .hero-rings { height: 100%; background: repeating-radial-gradient(circle at 20% 50%, transparent 0 118px, rgb(212 175 55 / .16) 119px 120px); -webkit-mask: linear-gradient(90deg, #000, transparent 75%); mask: linear-gradient(90deg, #000, transparent 75%); }
 .hero-rings-far { background: radial-gradient(circle at 20% 50%, transparent 174px, rgb(230 203 110 / .5) 175px 177px, transparent 178px); }

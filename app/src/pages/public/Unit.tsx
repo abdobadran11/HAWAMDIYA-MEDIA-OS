@@ -41,7 +41,7 @@ function UnitView({ id }: { id: UnitId }) {
   const known = facts.filter(([, , value]) => value);
   return (
     <>
-      <div className="hero relative overflow-hidden">
+      <div className="hero on-dark relative overflow-hidden">
         {page.cover ? <img src={mediaSrc(page.cover)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" /> : <div className="hero-rings absolute inset-0" aria-hidden="true" />}
         <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 px-4 py-12 text-center md:flex-row md:text-start">
           <img src={mediaSrc(page.logo ?? 'brand/emblem.jpg')} alt="" width={112} height={112} className="h-28 w-28 rounded-full object-cover ring-4 ring-gold/70" />
