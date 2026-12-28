@@ -7,6 +7,9 @@
 | **المشتركة** | https://abdobadran11.github.io/HAWAMDIYA-MEDIA-OS/amanati/ | نسخة تجريبية مشتركة على مشروع Supabase `hcpgepqaiqjwpnuzthqa`. تُبنى بـ `npm run build:live` من `develop` |
 | **Stable** | — | **غير منشورة** حتى اعتماد المالك |
 
+## نسخة مستقلة لفريق آخر
+`bash scripts/handover.sh OUTPUT_DIR` يخرج `amanati-site.zip` ومعه دليل التشغيل. لا تتصل النسخة بهذا المشروع ولا تتحدث منه.
+
 ## ملاحظات
 - `/amanati/` يُعاد بناؤها مرتين يوميًا لتحديث صفحات محركات البحث، ولا تقبل مشروع الإنتاج ولا مفتاحًا سريًا.
 - النشر يمر عبر GitHub Actions فقط؛ لا نشر يدوي. `main` محمي ولا يُدمج فيه بلا اعتماد المالك.

@@ -47,6 +47,9 @@ jobs:
         run: |
           npm run db:gen && npm run docs:permissions && npm run docs:screens
           git diff --exit-code -- ../supabase ../docs/PERMISSIONS-MATRIX.md ../docs/SCREEN-MAP.md
+      - name: The independent copy can be built and names nothing of this project
+        working-directory: .
+        run: bash scripts/handover.sh "$RUNNER_TEMP/handover"
       - name: Lint
         run: npm run lint
       - name: TypeScript

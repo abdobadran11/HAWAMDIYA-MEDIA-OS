@@ -1,0 +1,60 @@
+name: نشر الموقع
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: Check
+        if: github.event_name != 'schedule'
+        working-directory: app
+        run: npm run typecheck && npm test
+      - name: Build
+        working-directory: app
+        env:
+          LIVE_SITE_URL: ${{ steps.pages.outputs.base_url }}/
+        run: |
+          npm run build:live
+          [ -f dist-live/index.html ] || { echo "::error::اكتب رابط قاعدة البيانات والمفتاح العام في app/live.config.json"; exit 1; }
+          sed "s#__BASE__#$(node -p 'new URL(process.env.LIVE_SITE_URL).pathname')#g" ../site/404.html > dist-live/404.html
+          touch dist-live/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist-live
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
