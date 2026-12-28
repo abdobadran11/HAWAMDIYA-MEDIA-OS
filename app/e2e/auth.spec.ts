@@ -71,4 +71,17 @@ test.describe('المصادقة', () => {
     await openMenuIfMobile(page);
     await expect(page.getByRole('link', { name: 'المهام والتكليفات' })).toBeVisible();
   });
+
+  test('القائمة قصيرة، وباقي الأدوات تحت «المزيد» وتبقى مفتوحة داخلها', async ({ page }) => {
+    await loginAs(page, 'u_mh');
+    await page.goto('/#/app/unit');
+    await openMenuIfMobile(page);
+    const nav = page.getByRole('navigation', { name: 'القائمة الجانبية' });
+    await expect(nav.getByRole('link')).toHaveCount(7);
+    await nav.getByText('المزيد').click();
+    await nav.getByRole('link', { name: 'الأرشيف الإعلامي' }).click();
+    await expect(page).toHaveURL(/archive/);
+    await openMenuIfMobile(page);
+    await expect(nav.getByRole('link', { name: 'الأرشيف الإعلامي' })).toBeVisible();
+  });
 });
