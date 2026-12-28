@@ -117,7 +117,7 @@ export function extendDemoData(db: DB, now: Date): DB {
     const req = ['published', 'scheduled', 'approved'].includes(status) ? mkReq('publish', `نشر مادة ${i + 1}`, { type: 'content', id }, 'u_cw', 'approved', 14 + (i % 10)) : undefined;
     content.push({ unit: UNITS[i % 2].id,
       id, type, category: pick(['general', 'events', 'initiatives', 'national'] as const, i), tags: i % 3 === 0 ? ['تجريبي'] : [], pinned: false, breaking: false, relatedEventIds: [], title: `${CONTENT_TYPE_LABELS[type]} نموذجي ${i + 8} (تجريبي)`,
-      summary: 'محتوى نموذجي لأغراض العرض — ليس خبرًا حقيقيًا.', body: 'نص تجريبي يوضح شكل الصفحة، ولا يمثل أي خبر أو فعالية حقيقية.', media: [], images: type === 'album' ? ['brand/logo.jpg', 'brand/cover.jpg'] : i % 3 === 0 ? ['brand/cover.jpg'] : [], status,
+      summary: 'محتوى نموذجي لأغراض العرض — ليس خبرًا حقيقيًا.', body: 'نص تجريبي يوضح شكل الصفحة، ولا يمثل أي خبر أو فعالية حقيقية.', media: [], images: type === 'album' ? ['brand/logo.jpg', 'brand/emblem.jpg'] : i % 6 === 0 ? ['brand/cover.jpg'] : i % 3 === 0 ? ['brand/logo.jpg'] : [], status,
       publishedAt: status === 'published' || status === 'unpublished' ? day(-(i % 30) - 1) : undefined, scheduledAt: status === 'scheduled' ? day(1 + (i % 6)) : undefined, approvalId: req?.id, author: pick(['u_cw', 'u_x5', 'u_pb'], i),
       createdAt: day(-30 + (i % 25)), updatedAt: day(-(i % 8)), demoSample: true, revisions: [{ at: day(-30 + (i % 25)), by: 'u_cw', note: 'إنشاء', title: `نموذج ${i + 8}` }],
     });
