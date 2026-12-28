@@ -2,6 +2,7 @@
 # A real, throwaway Supabase stack on this machine: official Postgres, Auth (GoTrue), REST (PostgREST) and Storage images, plus a small gateway.
 # It never contacts a hosted project. Secrets are generated on every run and kept in .local-supabase/ (git-ignored).
 #   bash scripts/local-supabase/up.sh        start, apply baseline + every migration
+#   SCHEMA_FILE=x.sql bash .../up.sh         the same with one install file instead of the migrations
 #   bash scripts/local-supabase/down.sh      remove everything
 #   cd app && npm run test:real              run the real-backend tests against it
 set -euo pipefail
@@ -28,9 +29,11 @@ docker run -d --name hmos-files --network host -e SERVER_HOST=127.0.0.1 -e SERVE
   -e ANON_KEY="$(sed -n 's/^SUPABASE_ANON_KEY=//p' "$OUT/env")" -e SERVICE_KEY="$(sed -n 's/^SUPABASE_SERVICE_KEY=//p' "$OUT/env")" -e POSTGREST_URL=http://127.0.0.1:54330 -e STORAGE_BACKEND=file -e FILE_STORAGE_BACKEND_PATH=/var/lib/storage \
   -e FILE_SIZE_LIMIT=52428800 -e TENANT_ID=local -e REGION=local -e GLOBAL_S3_BUCKET=local -e ENABLE_IMAGE_TRANSFORMATION=false "$FILES_IMAGE" >/dev/null
 for _ in $(seq 60); do curl -sf --noproxy '*' -o /dev/null http://127.0.0.1:5000/status && break; sleep 1; done
+if [ -n "${SCHEMA_FILE:-}" ]; then sql postgres < "$SCHEMA_FILE" 2>&1 | { grep -v NOTICE || true; }; echo "applied $SCHEMA_FILE"; else
 # V1 tables only: the platform part of the baseline exists for PGlite, the real image already has it
 sed -n '/^-- V1 tables/,$p' "$ROOT/supabase/tests/baseline_v1.sql" | sql postgres
 for f in "$ROOT"/supabase/migrations/*.sql; do { echo 'begin;'; cat "$f"; echo 'commit;'; } | sql postgres 2>&1 | { grep -v NOTICE || true; }; echo "applied $(basename "$f")"; done
+fi
 docker run -d --name hmos-rest --network host -e PGRST_DB_URI="$(url authenticator)" -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$JWT" \
   -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=54330 "$REST_IMAGE" >/dev/null
 nohup node "$ROOT/scripts/local-supabase/gateway.mjs" > "$OUT/gateway.log" 2>&1 & echo $! > "$OUT/gateway.pid"

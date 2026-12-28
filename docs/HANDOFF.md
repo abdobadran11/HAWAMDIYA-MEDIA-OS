@@ -2,13 +2,14 @@
 
 Update this file at the end of every working session.
 
-## Current state (2026-12-28, batch 23): read this first
+## Current state (2026-12-28, batch 24): read this first
 - Product: one public site for two secretariats, a dashboard for each (`/app/unit`), a developer dashboard (`/app/control`), four switchable Three.js intros. The shared build starts empty.
 - Preview (synthetic data): `/preview/`. Shared trial (real database): `/amanati/`, built from `develop` by `pages.yml` on `main` with `npm run build:live`.
 - Shared database: Supabase project `hcpgepqaiqjwpnuzthqa`, migrations 0001-0016 applied, schema matched the tested local stack. Production `cjpdmewpzzjtogxyibro` is untouched and stays read-only.
 - Waiting for the owner: the Auth settings in `DEPLOYMENT.md` (site URL, SMTP, Google, phone), then their own sign-up, then `select public.bootstrap_first_admin('<uuid>')`. Until then nobody else can register or be approved.
 - Sign-in methods: e-mail, mobile number with a password (no SMS, so unverified), Google. The last two appear only when switched on at the server.
 - Not tested on the hosted project: Google, sign-up, sign-in and uploads with a real account.
+- Independent copy for another team: `bash scripts/handover.sh OUTPUT_DIR` (sources in `handover/`). To test it: `SCHEMA_FILE=OUTPUT_DIR/amanati-site/database/1-install.sql bash scripts/local-supabase/up.sh`.
 - Checks: `cd app && npm run lint && npm run typecheck && npm run test:unit && npm run test:rls`; on a fresh stack each, `npm run test:real` and `npm run test:e2e:team`.
 - Next code work: the screens in `NOT_SHARED` (`app/src/app/layouts.tsx`), invitations, real analytics.
 
