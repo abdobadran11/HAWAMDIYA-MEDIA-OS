@@ -142,6 +142,6 @@ describe('resolveActive never trusts stored data', () => {
     const p = publicIdentityOf({ ...DEFAULT_IDENTITY, logo: 'cover' });
     expect(Object.keys(p).sort()).toEqual(['logoAlt', 'logoPath', 'orgName', 'tagline', 'unitName']);
     expect(p.logoPath).toBe('brand/cover.jpg');
-    expect(publicIdentityOf({ ...DEFAULT_IDENTITY, logo: 'zzz' as never }).logoPath).toBe('brand/logo.jpg');
+    expect(publicIdentityOf({ ...DEFAULT_IDENTITY, logo: 'zzz' as never }).logoPath).toBe('brand/emblem.jpg');
   });
 });

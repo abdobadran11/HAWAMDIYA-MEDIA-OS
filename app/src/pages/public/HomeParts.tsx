@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Pause, Play } from 'lucide-react';
 import type { PublicCounter } from '@/data/selectors';
 import type { PublicBanner } from '@/core/site';
+import { mediaSrc } from '@/core/media';
 import { Badge } from '@/ui/kit';
 import { MediaEmbed } from '@/ui/Embed';
 import { num } from '@/ui/format';
@@ -32,8 +33,9 @@ export function BannerCarousel({ banners, autoplay }: { banners: PublicBanner[];
     <div className={`relative overflow-hidden rounded-2xl glass min-h-[180px] md:min-h-[260px] flex items-end ${reduced ? '' : cur.transition === 'slide' ? 'hm-slide' : 'hm-fade'}`} key={cur.id}>
       {cur.kind === 'video' && cur.embedUrl ? <div className="w-full aspect-video"><MediaEmbed link={{ ok: true, kind: cur.embedUrl.includes('facebook') ? 'facebook_video' : cur.embedUrl.includes('drive.google') ? 'google_drive_file' : 'youtube_video', url: cur.sourceUrl ?? '', embedUrl: cur.embedUrl, embeddable: true, label: cur.title }} title={cur.title} /></div>
         : <>
-          {cur.image && <img src={cur.image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-60" loading="lazy" />}
-          <div className="relative p-5 md:p-8"><h2 className="text-xl md:text-3xl font-black gold-text">{cur.title}</h2>{cur.text && <p className="mt-2 text-sm md:text-base">{cur.text}</p>}</div>
+          {cur.image && <img src={mediaSrc(cur.image)} alt="" className="absolute inset-0 w-full h-full object-cover opacity-60" loading="lazy" />}
+          <div className="absolute inset-0 bg-gradient-to-t from-navy-950/95 to-transparent" aria-hidden="true" />
+          <div className="on-dark relative p-5 md:p-8"><h2 className="text-xl md:text-3xl font-black gold-text">{cur.title}</h2>{cur.text && <p className="mt-2 text-sm md:text-base">{cur.text}</p>}</div>
         </>}
     </div>
   );
@@ -43,7 +45,7 @@ export function BannerCarousel({ banners, autoplay }: { banners: PublicBanner[];
       {items.length > 1 && (
         <div className="flex items-center gap-2 mt-2 justify-center" role="group" aria-label="التحكم في البنرات">
           <button className="btn btn-ghost !min-h-0 !p-2" aria-label={paused || !autoplay || reduced ? 'تشغيل التقليب التلقائي' : 'إيقاف التقليب التلقائي'} disabled={!autoplay || reduced} onClick={() => setPaused((p) => !p)}>{paused || !autoplay || reduced ? <Play size={14} /> : <Pause size={14} />}</button>
-          {items.map((b, k) => <button key={b.id} aria-label={`البنر ${num(k + 1)}: ${b.title}`} aria-current={k === i % items.length} onClick={() => setI(k)} className={`w-2.5 h-2.5 rounded-full ${k === i % items.length ? 'bg-gold' : 'bg-white/30'}`} />)}
+          {items.map((b, k) => <button key={b.id} aria-label={`البنر ${num(k + 1)}: ${b.title}`} aria-current={k === i % items.length} onClick={() => setI(k)} className={`w-2.5 h-2.5 rounded-full ${k === i % items.length ? 'bg-gold' : 'bg-gold/30'}`} />)}
         </div>
       )}
     </section>
@@ -54,7 +56,7 @@ export function BannerCarousel({ banners, autoplay }: { banners: PublicBanner[];
 export function Ticker({ items }: { items: PublicBanner[] }) {
   if (!items.length) return null;
   return (
-    <div role="region" aria-label="شريط الأخبار العاجلة" className="bg-red-900/70 border-y border-red-400/40 text-sm">
+    <div role="region" aria-label="شريط الأخبار العاجلة" className="on-dark bg-red-950 border-y border-red-400/40 text-sm">
       <div className="max-w-6xl mx-auto px-4 py-2 flex items-center gap-3 overflow-x-auto">
         <Badge tone="red">عاجل</Badge>
         <ul className="flex gap-6 whitespace-nowrap">{items.map((t) => <li key={t.id}>{t.linkTo ? <Link className="link" to={t.linkTo}>{t.title}</Link> : t.title}</li>)}</ul>

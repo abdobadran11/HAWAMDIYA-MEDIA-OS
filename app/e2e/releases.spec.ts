@@ -21,8 +21,8 @@ test.describe('مركز التحديثات: ما الجديد وحالة migrati
     await page.getByLabel('بحث في الإصدارات').fill('لا يوجد شيء كهذا');
     await expect(page.getByText('لا إصدارات مطابقة.')).toBeVisible();
     const t = page.getByRole('table', { name: 'حالة migrations' });
-    await expect(t.getByRole('row')).toHaveCount(14);   // header + 13
-    await expect(t.getByText('غير مطبقة')).toHaveCount(13);
+    await expect(t.getByRole('row')).toHaveCount(15);   // header + 14
+    await expect(t.getByText('غير مطبقة')).toHaveCount(14);
     await expect(page.getByText('لا تُطبَّق migrations من الواجهة')).toBeVisible();
   });
 
@@ -45,7 +45,7 @@ test.describe('مركز التحديثات: ما الجديد وحالة migrati
     const card = page.getByTestId('trust-card');
     await expect(card.getByText('غير موقَّع', { exact: true })).toBeVisible();
     await expect(card.getByText(/لم يُولِّد المالك مفتاح التوقيع/)).toBeVisible();
-    await expect(card.getByText(/13 مسجّلة، 0 مطبقة على الإنتاج/)).toBeVisible();
+    await expect(card.getByText(/14 مسجّلة، 0 مطبقة على الإنتاج/)).toBeVisible();
     await expect(card.getByText(/مخطط البيانات المحلي v\d+/)).toBeVisible();
     await expect(card.getByText(/نسخ احتياطية محلية: \d+/)).toBeVisible();
     await loginAs(page, 'u_cw');

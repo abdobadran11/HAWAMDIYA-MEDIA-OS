@@ -1,7 +1,7 @@
 # HAWAMDIYA MEDIA OS V2
 
-منظومة الإدارة الإعلامية لأمانة مدينة الحوامدية — حزب حماة الوطن، ومنصة بودكاست «صوت الأمانات».
-Media management system for the Hawamdiya Secretariat and the podcast "Voice of the Secretariats".
+منظومة الإدارة الإعلامية لأمانتي الحوامدية وأبو النمرس — حزب حماة الوطن، ومنصة بودكاست «صوت الأمانات».
+Media management system for the Hawamdiya and Abu Nomros secretariats, and the podcast "Voice of the Secretariats".
 
 > **الحالة: Preview تجريبي.** كل البيانات داخل التطبيق صناعية. لا يوجد اتصال بقاعدة الإنتاج، ولا تُنشر النسخة المستقرة (Stable) قبل اعتماد المالك. التفاصيل: [docs/PROGRESS.md](docs/PROGRESS.md).
 
@@ -11,6 +11,7 @@ cd app
 npm ci
 npm run dev            # وضع التطوير (بيانات صناعية)
 npm run build:preview  # بناء Preview
+npm run build:live     # بناء النسخة المشتركة (يحتاج live.config.json)
 npm run lint && npm run typecheck && npm run test:unit && npm run test:rls
 npx playwright test    # E2E (سطح المكتب + الهاتف)
 ```

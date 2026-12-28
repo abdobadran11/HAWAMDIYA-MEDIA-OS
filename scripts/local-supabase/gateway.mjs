@@ -1,7 +1,7 @@
-// The path router a hosted project has in front of its services: /auth/v1 -> Auth, /rest/v1 -> REST. Local use only.
+// The path router a hosted project has in front of its services: /auth/v1 -> Auth, /rest/v1 -> REST, /storage/v1 -> Storage. Local use only.
 import http from 'node:http';
-const ROUTES = [['/auth/v1', 9999], ['/rest/v1', 54330]];
-const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type, prefer, x-client-info, x-supabase-api-version, content-profile, accept-profile, range', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS', 'access-control-expose-headers': '*' };
+const ROUTES = [['/auth/v1', 9999], ['/rest/v1', 54330], ['/storage/v1', 5000]];
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type, prefer, x-client-info, x-supabase-api-version, content-profile, accept-profile, range, x-upsert, cache-control', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS', 'access-control-expose-headers': '*' };
 http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
   const r = ROUTES.find(([p]) => req.url.startsWith(p));

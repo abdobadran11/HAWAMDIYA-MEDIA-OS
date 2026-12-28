@@ -2,11 +2,11 @@ import { UNITS } from '@/core/units';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
-import { Bell, BookOpen, Palette, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, Play, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark, Code2, LifeBuoy, DatabaseBackup } from 'lucide-react';
+import { Bell, BookOpen, Palette, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, Play, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark, Code2, Gauge, LifeBuoy, DatabaseBackup } from 'lucide-react';
 import { useApp } from './context';
+import { useWorkUnit } from './units';
 import type { Permission } from '@/core/roles';
 import { ROLE_LABELS } from '@/core/roles';
-import { SOCIAL } from './config';
 import { trackNavigation } from '@/data/analyticsClient';
 import { publicIdentity } from '@/data/selectors';
 import { Effects3dToggle } from '@/ui/depth';
@@ -58,17 +58,23 @@ function InstallButton() {
 }
 
 const PUBLIC_NAV = [
-  { to: '/', label: 'الرئيسية', end: true }, { to: '/about', label: 'عن الأمانة' }, { to: '/news', label: 'الأخبار' }, { to: '/events', label: 'الفعاليات' },
-  { to: '/podcast', label: 'صوت الأمانات' }, { to: '/gallery', label: 'الصور' }, { to: '/videos', label: 'الفيديو' }, { to: '/documents', label: 'المستندات' }, { to: '/org', label: 'الهيكل' }, { to: '/directory', label: 'دليل الأمانات' }, { to: '/calendar', label: 'التقويم' }, { to: '/stats', label: 'إحصائيات' },
+  { to: '/', label: 'الرئيسية', end: true }, ...UNITS.map((u) => ({ to: `/unit/${u.id}`, label: u.name.replace('أمانة ', ''), end: false })),
+  { to: '/news', label: 'الأخبار' }, { to: '/events', label: 'الفعاليات' }, { to: '/podcast', label: 'صوت الأمانات' }, { to: '/gallery', label: 'الصور' }, { to: '/videos', label: 'الفيديو' }, { to: '/about', label: 'عن المنظومة' },
+];
+const FOOTER_NAV = [
+  { to: '/documents', label: 'المستندات' }, { to: '/calendar', label: 'التقويم' }, { to: '/org', label: 'الهيكل التنظيمي', demo: true }, { to: '/directory', label: 'دليل الأمانات', demo: true }, { to: '/stats', label: 'إحصائيات' }, { to: '/login', label: 'بوابة الفريق' },
 ];
 
+const SITE_TITLE = 'أمانتا الحوامدية وأبو النمرس | حزب حماة الوطن';
+
 export function PublicLayout() {
-  const { me, db } = useApp();
+  const { me, db, mode } = useApp();
   const ident = publicIdentity(db);
   const [open, setOpen] = useState(false);
   const ref = usePageTransition();
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { const h1 = document.querySelector('main h1')?.textContent; document.title = pathname === '/' || !h1 ? SITE_TITLE : `${h1} | حزب حماة الوطن`; });
   // aggregate, identifier-free counting; a no-op until Stable installs a client (Preview never does). Honors Do-Not-Track.
   useEffect(() => {
     let session: Storage | null = null; try { session = window.sessionStorage; } catch { /* blocked */ }
@@ -103,22 +109,21 @@ export function PublicLayout() {
       </header>
       <main id="main" ref={ref} className="flex-1"><Outlet /></main>
       <footer className="mt-16 border-t border-gold/20 py-8 text-center text-sm text-muted">
-        <img src="brand/logo.jpg" alt="" width={56} height={56} className="rounded-full mx-auto mb-3 ring-2 ring-gold/40" />
-        <p className="font-bold text-ink">حزب حماة الوطن — أمانة مدينة الحوامدية</p>
+        <img src="brand/emblem.jpg" alt="" width={56} height={56} className="rounded-full mx-auto mb-3 ring-2 ring-gold/40" />
+        <p className="font-bold text-ink">حزب حماة الوطن — أمانتا الحوامدية وأبو النمرس</p>
         <p className="mt-1">« معاً نحميه .. معاً نبنيه »</p>
-        <p className="mt-3 flex items-center justify-center gap-4 flex-wrap">
-          <a className="link" href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer">صفحتنا على فيسبوك</a>
-          <Link className="link" to="/login">بوابة الفريق</Link>
-        </p>
+        <nav aria-label="روابط إضافية" className="mt-4 flex flex-wrap items-center justify-center gap-4">{FOOTER_NAV.filter((n) => mode === 'preview' || !n.demo).map((n) => <Link key={n.to} className="link" to={n.to}>{n.label}</Link>)}</nav>
       </footer>
     </div>
   );
 }
 
-interface NavItem { to: string; label: string; icon: React.ReactNode; perm?: Permission | Permission[]; previewOnly?: boolean }
+interface NavItem { to: string; label: string; icon: React.ReactNode; perm?: Permission | Permission[]; previewOnly?: boolean; centralOnly?: boolean }
 const APP_NAV: { group: string; items: NavItem[] }[] = [
   { group: 'الرئيسية', items: [
-    { to: '/app', label: 'لوحة التحكم', icon: <LayoutDashboard size={18} /> },
+    { to: '/app', label: 'لوحة التحكم', icon: <LayoutDashboard size={18} />, previewOnly: true },
+    { to: '/app/control', label: 'لوحة المطوّر', icon: <Gauge size={18} />, perm: 'developer.view', centralOnly: true },
+    { to: '/app/unit', label: 'لوحة الأمانة', icon: <Landmark size={18} />, perm: 'content.read_drafts' },
     { to: '/app/search', label: 'البحث الشامل', icon: <Search size={18} /> },
     { to: '/app/notifications', label: 'الإشعارات', icon: <Bell size={18} /> },
     { to: '/app/updates', label: 'التحديثات والإصدارات', icon: <Download size={18} /> },
@@ -127,7 +132,7 @@ const APP_NAV: { group: string; items: NavItem[] }[] = [
     { to: '/app/backup', label: 'النسخ الاحتياطي والاستعادة', icon: <DatabaseBackup size={18} />, perm: 'backup.view' },
     { to: '/app/legal', label: 'الوثائق القانونية والموافقات', icon: <Gavel size={18} />, perm: 'legal.view' },
     { to: '/app/design', label: 'التصميم والهوية', icon: <Palette size={18} />, perm: 'design.view' },
-    { to: '/app/developer', label: 'مركز المطوّر', icon: <Code2 size={18} />, perm: 'developer.view' },
+    { to: '/app/developer', label: 'الإصدار والحماية', icon: <Code2 size={18} />, perm: 'developer.view' },
   ] },
   { group: 'القيادة والاعتماد', items: [
     { to: '/app/approvals', label: 'مركز الموافقات', icon: <ShieldCheck size={18} />, perm: ['approvals.view_own', 'approvals.view_all'] },
@@ -158,10 +163,10 @@ const APP_NAV: { group: string; items: NavItem[] }[] = [
 ];
 
 /** Screens whose data is not on the shared backend yet: hidden there, so nobody enters work that only their browser would keep. */
-const NOT_SHARED = ['/app/decisions', '/app/site', '/app/design', '/app/legal', '/app/support', '/app/help', '/app/status', '/app/backup', '/app/developer', '/app/demo'];
+const NOT_SHARED = ['/app/decisions', '/app/design', '/app/legal', '/app/support', '/app/help', '/app/status', '/app/backup', '/app/developer', '/app/demo'];
 
 export function AppLayout() {
-  const { me, db, can, act, run, mode, team, runAsync } = useApp();
+  const { me, db, can, act, run, mode, team, runAsync } = useApp(); const work = useWorkUnit();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = usePageTransition();
@@ -175,7 +180,7 @@ export function AppLayout() {
   const sidebar = (
     <nav aria-label="القائمة الجانبية" className="space-y-5">
       {APP_NAV.map((g) => {
-        const items = g.items.filter((i) => allowed(i.perm) && (!i.previewOnly || mode === 'preview') && !(team && NOT_SHARED.includes(i.to)));
+        const items = g.items.filter((i) => allowed(i.perm) && (!i.previewOnly || mode === 'preview') && (!i.centralOnly || work.central) && !(team && NOT_SHARED.includes(i.to)));
         if (!items.length) return null;
         return (
           <div key={g.group}>
@@ -199,7 +204,7 @@ export function AppLayout() {
       <header className="app-header sticky top-0 z-40 glass !rounded-none border-x-0 border-t-0">
         <div className="px-3 md:px-5 h-16 flex items-center gap-3">
           <button className="lg:hidden btn btn-ghost !min-h-0 !p-2" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
-          <Link to="/" className="flex items-center gap-2" aria-label="منظومة الإعلام — الموقع العام"><img src="brand/logo.jpg" alt="الشعار" width={36} height={36} className="rounded-full ring-2 ring-gold/60" /><span className="font-black text-sm hidden sm:block">منظومة الإعلام</span></Link>
+          <Link to="/" className="flex items-center gap-2" aria-label="منظومة الإعلام — الموقع العام"><img src="brand/emblem.jpg" alt="الشعار" width={36} height={36} className="rounded-full ring-2 ring-gold/60" /><span className="font-black text-sm hidden sm:block">منظومة الإعلام</span></Link>
           <form className="flex-1 max-w-md mx-auto hidden md:block" role="search" onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q'); nav(`/app/search?q=${encodeURIComponent(String(q ?? ''))}`); }}>
             <label className="sr-only" htmlFor="gq">بحث شامل</label>
             <input id="gq" name="q" className="input" placeholder="بحث شامل في المهام والتقارير والدليل…" />
@@ -214,8 +219,8 @@ export function AppLayout() {
                 </select>
               </>
             )}
-            {team && (me.units?.length ?? 0) > 1 && <><label className="sr-only" htmlFor="work-unit">الأمانة التي تُضاف إليها الأعمال الجديدة</label>
-              <select id="work-unit" className="input !min-h-0 !py-1 !w-auto text-xs" value={team.gateway.workUnit ?? ''} onChange={(e) => team.setWorkUnit(e.target.value)}>{UNITS.filter((u) => me.units!.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></>}
+            {team && work.central && <><label className="sr-only" htmlFor="work-unit">الأمانة التي تُضاف إليها الأعمال الجديدة</label>
+              <select id="work-unit" className="input !min-h-0 !py-1 !w-auto text-xs" value={work.current} onChange={(e) => work.set(e.target.value)}>{work.options.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></>}
             <ThemeToggle />
             <Link to="/app/profile" aria-label={`حسابي: ${me.name}`} className="btn btn-ghost !min-h-0 !py-1.5 text-xs hidden sm:inline-flex"><UserCircle size={16} />{me.orgTitle || me.name}</Link>
             <button className="btn btn-ghost !min-h-0 !p-2" aria-label="تسجيل الخروج" onClick={() => team ? void runAsync(() => team.signOut()) : run(() => { act.auth.logout(); nav('/login', { replace: true }); })}><LogOut size={18} /></button>

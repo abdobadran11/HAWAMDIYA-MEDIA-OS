@@ -1,15 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Account } from '@/core/types';
 import type { RoleKey, AccountStatus } from '@/core/roles';
-import { isUnit } from '@/core/units';
+import { isUnit, SHARED_UNIT } from '@/core/units';
 import { makeActions, type Actions } from './actions';
 import { emptyDb } from './empty';
-import { setPublicRemote } from './publicRemote';
+import { setPublicRemote, type PublicRows } from './publicRemote';
+import { planUpload, setMediaBase, type UploadKind } from '@/core/media';
 import { loadAccounts, openSession, signInStable, verifyMfaStable, type AuthClient, type SignInResult } from './stable';
 import { Store } from './store';
 import { TeamGateway } from './teamGateway';
 
 export const MIN_PASSWORD = 10;
+const BUCKET = 'site-media';
+export interface UnitOverview { members: number; pending: number; drafts: number; review: number; published: number; events: number; lastActivity: string | null }
+export interface Overview { units: Record<string, UnitOverview>; databaseBytes: number; files: number; storageBytes: number }
 /** Database messages are English and technical; people get the reason in Arabic. */
 const REASONS: [RegExp, string][] = [
   [/outside your unit|do not belong to unit/i, 'هذا الحساب خارج أمانتك'], [/not authorized|row-level security|permission denied/i, 'غير مصرح لك بهذا الإجراء'],
@@ -62,7 +66,7 @@ export class Team {
     await this.store.flush(); await this.sb.auth.signOut({ scope: everywhere ? 'global' : 'local' });
     this.store.reset(emptyDb(new Date())); this.gateway.workUnit = null;
   }
-  setWorkUnit(unit: string) { if (this.store.me?.units?.includes(unit)) { this.gateway.workUnit = unit; this.store.touch(); } }
+  setWorkUnit(unit: string) { const mine = this.store.me?.units ?? []; if (mine.includes(unit) || (unit === SHARED_UNIT && mine.length > 1)) { this.gateway.workUnit = unit; this.store.touch(); } }
 
   /** Always answers the same way, so it does not reveal whether the address is registered. */
   async requestReset(email: string) { await this.sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: this.home() }); }
@@ -86,9 +90,10 @@ export class Team {
 
   /** What everyone may see; works signed out. */
   async loadPublic() {
-    const [c, k] = await Promise.all([this.sb.from('public_content').select('*').limit(500), this.sb.from('public_calendar').select('*').limit(500)]);
-    if (c.error || k.error) return;
-    setPublicRemote(c.data, k.data); this.store.touch();
+    const views = { content: 'public_content', calendar: 'public_calendar', episodes: 'public_podcast', units: 'public_units', banners: 'public_site_banners', site: 'public_site_config' } as const;
+    const rows = await Promise.all(Object.entries(views).map(async ([key, view]) => { const r = await this.sb.from(view).select('*').limit(500); return r.error ? null : [key, r.data] as const; }));
+    if (rows.some((r) => !r)) return;
+    setPublicRemote(Object.fromEntries(rows as [string, unknown][]) as PublicRows); this.store.touch();
   }
   /** Bring in what others did: data every 20 seconds while the page is visible, and at once on return. A suspended account is signed out here. */
   async pull() {
@@ -98,6 +103,16 @@ export class Team {
     if (this.store.me?.status !== 'active') { await this.signOut(); return; }
     await this.store.refresh();
   }
+  /** Puts one file in the public store, under the unit the caller is working for. The server checks unit, type and size again. */
+  async upload(file: Blob & { name: string }, unit: string): Promise<{ path: string; kind: UploadKind; name: string }> {
+    const plan = planUpload(file, unit, crypto.randomUUID());
+    const { error } = await this.sb.storage.from(BUCKET).upload(plan.path.slice('media/'.length), file, { contentType: file.type, cacheControl: '31536000' });
+    if (error) throw new Error(/row-level|authorized/i.test(error.message) ? 'غير مصرح لك برفع ملفات لهذه الأمانة' : /size|large/i.test(error.message) ? 'الملف أكبر من 50 ميجابايت' : 'تعذر رفع الملف، حاول مرة أخرى');
+    return plan;
+  }
+  async discard(path: string) { await this.sb.storage.from(BUCKET).remove([path.slice('media/'.length)]); }
+  async overview(): Promise<Overview> { const r = await this.sb.rpc('system_overview'); check(r); return r.data as Overview; }
+
   private home() { return typeof location === 'undefined' ? undefined : `${location.origin}${location.pathname}`; }
 }
 export type { Account };
@@ -105,6 +120,7 @@ export type { Account };
 export async function startTeam(url: string, key: string): Promise<Team> {
   const sb = createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'hmos.team.auth' } });
   const team = new Team(sb);
+  setMediaBase(`${url}/storage/v1/object/public/${BUCKET}/`);
   sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { team.recovering = true; team.store.touch(); } });
   try { await sb.auth.initialize(); await Promise.all([team.restore(), team.loadPublic()]); } catch { /* offline: the site still opens, signed out */ }
   const pull = () => { if (document.visibilityState === 'visible') void team.pull().catch(() => undefined); };

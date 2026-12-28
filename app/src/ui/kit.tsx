@@ -45,9 +45,9 @@ export function Field({ label, children, hint }: { label: string; children: (id:
     </div>
   );
 }
-export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input className="input" {...p} />;
-export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea className="input" rows={4} {...p} />;
-export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select className="input" {...p} />;
+export const Input = ({ className = '', ...p }: InputHTMLAttributes<HTMLInputElement>) => <input className={`input ${className}`} {...p} />;
+export const Textarea = ({ className = '', ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea className={`input ${className}`} rows={4} {...p} />;
+export const Select = ({ className = '', ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select className={`input ${className}`} {...p} />;
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);

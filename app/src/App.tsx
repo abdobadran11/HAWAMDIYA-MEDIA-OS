@@ -5,9 +5,12 @@ import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { UpdateBanner } from '@/ui/UpdateBanner';
 import { DataNotice } from '@/ui/DataNotice';
 import { AppProvider, useApp } from '@/app/context';
+import { useWorkUnit } from '@/app/units';
 import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
 import { AcceptInvite, Login, NotFound } from '@/pages/Auth';
-import { About, CalendarPublic, ContentDetail, DirectoryPublic, Documents, Events, Gallery, Home, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
+import { About, CalendarPublic, ContentDetail, DirectoryPublic, Documents, Events, Gallery, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
+import { Home } from '@/pages/public/Home';
+import { UnitPublic } from '@/pages/public/Unit';
 import Approvals from '@/pages/app/Approvals';
 import Notifications from '@/pages/app/Notifications';
 import Decisions from '@/pages/app/Decisions';
@@ -40,11 +43,14 @@ const Team = lazy(() => import('@/pages/app/Team'));
 const Reports = lazy(() => import('@/pages/app/Reports'));
 const Admin = lazy(() => import('@/pages/app/Admin'));
 
+const UnitDashboard = lazy(() => import('@/pages/app/UnitDashboard'));
+const Control = lazy(() => import('@/pages/app/Control'));
 const Members = lazy(() => import('@/pages/app/Members').then((m) => ({ default: m.Members })));
 const TeamProfile = lazy(() => import('@/pages/app/Members').then((m) => ({ default: m.TeamProfile })));
 // the shared version keeps people on the server; Preview keeps its synthetic screens
 const AdminPage = () => { const { team } = useApp(); return team ? <Members team={team} /> : <Admin />; };
 const ProfilePage = () => { const { team } = useApp(); return team ? <Suspense fallback={null}><TeamProfile team={team} /></Suspense> : <Profile />; };
+const Landing = () => { const { team, can } = useApp(); const { central } = useWorkUnit(); return team ? <Navigate to={central && can('developer.view') ? '/app/control' : '/app/unit'} replace /> : <Dashboard />; };
 const SignupPage = () => { const { team } = useApp(); return team ? <TeamLogin team={team} initial="signup" /> : <Navigate to="/login" replace />; };
 const Loading = () => <div className="p-8 text-center text-muted" role="status">جارٍ التحميل…</div>;
 const G = ({ perm, children }: { perm?: Parameters<typeof Guard>[0]['perm']; children: React.ReactNode }) => <Guard perm={perm}><Suspense fallback={<Loading />}>{children}</Suspense></Guard>;
@@ -61,6 +67,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
           <Route element={<PublicLayout />}>
             <Route index element={<Home />} />
             <Route path="about" element={<About />} />
+            <Route path="unit/:id" element={<UnitPublic />} />
             <Route path="news" element={<News />} />
             <Route path="news/:id" element={<ContentDetail />} />
             <Route path="events" element={<Events />} />
@@ -79,7 +86,9 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
             <Route path="invite/:id" element={<AcceptInvite />} />
           </Route>
           <Route path="app" element={<AppLayout />}>
-            <Route index element={<G><Dashboard /></G>} />
+            <Route index element={<G><Landing /></G>} />
+            <Route path="unit" element={<G perm="content.read_drafts"><UnitDashboard /></G>} />
+            <Route path="control" element={<G perm="developer.view"><Control /></G>} />
             <Route path="search" element={<SearchPage />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="profile" element={<ProfilePage />} />

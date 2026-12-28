@@ -162,6 +162,6 @@ describe('app_docs: content publishing and public views', () => {
   });
   it('public_content never exposes authors, approvals or internal fields', async () => {
     const cols = (await h.owner(`select column_name from information_schema.columns where table_name='public_content' order by 1`)).map((r) => r.column_name);
-    expect(cols).toEqual(['body', 'breaking', 'category', 'cover', 'id', 'images', 'media', 'pinned', 'published_at', 'summary', 'tags', 'title', 'type', 'unit']);   // whitelist after 0010
+    expect(cols).toEqual(['body', 'breaking', 'category', 'cover', 'files', 'id', 'images', 'media', 'pinned', 'published_at', 'summary', 'tags', 'title', 'type', 'unit']);   // whitelist after 0010
   });
 });

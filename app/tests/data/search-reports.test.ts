@@ -97,7 +97,7 @@ describe('public selectors never leak internal data', () => {
       expect(c).not.toHaveProperty('approvalId'); expect(c).not.toHaveProperty('revisions'); expect(c).not.toHaveProperty('status');
     }
     const blob = JSON.stringify([publicContent(s.store.db, ['news', 'event'], NOW), publicEpisodes(s.store.db), publicCalendar(s.store.db), publicKb(s.store.db, 'structure')]);
-    expect(blob).not.toMatch(/demo\.invalid|u_[a-z]+|Demo#2026|receipt|cost/);
+    expect(blob).not.toMatch(/demo\.invalid|\bu_[a-z]+|Demo#2026|receipt|cost/);
   });
   it('unapproved episodes and meetings are never public', () => {
     const s = setup();

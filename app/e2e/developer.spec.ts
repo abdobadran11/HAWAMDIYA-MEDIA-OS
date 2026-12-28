@@ -1,10 +1,10 @@
 import { test, expect, loginAs } from './fixtures';
 
-test.describe('مركز المطوّر', () => {
+test.describe('الإصدار والحماية', () => {
   test('أمين الإعلام يرى حالة البناء وحماية الملكية الفكرية، ولا يظهر أي سر أو مفتاح', async ({ page }) => {
     await loginAs(page, 'u_mh');
     await page.goto('/#/app/developer');
-    await expect(page.getByRole('heading', { name: 'مركز المطوّر', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'الإصدار والحماية', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'مركز حماية الملكية الفكرية' })).toBeVisible();
     await expect(page.getByRole('row', { name: /توقيع الإصدارات/ })).toContainText('بانتظار مفتاح المالك');
     await expect(page.getByText('غير موقَّع')).toBeVisible();
@@ -24,11 +24,11 @@ test.describe('مركز المطوّر', () => {
   });
 
   for (const who of ['u_sg', 'u_sb', 'u_tr', 'u_cw']) {
-    test(`الحساب ${who} لا يفتح مركز المطوّر ولا يظهر في قائمته`, async ({ page }) => {
+    test(`الحساب ${who} لا يفتح الإصدار والحماية ولا يظهر في قائمته`, async ({ page }) => {
       await loginAs(page, who);
       await page.goto('/#/app/developer');
       await expect(page.getByRole('heading', { name: 'غير مصرح' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'مركز المطوّر' })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'الإصدار والحماية' })).toHaveCount(0);
     });
   }
 });

@@ -6,7 +6,10 @@ import type { CalItem, ContentItem, ContentType } from '@/core/types';
 import { APP_MODE } from './store';
 import { publicRemote } from './publicRemote';
 import { publicIdentityOf, resolveActive } from '@/core/design';
-import { bannerLive, COUNTER_LABELS, COUNTER_SOURCE, toPublicBanner, type CounterKey, type HomeSectionId, type PublicBanner } from '@/core/site';
+import type { ParsedLink } from '@/core/links';
+import { introFrom, type IntroConfig, defaultSiteConfig, bannerLive, COUNTER_LABELS, COUNTER_SOURCE, toPublicBanner, type CounterKey, type HomeSectionId, type PublicBanner } from '@/core/site';
+import { unitPageOf, type UnitPage } from '@/core/unitPages';
+import { unitOf, type UnitId } from '@/core/units';
 
 /**
  * Everything the public site may read. Each selector returns whitelisted public shapes only:
@@ -42,20 +45,18 @@ export function publicFacets(items: PublicContent[]) {
   return { cats, tags };
 }
 
-export interface PublicEpisode { id: string; number: number; title: string; topic: string; secretariat: string; url: string; embedUrl?: string; embeddable: boolean; label: string; demoSample: boolean; shorts: { url: string; label: string }[] }
+export interface PublicEpisode { id: string; unit: string; number: number; title: string; topic: string; secretariat: string; url: string; embedUrl?: string; embeddable: boolean; label: string; demoSample: boolean; shorts: ParsedLink[]; release: ParsedLink }
 export function publicEpisodes(db: DB): PublicEpisode[] {
-  if (APP_MODE === 'stable') return [];
-  return db.episodes.filter((e) => isPublicEpisode(e, db.approvals)).map((e) => ({
-    id: e.id, number: e.number, title: e.title, topic: e.topic, secretariat: e.secretariat, url: e.releaseUrl!.url, embedUrl: e.releaseUrl!.embedUrl, embeddable: e.releaseUrl!.embeddable,
-    label: e.releaseUrl!.label, demoSample: e.demoSample, shorts: e.shorts.map((s) => ({ url: s.url, label: s.label })),
-  })).sort((a, b) => b.number - a.number);
+  const shape = (e: { id: string; unit: string; number: number; title: string; topic: string; secretariat: string; release: ParsedLink; shorts: ParsedLink[]; demoSample: boolean }): PublicEpisode => ({ ...e, url: e.release.url, embedUrl: e.release.embedUrl, embeddable: e.release.embeddable, label: e.release.label });
+  const items = APP_MODE === 'stable' ? (publicRemote()?.episodes ?? []).map((e) => shape({ ...e, demoSample: false })) : db.episodes.filter((e) => isPublicEpisode(e, db.approvals)).map((e) => shape({ id: e.id, unit: unitOf(e), number: e.number, title: e.title, topic: e.topic, secretariat: e.secretariat, release: e.releaseUrl!, shorts: e.shorts, demoSample: e.demoSample }));
+  return items.sort((a, b) => b.number - a.number);
 }
 
-export interface PublicCalItem { id: string; title: string; kind: CalItem['kind']; startAt: string; endAt: string; place: string }
+export interface PublicCalItem { id: string; title: string; kind: CalItem['kind']; startAt: string; endAt: string; place: string; unit: string }
 export function publicCalendar(db: DB): PublicCalItem[] {
   if (APP_MODE === 'stable') return [...(publicRemote()?.calendar ?? [])].sort((a, b) => a.startAt.localeCompare(b.startAt));
   return db.calendar.filter((c) => c.isPublic && c.status !== 'cancelled' && (!c.requiresApproval || canExecute(db.approvals.find((a) => a.id === c.approvalId))))
-    .map((c) => ({ id: c.id, title: c.title, kind: c.kind, startAt: c.startAt, endAt: c.endAt, place: c.place }))
+    .map((c) => ({ id: c.id, title: c.title, kind: c.kind, startAt: c.startAt, endAt: c.endAt, place: c.place, unit: unitOf(c) }))
     .sort((a, b) => a.startAt.localeCompare(b.startAt));
 }
 
@@ -74,7 +75,10 @@ export interface PublicCounter { key: CounterKey; label: string; value: number; 
 export interface PublicSite { sections: HomeSectionId[]; banners: PublicBanner[]; ticker: PublicBanner[]; counters: PublicCounter[]; autoplay: boolean }
 /** Home-page configuration the visitor may see: visible sections in order, approved+live banners, and counters that are real or explicitly synthetic (Preview only). */
 export function publicSite(db: DB, now = new Date()): PublicSite {
-  if (APP_MODE === 'stable') return { sections: publicRemote() ? db.site.sections.filter((s) => s.visible).map((s) => s.id) : [], banners: [], ticker: [], counters: [], autoplay: false };
+  if (APP_MODE === 'stable') {
+    const r = publicRemote(); const banners = r?.banners ?? [];
+    return { sections: r?.site?.sections ?? defaultSiteConfig('').sections.filter((s) => s.visible).map((s) => s.id), banners: banners.filter((b) => b.kind !== 'ticker'), ticker: banners.filter((b) => b.kind === 'ticker'), counters: [], autoplay: r?.site?.autoplay ?? true };
+  }
   const live = db.site.banners.filter((b) => bannerLive(b, now));
   const real: Partial<Record<CounterKey, number>> = {
     news: publicContent(db, ['news', 'announcement', 'article', 'press_release'], now).length, events: publicCalendar(db).filter((e) => new Date(e.startAt) >= now).length, episodes: publicEpisodes(db).length,
@@ -88,6 +92,13 @@ export function publicSite(db: DB, now = new Date()): PublicSite {
     counters: db.site.counters.filter((c) => c.visible).map((c) => ({ key: c.key, label: COUNTER_LABELS[c.key], value: (COUNTER_SOURCE[c.key] === 'content' ? real[c.key] : demo[c.key]) ?? 0, synthetic: COUNTER_SOURCE[c.key] === 'collector' })),
     autoplay: db.site.autoplay,
   };
+}
+
+export function publicIntro(db: DB): IntroConfig {
+  return APP_MODE === 'stable' ? introFrom(publicRemote()?.site?.intro) : db.site.intro;
+}
+export function publicUnit(db: DB, id: UnitId): UnitPage {
+  return unitPageOf(APP_MODE === 'stable' ? publicRemote()?.units ?? [] : db.unitPages, id);
 }
 
 /** The live visual identity for public pages: whitelisted fields of the ACTIVE, APPROVED theme (never drafts, reviewers or revisions). */

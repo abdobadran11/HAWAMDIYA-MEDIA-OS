@@ -14,3 +14,4 @@ app/test-results/
 app/playwright-report/
 .local-supabase/
 app/dist-team/
+app/dist-live/

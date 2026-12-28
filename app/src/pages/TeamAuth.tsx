@@ -60,7 +60,7 @@ export function TeamLogin({ team, initial = 'login' }: { team: Team; initial?: V
     </Shell>
   );
 }
-const Shell = ({ children }: { children: React.ReactNode }) => <div className="max-w-md mx-auto px-4 py-10"><Card><img src="brand/logo.jpg" alt="" width={72} height={72} className="rounded-full ring-2 ring-gold/60 mb-3" />{children}<p className="text-xs text-muted mt-4">للأعضاء المصرّح لهم فقط.</p></Card></div>;
+const Shell = ({ children }: { children: React.ReactNode }) => <div className="max-w-md mx-auto px-4 py-10"><Card><img src="brand/emblem.jpg" alt="" width={72} height={72} className="rounded-full ring-2 ring-gold/60 mb-3" />{children}<p className="text-xs text-muted mt-4">للأعضاء المصرّح لهم فقط.</p></Card></div>;
 
 function NewPassword({ team, done }: { team: Team; done: () => void }) {
   const { runAsync } = useApp(); const [pw, setPw] = useState('');

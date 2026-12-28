@@ -52,7 +52,7 @@ export default function Developer() {
 
   return (
     <>
-      <PageHeader title="مركز المطوّر" subtitle="حالة البناء والإصدار وحماية الملكية الفكرية — قراءة فقط. لا يعرض مفاتيح ولا أسرارًا ولا يمنح أي صلاحية على المستودع أو النشر." />
+      <PageHeader title="الإصدار والحماية" subtitle="حالة البناء والإصدار وحماية الملكية الفكرية — قراءة فقط. لا يعرض مفاتيح ولا أسرارًا ولا يمنح أي صلاحية على المستودع أو النشر." />
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
           <h2 className="font-black mb-3">البناء والإصدار</h2>

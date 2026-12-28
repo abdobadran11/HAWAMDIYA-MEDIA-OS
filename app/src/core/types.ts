@@ -1,3 +1,4 @@
+import type { Attachment } from './media';
 import type { ChecklistItem } from './checklists';
 import type { AccountStatus, RoleKey } from './roles';
 import type { ParsedLink } from './links';
@@ -98,7 +99,7 @@ export type ContentStatus = 'draft' | 'in_review' | 'approved' | 'scheduled' | '
 export interface ContentItem {
   id: ID; type: ContentType; title: string; summary: string; body: string;
   media: ParsedLink[]; images: string[];
-  category: ContentCategory; tags: string[]; cover?: string;
+  category: ContentCategory; tags: string[]; cover?: string; files?: Attachment[]; unit?: string;
   /** Public-site emphasis. Only people with content.publish may change these; breaking is for news-like types only. */
   pinned: boolean; breaking: boolean;
   /** Calendar items (events) this piece relates to; shown publicly only when the event itself is public. */
@@ -133,7 +134,7 @@ export interface PodcastStageState {
   cost: number; taskIds: ID[]; note?: string; doneAt?: ISODate;
 }
 export interface Episode {
-  id: ID; number: number; title: string; topic: string; secretariat: string;
+  id: ID; unit?: string; number: number; title: string; topic: string; secretariat: string;
   guestId?: ID; guestSheetId?: ID;
   stages: PodcastStageState[];
   approvalIds: Partial<Record<'plan' | 'publish', ID>>;
@@ -150,7 +151,7 @@ export interface GuestSheet {
 /* ───────── calendar ───────── */
 export type CalKind = 'meeting' | 'event' | 'shoot' | 'episode' | 'deadline' | 'training';
 export interface CalItem {
-  id: ID; kind: CalKind; title: string; startAt: ISODate; endAt: ISODate; place: string; agenda: string[];
+  id: ID; unit?: string; kind: CalKind; title: string; startAt: ISODate; endAt: ISODate; place: string; agenda: string[];
   organizer: ID; requiresApproval: boolean; approvalId?: ID; status: 'planned' | 'confirmed' | 'cancelled' | 'held';
   attendees: { userId: ID; rsvp: 'invited' | 'confirmed' | 'declined'; attended?: boolean; excuse?: string }[];
   minutes?: string; decisions: { id: ID; text: string; taskId?: ID }[];

@@ -1,3 +1,4 @@
+import { UNITS } from '@/core/units';
 import { CONTENT_TYPE_LABELS } from '@/core/content';
 import type { Account, ApprovalRequest, ArchiveItem, CalItem, ContentItem, Decision, Episode, Expense, GearItem, Message, Notification, Plan, Task } from '@/core/types';
 import { activeStage, canDecide, createRequest, decide, statusOf } from '@/core/approvals';
@@ -80,7 +81,7 @@ export function extendDemoData(db: DB, now: Date): DB {
   for (let i = 0; i < 9; i++) {
     const past = i < 4; const id = `cal_xe${i + 1}`;
     const req = past || i === 4 ? mkReq('event', `فعالية ${i + 1}`, { type: 'calendar', id }, 'u_co', 'approved', 20 + i) : undefined;
-    calendar.push({ id, kind: 'event', title: `فعالية تجريبية ${i + 2}: ${pick(['زيارة ميدانية', 'ندوة', 'مبادرة مجتمعية', 'يوم إعلامي', 'ورشة'], i)}`, startAt: day(past ? -25 + i * 5 : 4 + i * 6, 18), endAt: day(past ? -25 + i * 5 : 4 + i * 6, 21), place: pick(place, i), agenda: ['افتتاح', 'فقرة رئيسية', 'ختام'],
+    calendar.push({ id, unit: UNITS[i % 2].id, kind: 'event', title: `فعالية تجريبية ${i + 2}: ${pick(['زيارة ميدانية', 'ندوة', 'مبادرة مجتمعية', 'يوم إعلامي', 'ورشة'], i)}`, startAt: day(past ? -25 + i * 5 : 4 + i * 6, 18), endAt: day(past ? -25 + i * 5 : 4 + i * 6, 21), place: pick(place, i), agenda: ['افتتاح', 'فقرة رئيسية', 'ختام'],
       organizer: 'u_co', requiresApproval: true, approvalId: req?.id, status: past ? 'held' : 'planned', attendees: att(['u_ph', 'u_co', 'u_ed'], past), decisions: [], isPublic: i % 2 === 0, reminders: [1440, 60], outcomeReport: past ? 'ملخص نتائج تجريبي: تمت التغطية وتسليم المواد للأرشفة.' : undefined, link: { type: 'plan', id: pick(xPlanIds, i) } });
   }
   for (let i = 0; i < 8; i++) {
@@ -114,7 +115,7 @@ export function extendDemoData(db: DB, now: Date): DB {
   for (let i = 0; i < 33; i++) {
     const status = pick(cst, i); const type = pick(types, i); const id = `ct_x${i + 1}`;
     const req = ['published', 'scheduled', 'approved'].includes(status) ? mkReq('publish', `نشر مادة ${i + 1}`, { type: 'content', id }, 'u_cw', 'approved', 14 + (i % 10)) : undefined;
-    content.push({
+    content.push({ unit: UNITS[i % 2].id,
       id, type, category: pick(['general', 'events', 'initiatives', 'national'] as const, i), tags: i % 3 === 0 ? ['تجريبي'] : [], pinned: false, breaking: false, relatedEventIds: [], title: `${CONTENT_TYPE_LABELS[type]} نموذجي ${i + 8} (تجريبي)`,
       summary: 'محتوى نموذجي لأغراض العرض — ليس خبرًا حقيقيًا.', body: 'نص تجريبي يوضح شكل الصفحة، ولا يمثل أي خبر أو فعالية حقيقية.', media: [], images: type === 'album' ? ['brand/logo.jpg', 'brand/cover.jpg'] : i % 3 === 0 ? ['brand/cover.jpg'] : [], status,
       publishedAt: status === 'published' || status === 'unpublished' ? day(-(i % 30) - 1) : undefined, scheduledAt: status === 'scheduled' ? day(1 + (i % 6)) : undefined, approvalId: req?.id, author: pick(['u_cw', 'u_x5', 'u_pb'], i),
@@ -207,7 +208,7 @@ export function extendDemoData(db: DB, now: Date): DB {
   const site = {
     ...db.site,
     banners: [
-      banner({ id: 'bn_1', kind: 'image', title: 'أهلًا بكم في منظومة أمانة الحوامدية (بنر تجريبي)', text: 'بنر صورة معتمد يظهر للعموم في العرض التجريبي.', image: 'brand/cover.jpg', approvedBy: 'u_sb', submittedBy: 'u_mh' }),
+      banner({ id: 'bn_1', kind: 'image', title: 'أهلًا بكم في منظومة الأمانتين (بنر تجريبي)', text: 'بنر صورة معتمد يظهر للعموم في العرض التجريبي.', image: 'brand/cover.jpg', approvedBy: 'u_sb', submittedBy: 'u_mh' }),
       banner({ id: 'bn_2', kind: 'text', title: 'بودكاست صوت الأمانات — حلقات جديدة قريبًا (تجريبي)', text: 'نص متحرك معتمد.', link: { type: 'episode', id: 'ep_1' }, durationMs: 5000, transition: 'slide', approvedBy: 'u_sb', submittedBy: 'u_mh' }),
       banner({ id: 'bn_t1', kind: 'ticker', title: 'شريط عاجل تجريبي: هذا النص لأغراض العرض فقط', approvedBy: 'u_sg', submittedBy: 'u_mh' }),
       banner({ id: 'bn_3', kind: 'image', title: 'بنر قيد المراجعة (تجريبي)', image: 'brand/logo.jpg', status: 'in_review', submittedBy: 'u_mh' }),

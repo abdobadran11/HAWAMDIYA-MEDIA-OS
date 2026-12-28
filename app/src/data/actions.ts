@@ -1,3 +1,7 @@
+import type { Attachment } from '@/core/media';
+import { validateIntro, type IntroConfig } from '@/core/site';
+import { emptyUnitPage, validateUnitPage, type UnitPage } from '@/core/unitPages';
+import { unitName } from '@/core/units';
 import type {
   Account, ApprovalKind, Decision, ApprovalRequest, ArchiveItem, CalItem, ContentItem, ContentStatus, DecisionKind, Episode, Expense, GearItem, ID,
   KbArticle, KbStatus, Message, MessageKind, Plan, Task, TaskStatus,
@@ -475,24 +479,24 @@ export function makeActions(st: Store) {
       }
       return parsed;
     },
-    create(i: { type: ContentItem['type']; title: string; summary: string; body: string; links?: string[]; category?: ContentItem['category']; tags?: string[]; cover?: string; relatedEventIds?: ID[] }): ContentItem {
+    create(i: { type: ContentItem['type']; title: string; summary: string; body: string; links?: string[]; category?: ContentItem['category']; tags?: string[]; cover?: string; images?: string[]; files?: Attachment[]; unit?: string; relatedEventIds?: ID[] }): ContentItem {
       const me = st.require('content.write');
       const media = content._links(i.links);
-      const meta = { type: i.type, title: i.title, summary: i.summary.trim(), body: i.body.trim(), category: i.category ?? 'general', tags: i.tags ?? [], cover: i.cover || undefined, media };
+      const meta = { type: i.type, title: i.title, summary: i.summary.trim(), body: i.body.trim(), category: i.category ?? 'general', tags: i.tags ?? [], cover: i.cover || undefined, media, images: i.images ?? [], files: i.files ?? [] };
       const err = cnt.validateContent(meta); if (err) throw new Error(err);
-      const c: ContentItem = { id: newId('ct'), ...meta, title: meta.title.trim(), images: [], pinned: false, breaking: false, relatedEventIds: i.relatedEventIds ?? [], status: 'draft', author: me.id, createdAt: now(), updatedAt: now(), demoSample: false, revisions: [{ at: now(), by: me.id, note: 'إنشاء', title: meta.title.trim() }] };
+      const c: ContentItem = { id: newId('ct'), ...meta, title: meta.title.trim(), ...(i.unit ? { unit: i.unit } : {}), pinned: false, breaking: false, relatedEventIds: i.relatedEventIds ?? [], status: 'draft', author: me.id, createdAt: now(), updatedAt: now(), demoSample: false, revisions: [{ at: now(), by: me.id, note: 'إنشاء', title: meta.title.trim() }] };
       st.commit((d) => ({ ...d, content: [...d.content, c] }), { action: 'content_create', entity: 'content', entityId: c.id, detail: c.title });
       return c;
     },
     /** `material` is derived from what actually changed unless the caller states it: tags, category and related events never invalidate an approval. */
-    edit(id: ID, patch: { title?: string; summary?: string; body?: string; links?: string[]; category?: ContentItem['category']; tags?: string[]; cover?: string; relatedEventIds?: ID[] }, material?: boolean) {
+    edit(id: ID, patch: { title?: string; summary?: string; body?: string; links?: string[]; category?: ContentItem['category']; tags?: string[]; cover?: string; images?: string[]; files?: Attachment[]; relatedEventIds?: ID[] }, material?: boolean) {
       const me = st.requireUser();
       const c = must(st.db.content.find((x) => x.id === id), 'المحتوى غير موجود');
       const media = patch.links ? content._links(patch.links, id) : undefined;
-      const next = { title: patch.title ?? c.title, summary: patch.summary ?? c.summary, body: patch.body ?? c.body, category: patch.category ?? c.category, tags: patch.tags ?? c.tags, cover: patch.cover === undefined ? c.cover : patch.cover || undefined, media: media ?? c.media };
+      const next = { title: patch.title ?? c.title, summary: patch.summary ?? c.summary, body: patch.body ?? c.body, category: patch.category ?? c.category, tags: patch.tags ?? c.tags, cover: patch.cover === undefined ? c.cover : patch.cover || undefined, media: media ?? c.media, images: patch.images ?? c.images, files: patch.files ?? c.files ?? [] };
       const err = cnt.validateContent({ type: c.type, ...next }); if (err) throw new Error(err);
-      const isMaterial = material ?? cnt.isMaterialChange(c, { title: next.title.trim(), summary: next.summary, body: next.body, cover: next.cover, media: next.media });
-      upd('content', id, () => cnt.editContent(c, { title: next.title.trim(), summary: next.summary, body: next.body, category: next.category, tags: next.tags, cover: next.cover, media: next.media, ...(patch.relatedEventIds ? { relatedEventIds: patch.relatedEventIds } : {}) }, me, isMaterial));
+      const isMaterial = material ?? cnt.isMaterialChange(c, { title: next.title.trim(), summary: next.summary, body: next.body, cover: next.cover, media: next.media, images: next.images, files: next.files });
+      upd('content', id, () => cnt.editContent(c, { title: next.title.trim(), summary: next.summary, body: next.body, category: next.category, tags: next.tags, cover: next.cover, media: next.media, images: next.images, files: next.files, ...(patch.relatedEventIds ? { relatedEventIds: patch.relatedEventIds } : {}) }, me, isMaterial));
       st.commit((d) => d, { action: 'content_edit', entity: 'content', entityId: id, detail: c.title });
     },
     /** Pin / breaking: publishing authority only (content.publish). */
@@ -599,12 +603,12 @@ export function makeActions(st: Store) {
 
   /* ───────── calendar ───────── */
   const calendar = {
-    create(i: { kind: CalItem['kind']; title: string; startAt: string; endAt: string; place: string; agenda: string[]; attendeeIds: ID[]; isPublic?: boolean; link?: CalItem['link'] }): CalItem {
+    create(i: { kind: CalItem['kind']; title: string; startAt: string; endAt: string; place: string; agenda: string[]; attendeeIds: ID[]; isPublic?: boolean; link?: CalItem['link']; unit?: string }): CalItem {
       const me = st.require('calendar.manage');
       if (!i.title.trim()) throw new Error('العنوان مطلوب');
       if (new Date(i.endAt) <= new Date(i.startAt)) throw new Error('وقت النهاية يجب أن يكون بعد البداية');
       const needs = i.kind === 'event' || i.kind === 'meeting';
-      const item: CalItem = { id: newId('cal'), kind: i.kind, title: i.title.trim(), startAt: i.startAt, endAt: i.endAt, place: i.place.trim(), agenda: i.agenda.filter(Boolean), organizer: me.id, requiresApproval: needs, status: 'planned',
+      const item: CalItem = { id: newId('cal'), ...(i.unit ? { unit: i.unit } : {}), kind: i.kind, title: i.title.trim(), startAt: i.startAt, endAt: i.endAt, place: i.place.trim(), agenda: i.agenda.filter(Boolean), organizer: me.id, requiresApproval: needs, status: 'planned',
         attendees: i.attendeeIds.map((userId) => ({ userId, rsvp: 'invited' as const })), decisions: [], isPublic: !!i.isPublic && i.kind !== 'meeting', reminders: [1440, 60], link: i.link };
       if (i.kind === 'event') item.checklist = buildChecklist('event_coverage', item, newId);
       st.commit((d) => ({ ...d, calendar: [...d.calendar, item] }), { action: 'calendar_create', entity: 'calendar', entityId: item.id, detail: item.title });
@@ -852,6 +856,21 @@ export function makeActions(st: Store) {
       st.require('site.manage');
       const cfg = st.db.site;
       st.commit((d) => ({ ...d, site: { ...cfg, counters: cfg.counters.map((x) => (x.key === key ? { ...x, visible } : x)), version: cfg.version + 1, updatedAt: now() } }), { action: 'site_counter', entity: 'site', entityId: key, detail: `${visible ? 'إظهار' : 'إخفاء'} ${siteCore.COUNTER_LABELS[key]}` });
+    },
+    setIntro(intro: IntroConfig) {
+      st.require('site.manage');
+      const next = { scene: intro.scene, title: intro.title.trim(), subtitle: intro.subtitle.trim() };
+      const err = validateIntro(next); if (err) throw new Error(err);
+      const cfg = st.db.site;
+      st.commit((d) => ({ ...d, site: { ...cfg, intro: next, version: cfg.version + 1, updatedAt: now() } }), { action: 'site_intro', entity: 'site', entityId: next.scene, detail: next.title });
+    },
+    savePage(page: UnitPage) {
+      const me = st.require('site.manage');
+      if (me.units && !me.units.includes(page.id)) throw new Error('هذه صفحة أمانة أخرى');
+      const clean = Object.fromEntries(Object.entries(page).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]).filter(([, v]) => v)) as Partial<UnitPage>;
+      const next = { ...emptyUnitPage(page.id), ...clean };
+      const err = validateUnitPage(next); if (err) throw new Error(err);
+      st.commit((d) => ({ ...d, unitPages: [...d.unitPages.filter((p) => p.id !== next.id), next] }), { action: 'unit_page', entity: 'unit', entityId: next.id, detail: unitName(next.id) });
     },
     setAutoplay(on: boolean) {
       st.require('site.manage');

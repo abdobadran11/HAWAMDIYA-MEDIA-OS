@@ -5,21 +5,22 @@
 ## الشاشات العامة
 | المسار | الشاشة | الملف | الصلاحية | وحدات المنطق (core) التي تعتمد عليها |
 |---|---|---|---|---|
-| `/` | Home | `src/pages/public/pages` | — | `content`، `site` |
-| `/about` | About | `src/pages/public/pages` | — | `content`، `site` |
-| `/news` | News | `src/pages/public/pages` | — | `content`، `site` |
-| `/news/:id` | ContentDetail | `src/pages/public/pages` | — | `content`، `site` |
-| `/events` | Events | `src/pages/public/pages` | — | `content`، `site` |
-| `/events/:id` | ContentDetail | `src/pages/public/pages` | — | `content`، `site` |
-| `/gallery` | Gallery | `src/pages/public/pages` | — | `content`، `site` |
-| `/videos` | Videos | `src/pages/public/pages` | — | `content`، `site` |
-| `/documents` | Documents | `src/pages/public/pages` | — | `content`، `site` |
-| `/podcast` | PodcastPublic | `src/pages/public/pages` | — | `content`، `site` |
-| `/podcast/:id` | PodcastEpisodePublic | `src/pages/public/pages` | — | `content`، `site` |
-| `/org` | OrgPublic | `src/pages/public/pages` | — | `content`، `site` |
-| `/directory` | DirectoryPublic | `src/pages/public/pages` | — | `content`، `site` |
-| `/calendar` | CalendarPublic | `src/pages/public/pages` | — | `content`، `site` |
-| `/stats` | StatsPublic | `src/pages/public/pages` | — | `content`، `site` |
+| `/` | Home | `src/pages/public/Home` | — | `media`، `site`، `units` |
+| `/about` | About | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/unit/:id` | UnitPublic | `src/pages/public/Unit` | — | `media`، `types`، `unitPages`، `units` |
+| `/news` | News | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/news/:id` | ContentDetail | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/events` | Events | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/events/:id` | ContentDetail | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/gallery` | Gallery | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/videos` | Videos | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/documents` | Documents | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/podcast` | PodcastPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/podcast/:id` | PodcastEpisodePublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/org` | OrgPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/directory` | DirectoryPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/calendar` | CalendarPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/stats` | StatsPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
 | `/login` | Login | `src/pages/Auth` | — | `invitations`، `roles` |
 | `/signup` | SignupPage | `—` | — | — |
 | `/invite/:id` | AcceptInvite | `src/pages/Auth` | — | `invitations`، `roles` |
@@ -27,7 +28,9 @@
 ## شاشات التطبيق (تتطلب تسجيل دخول)
 | المسار | الشاشة | الملف | الصلاحية | وحدات المنطق (core) التي تعتمد عليها |
 |---|---|---|---|---|
-| `/app` | Dashboard | `src/pages/app/Dashboard` | حساب نشط | `approvals`، `calendar`، `finance`، `gear`، `podcast`، `roles`، `tasks` |
+| `/app` | Landing | `—` | حساب نشط | — |
+| `/app/unit` | UnitDashboard | `src/pages/app/UnitDashboard` | `content.read_drafts` | `approvals`، `content`، `types`، `unitPages`، `units` |
+| `/app/control` | Control | `src/pages/app/Control` | `developer.view` | `units` |
 | `/app/search` | SearchPage | `src/pages/app/Search` | حساب نشط | — |
 | `/app/notifications` | Notifications | `src/pages/app/Notifications` | حساب نشط | `types` |
 | `/app/profile` | ProfilePage | `—` | حساب نشط | — |
@@ -40,7 +43,7 @@
 | `/app/status` | Status | `src/pages/app/Status` | `support.view` | `backup`، `status` |
 | `/app/design` | Design | `src/pages/app/Design` | `design.view` | `design` |
 | `/app/developer` | Developer | `src/pages/app/Developer` | `developer.view` | `vaultDemo` |
-| `/app/site` | Site | `src/pages/app/Site` | `site.manage` أو `content.approve` | `analytics`، `site` |
+| `/app/site` | Site | `src/pages/app/Site` | `site.manage` أو `content.approve` | `analytics`، `site`، `units` |
 | `/app/approvals` | Approvals | `src/pages/app/Approvals` | `approvals.view_own` أو `approvals.view_all` | `approvals`، `roles`، `types` |
 | `/app/decisions` | Decisions | `src/pages/app/Decisions` | `decisions.view` | — |
 | `/app/plans` | Plans | `src/pages/app/Plans` | `plans.view` | `approvals`، `finance`، `types` |
@@ -48,7 +51,7 @@
 | `/app/podcast` | Podcast | `src/pages/app/Podcast` | `podcast.view` | `approvals`، `finance`، `podcast`، `types` |
 | `/app/calendar` | CalendarPage | `src/pages/app/Calendar` | `calendar.view` | `approvals`، `calendar`، `checklists`، `report`، `types` |
 | `/app/messages` | Messages | `src/pages/app/Messages` | `messages.view` | `types` |
-| `/app/cms` | Cms | `src/pages/app/Cms` | `content.read_drafts` | `approvals`، `content`، `links`، `types` |
+| `/app/cms` | Cms | `src/pages/app/Cms` | `content.read_drafts` | `content`، `types`، `units` |
 | `/app/finance` | Finance | `src/pages/app/Finance` | `finance.view` أو `finance.view_own` | `approvals`، `finance`، `report` |
 | `/app/gear` | Gear | `src/pages/app/Gear` | `gear.view` | `gear`، `types` |
 | `/app/archive` | ArchivePage | `src/pages/app/Archive` | `archive.view` | `arabic`، `archive` |

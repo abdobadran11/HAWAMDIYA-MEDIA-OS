@@ -5,7 +5,10 @@ import { Badge, Button, Card, DemoNotice, Empty, Field, Input, Modal, PageHeader
 import { BannerCarousel, Ticker } from '@/pages/public/HomeParts';
 import { COLLECTOR_PROVIDES } from '@/core/analytics';
 import { COUNTER_LABELS, COUNTER_SOURCE, SECTION_LABELS, toPublicBanner, type Banner, type BannerKind } from '@/core/site';
+import { SHARED_UNIT } from '@/core/units';
+import { ImageField } from '@/ui/Uploader';
 import { fmtDateTime } from '@/ui/format';
+import { IntroSettings } from './IntroSettings';
 import { useNames } from '@/app/hooks';
 
 const KIND_LABELS: Record<BannerKind, string> = { image: 'بنر صورة', video: 'بنر فيديو', text: 'نص متحرك', ticker: 'شريط عاجل' };
@@ -13,9 +16,9 @@ const STATUS_LABELS: Record<Banner['status'], string> = { draft: 'مسودة', i
 const TONE: Record<Banner['status'], 'gray' | 'gold' | 'green'> = { draft: 'gray', in_review: 'gold', approved: 'green' };
 
 export default function Site() {
-  const { db, me, act, run, can } = useApp();
+  const { db, me, act, run, can, mode } = useApp();
   const name = useNames();
-  const [tab, setTab] = useState<'sections' | 'banners' | 'counters'>('banners');
+  const [tab, setTab] = useState<'intro' | 'sections' | 'banners' | 'counters'>('banners');
   const [edit, setEdit] = useState<Partial<Banner> | null>(null);
   const [preview, setPreview] = useState<Banner | null>(null);
   if (!me) return null;
@@ -23,10 +26,11 @@ export default function Site() {
   const canManage = can('site.manage');
   return (
     <>
-      <PageHeader title="الصفحة الرئيسية والبنرات" subtitle="تحكّم في أقسام الموقع العام والبنرات والعدادات دون تعديل الكود. البنر لا يظهر للعموم قبل اعتماده من القيادة." />
-      <DemoNotice>تغييرات هذه الصفحة في النسخة التجريبية تُحفظ على هذا الجهاز فقط. في النسخة الرسمية تُحفظ في قاعدة البيانات (غير موصولة بعد، انظر docs/BLOCKERS.md).</DemoNotice>
-      <Tabs tabs={[{ id: 'banners', label: 'البنرات', count: cfg.banners.length }, { id: 'sections', label: 'أقسام الرئيسية' }, { id: 'counters', label: 'العدادات' }]} value={tab} onChange={setTab} />
+      <PageHeader title="الصفحة الرئيسية والبنرات" subtitle="الافتتاحية وترتيب الأقسام والبنرات." />
+      {mode === 'preview' && <DemoNotice>التغييرات هنا تُحفظ على هذا الجهاز فقط.</DemoNotice>}
+      <Tabs tabs={[{ id: 'intro', label: 'الافتتاحية' }, { id: 'banners', label: 'البنرات', count: cfg.banners.length }, { id: 'sections', label: 'أقسام الرئيسية' }, ...(mode === 'preview' ? [{ id: 'counters' as const, label: 'العدادات' }] : [])]} value={tab} onChange={setTab} />
 
+      {tab === 'intro' && <IntroSettings key={cfg.version} canManage={canManage} />}
       {tab === 'sections' && (
         <Card>
           <ul className="space-y-2">{cfg.sections.map((s, i) => (
@@ -65,8 +69,8 @@ export default function Site() {
                   <div className="flex flex-wrap gap-1">
                     <Button variant="ghost" onClick={() => setPreview(b)}>معاينة</Button>
                     {canManage && <>
-                      <Button variant="ghost" aria-label="رفع" disabled={i === 0} onClick={() => run(() => act.site.moveBanner(b.id, -1))}><ArrowUp size={14} /></Button>
-                      <Button variant="ghost" aria-label="خفض" disabled={i === cfg.banners.length - 1} onClick={() => run(() => act.site.moveBanner(b.id, 1))}><ArrowDown size={14} /></Button>
+                      <Button variant="ghost" aria-label="رفع" hidden={mode !== 'preview'} disabled={i === 0} onClick={() => run(() => act.site.moveBanner(b.id, -1))}><ArrowUp size={14} /></Button>
+                      <Button variant="ghost" aria-label="خفض" hidden={mode !== 'preview'} disabled={i === cfg.banners.length - 1} onClick={() => run(() => act.site.moveBanner(b.id, 1))}><ArrowDown size={14} /></Button>
                       <Button variant="ghost" onClick={() => setEdit(b)}>تعديل</Button>
                       <Button variant="ghost" onClick={() => run(() => act.site.setBannerActive(b.id, !b.active))}>{b.active ? 'تعطيل' : 'تفعيل'}</Button>
                       {b.status === 'draft' && <Button onClick={() => run(() => act.site.submitBanner(b.id), 'رُفع للاعتماد')}>رفع للاعتماد</Button>}
@@ -105,7 +109,8 @@ function BannerForm({ initial, onClose }: { initial: Partial<Banner>; onClose: (
         <Field label="النوع">{(i) => <Select id={i} value={f.kind} onChange={(e) => set({ kind: e.target.value as BannerKind })}>{(Object.keys(KIND_LABELS) as BannerKind[]).map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}</Select>}</Field>
         <Field label="العنوان">{(i) => <Input id={i} value={f.title ?? ''} maxLength={120} onChange={(e) => set({ title: e.target.value })} />}</Field>
         {f.kind !== 'ticker' && <div className="md:col-span-2"><Field label="النص" hint="نص عادي فقط؛ تُرفض وسوم HTML.">{(i) => <Textarea id={i} rows={2} maxLength={280} value={f.text ?? ''} onChange={(e) => set({ text: e.target.value })} />}</Field></div>}
-        {f.kind === 'image' && <Field label="الصورة">{(i) => <Select id={i} value={f.image ?? ''} onChange={(e) => set({ image: e.target.value })}><option value="">اختر</option><option value="brand/cover.jpg">الغلاف الرسمي</option><option value="brand/logo.jpg">الشعار الرسمي</option></Select>}</Field>}
+        {f.kind === 'image' && <Field label="الصورة">{(i) => <Select id={i} value={f.image ?? ''} onChange={(e) => set({ image: e.target.value })}><option value="">اختر</option>{f.image?.startsWith('media/') && <option value={f.image}>صورة مرفوعة</option>}<option value="brand/cover.jpg">الغلاف الرسمي</option><option value="brand/logo.jpg">الشعار الرسمي</option></Select>}</Field>}
+        {f.kind === 'image' && <ImageField label="صورة البنر" unit={SHARED_UNIT} value={f.image?.startsWith('media/') ? f.image : undefined} onChange={(image) => set({ image: image ?? '' })} />}
         {f.kind === 'video' && <Field label="رابط الفيديو (يوتيوب أو فيسبوك)" hint="يُعرض بالمشغّل الرسمي، بلا تشغيل تلقائي للصوت.">{(i) => <Input id={i} dir="ltr" value={f.mediaUrl} onChange={(e) => set({ mediaUrl: e.target.value })} />}</Field>}
         <Field label="ربط بخبر منشور (اختياري)">{(i) => <Select id={i} value={f.link?.id ?? ''} onChange={(e) => set({ link: e.target.value ? { type: 'news', id: e.target.value } : undefined })}><option value="">بدون</option>{news.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</Select>}</Field>
         <Field label="مدة العرض (ملّي ثانية)">{(i) => <Input id={i} type="number" min={2000} max={30000} step={500} value={f.durationMs ?? 6000} onChange={(e) => set({ durationMs: Number(e.target.value) })} />}</Field>

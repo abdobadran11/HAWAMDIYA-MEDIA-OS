@@ -33,12 +33,13 @@
 | react-router-dom | 7.18.8 | MIT | Copyright (c) React Training LLC 2015-2019 |
 | scheduler | 0.28.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | set-cookie-parser | 2.7.3 | MIT | Copyright (c) 2015 Nathan Friedly <nathan@nfriedly.com> (http://nfriedly.com/) |
+| three | 0.180.0 | MIT | Copyright © 2010-2025 three.js authors |
 | tslib | 2.8.1 | 0BSD | Copyright (c) Microsoft Corporation. |
 | workbox-core | 7.4.1 | MIT | Copyright 2018 Google LLC |
 | workbox-window | 7.4.1 | MIT | Copyright 2018 Google LLC |
 | zod | 4.6.7 | MIT | Copyright (c) 2025 Colin McDonnell |
 
-الإجمالي: 32 حزمة. غير المتساهلة/تحتاج انتباهًا: gsap (Standard 'no charge' license: https://gsap.com/standard-license.).
+الإجمالي: 33 حزمة. غير المتساهلة/تحتاج انتباهًا: gsap (Standard 'no charge' license: https://gsap.com/standard-license.).
 
 ## أصول وخطوط ليست مكتبات npm
 | الأصل | المصدر | الترخيص/الوضع | ملاحظة |
@@ -46,7 +47,7 @@
 | خط Cairo | Google Fonts (يُحمَّل وقت التشغيل من fonts.googleapis.com) | SIL Open Font License 1.1 | يلزم الاحتفاظ بإشعار الترخيص. التحميل من طرف ثالث يكشف عنوان IP للزائر لـGoogle؛ يُوصى بالاستضافة الذاتية (انظر docs/LICENSING-OPTIONS.md) |
 | أيقونات lucide-react | npm | ISC (+ MIT لأجزاء Feather) | داخل الحزمة |
 | شعار الحزب وغلافه (assets/brand) | الجهة المستفيدة | **ملك الجهة المستفيدة**، ليست مفتوحة الترخيص | لا تُنسب للمطوّر ولا تُرخَّص مع الكود |
-| فيديو المقدمة (intro.mp4) | من النسخة V1 | حقوقه **غير مؤكدة** | يلزم تأكيد المالك أن لديه حق استخدامه ونشره |
+| فيديو المقدمة القديم (`intro.mp4`) | من النسخة V1 | حقوقه **غير مؤكدة** | أُزيل من التطبيق في الدفعة 21 وحلّت محله افتتاحيات Three.js من إنتاجنا؛ يبقى في `reference/v1` فقط |
 | GSAP | npm | "Standard no-charge license" (ليس OSI) | الاستخدام مجاني بما فيه التجاري، مع قيود (كبناء أدوات منافسة لـGSAP). يلزم مراجعتها قبل أي ترخيص نهائي للكود |
 
 ## أدوات البناء والاختبار (لا تُوزَّع داخل الحزمة)

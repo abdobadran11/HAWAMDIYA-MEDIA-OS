@@ -1,7 +1,9 @@
 import type { Account, ApprovalRequest, ContentCategory, ContentItem, ContentStatus, ContentType, ID } from './types';
 import { can } from './roles';
+import { unitOf } from './units';
 import { canExecute } from './approvals';
 import { isAllowedImage } from './site';
+import { isAttachment, type Attachment } from './media';
 import { isDocumentLink, isVideoLink, type InvalidLink, type ParsedLink } from './links';
 
 export const CONTENT_STATUS_LABELS: Record<ContentStatus, string> = {
@@ -19,11 +21,11 @@ export const NEEDS_VIDEO_LINK: ContentType[] = ['video', 'reel'];
 /** Types where "breaking" makes sense. */
 export const BREAKING_TYPES: ContentType[] = ['news', 'announcement', 'press_release'];
 export const MAX_PINNED = 3;
-export const LIMITS = { title: 160, summary: 400, body: 20000, tags: 8, tagLen: 30, media: 10 } as const;
+export const LIMITS = { title: 160, summary: 400, body: 20000, tags: 8, tagLen: 30, media: 10, images: 30, files: 10 } as const;
 
 const HTML_LIKE = /<[a-z!/][^>]*>|javascript:|data:text\/html/i;
 
-export interface ContentInput { type: ContentType; title: string; summary: string; body: string; category: ContentCategory; tags: string[]; cover?: string; media: (ParsedLink | InvalidLink)[] }
+export interface ContentInput { type: ContentType; title: string; summary: string; body: string; category: ContentCategory; tags: string[]; cover?: string; media: (ParsedLink | InvalidLink)[]; images?: string[]; files?: Attachment[] }
 
 /** Single validation used by the UI, the actions, and (mirrored in SQL) the database guard. Returns an Arabic error or null. */
 export function validateContent(i: ContentInput): string | null {
@@ -42,19 +44,23 @@ export function validateContent(i: ContentInput): string | null {
   if (i.media.length > LIMITS.media) return `الروابط حتى ${LIMITS.media}`;
   const bad = i.media.find((m): m is InvalidLink => !m.ok);
   if (bad) return `رابط غير صالح: ${bad.error}`;
+  if ((i.images ?? []).length > LIMITS.images || (i.files ?? []).length > LIMITS.files) return `حتى ${LIMITS.images} صورة و${LIMITS.files} ملفات`;
+  if (!(i.images ?? []).every(isAllowedImage) || !(i.files ?? []).every(isAttachment)) return 'ملف مرفق غير مسموح';
+  const has = (kind: Attachment['kind']) => (i.files ?? []).some((f) => f.kind === kind);
   const ok = i.media.filter((m): m is ParsedLink => m.ok);
-  if (NEEDS_VIDEO_LINK.includes(i.type) && !ok.some(isVideoLink)) return 'هذا النوع يتطلب رابط فيديو صالحًا (Facebook أو YouTube أو ملف فيديو على Drive أو رابط ملف فيديو)';
-  if (i.type === 'document' && !ok.some(isDocumentLink)) return 'المستند يتطلب رابط Google Drive أو مستند Google أو رابط ملف مستند (PDF أو Word أو Excel أو PowerPoint)';
+  if (NEEDS_VIDEO_LINK.includes(i.type) && !has('video') && !ok.some(isVideoLink)) return 'هذا النوع يتطلب ملف فيديو أو رابط فيديو صالحًا (Facebook أو YouTube أو ملف فيديو على Drive أو رابط ملف فيديو)';
+  if (i.type === 'document' && !has('document') && !ok.some(isDocumentLink)) return 'المستند يتطلب ملف PDF أو رابط Google Drive أو مستند Google أو رابط ملف مستند (PDF أو Word أو Excel أو PowerPoint)';
   return null;
 }
 
 export const normaliseTags = (raw: string): string[] => [...new Set(raw.split(/[,،\n]/).map((t) => t.trim().replace(/\s+/g, ' ')).filter(Boolean))];
 
 /** Fields whose change after approval invalidates the approval (the item goes back to review). Tags, category and flags do not. */
-export function isMaterialChange(item: ContentItem, next: Partial<Pick<ContentItem, 'title' | 'summary' | 'body' | 'media' | 'cover' | 'type'>>): boolean {
+export function isMaterialChange(item: ContentItem, next: Partial<Pick<ContentItem, 'title' | 'summary' | 'body' | 'media' | 'cover' | 'type' | 'images' | 'files'>>): boolean {
   const same = <T,>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
   return (next.title !== undefined && next.title !== item.title) || (next.summary !== undefined && next.summary !== item.summary) || (next.body !== undefined && next.body !== item.body)
     || (next.type !== undefined && next.type !== item.type) || (next.cover !== undefined && next.cover !== item.cover)
+    || (next.images !== undefined && !same(next.images, item.images)) || (next.files !== undefined && !same(next.files, item.files ?? []))
     || (next.media !== undefined && !same(next.media.map((m) => m.url), item.media.map((m) => m.url)));
 }
 
@@ -100,12 +106,12 @@ export function isPublic(item: ContentItem, now = new Date()): boolean {
 
 /** Strip every internal field before a record is handed to the public site. `relatedEvents` is filled by the selector with PUBLIC events only. */
 export function toPublic(item: ContentItem) {
-  const { id, type, title, summary, body, media, images, publishedAt, scheduledAt, demoSample, category, tags, cover, pinned, breaking } = item;
-  return { id, type, title, summary, body, media, images, cover, category, tags, pinned, breaking, publishedAt: publishedAt ?? scheduledAt, demoSample, relatedEvents: [] as { id: ID; title: string; startAt: string }[] };
+  const { id, type, title, summary, body, media, images, publishedAt, scheduledAt, demoSample, category, tags, cover, pinned, breaking, files = [] } = item;
+  return { id, type, title, summary, body, media, images, cover, category, tags, pinned, breaking, publishedAt: publishedAt ?? scheduledAt, demoSample, files, unit: unitOf(item), relatedEvents: [] as { id: ID; title: string; startAt: string }[] };
 }
 export type PublicContent = ReturnType<typeof toPublic>;
 
-export type ContentPatch = Partial<Pick<ContentItem, 'title' | 'summary' | 'body' | 'media' | 'images' | 'category' | 'tags' | 'cover' | 'relatedEventIds'>>;
+export type ContentPatch = Partial<Pick<ContentItem, 'title' | 'summary' | 'body' | 'media' | 'images' | 'category' | 'tags' | 'cover' | 'files' | 'unit' | 'relatedEventIds'>>;
 export function editContent(item: ContentItem, patch: ContentPatch, actor: Account, material: boolean): ContentItem {
   if (!can(actor, 'content.write')) throw new Error('غير مصرح بالتعديل');
   const now = new Date().toISOString();

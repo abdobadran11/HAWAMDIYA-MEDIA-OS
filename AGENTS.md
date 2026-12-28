@@ -19,5 +19,7 @@ bash ../scripts/scan-secrets.sh
 ثم حدّث `docs/HANDOFF.md` و`docs/PROGRESS.md` عند أي تغيير جوهري.
 
 ## مصدر الحقيقة الواحد
+- الحالة الحالية وخطوات النشر: أول قسم في `docs/HANDOFF.md`. المتطلبات: `docs/REQUIREMENTS-MATRIX.md`.
+- `app/live.config.json` يقبل المفتاح العام (publishable) فقط، ولا يوضع فيه أي مفتاح سري.
 - الأدوار والصلاحيات وسلاسل الاعتماد: `app/src/core/roles.ts` و`app/src/core/approvals.ts` ← تُولَّد منها SQL (`npm run db:gen`) ووثيقة `docs/PERMISSIONS-MATRIX.md`. لا تعدّل الملفات المولَّدة يدويًا.
 - المصفوفة **مقترحة** إلى أن يعتمدها المالك.
