@@ -21,6 +21,13 @@ const REASONS: [RegExp, string][] = [
   [/rate limit|too many/i, 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة'], [/fetch|network/i, 'تعذر الاتصال بالخادم'],
 ];
 export const arabicReason = (m: string): string => REASONS.find(([re]) => re.test(m))?.[1] ?? 'تعذر تنفيذ الإجراء على الخادم';
+/** A refusal caused by the e-mail settings of the server is not the applicant's mistake, and must not read like one. */
+export function signUpReason(e: { message: string; code?: string }): string {
+  if (e.code === 'email_address_not_authorized' || e.code === 'signup_disabled' || /not authorized|signups not allowed|error sending/i.test(e.message)) return 'التسجيل غير متاح الآن. أبلغ إدارة الموقع لتراجع إعدادات البريد';
+  if (e.code === 'over_email_send_rate_limit' || /rate limit/i.test(e.message)) return 'طلبات كثيرة الآن. أعد المحاولة بعد ساعة';
+  if (/password/i.test(e.message)) return 'كلمة المرور ضعيفة';
+  return /email/i.test(e.message) ? 'تحقق من البريد الإلكتروني' : arabicReason(e.message);
+}
 const check = (r: { error: { message: string } | null }) => { if (r.error) throw new Error(arabicReason(r.error.message)); };
 
 /** The running shared system in one browser: a signed-in session, the data it may see, and the operations on people. */
@@ -40,7 +47,7 @@ export class Team {
     if (f.password.length < MIN_PASSWORD) throw new Error(`كلمة المرور ${MIN_PASSWORD} أحرف على الأقل`);
     const r = await this.sb.auth.signUp({ email: f.email.trim().toLowerCase(), password: f.password, options: { data: { name: f.name.trim(), requested_unit: f.unit }, emailRedirectTo: this.home() } });
     // an address that already has an account gets the same answer as a new one, so the form cannot be used to find out who is registered
-    if (r.error && !/already/i.test(r.error.message)) throw new Error(/password/i.test(r.error.message) ? 'كلمة المرور ضعيفة' : /email/i.test(r.error.message) ? 'تحقق من البريد الإلكتروني' : arabicReason(r.error.message));
+    if (r.error && !/already/i.test(r.error.message)) throw new Error(signUpReason(r.error));
     await this.sb.auth.signOut();
   }
   signIn(email: string, password: string) { return this.settle(signInStable(this.auth, this.store, this.gateway, email, password, { enroll: true })); }

@@ -1,6 +1,6 @@
 # دليل استخدام النسخة المشتركة
 
-> النسخة المشتركة جاهزة ومختبرة على خادم محلي، ولم تُنشر بعد: تنتظر ربط مشروع Supabase. الرابط المخطط: `https://abdobadran11.github.io/HAWAMDIYA-MEDIA-OS/amanati/`.
+> الرابط: https://abdobadran11.github.io/HAWAMDIYA-MEDIA-OS/amanati/ (نسخة تجريبية مشتركة، تبدأ فارغة).
 
 | الصفحة | نهاية الرابط |
 |---|---|

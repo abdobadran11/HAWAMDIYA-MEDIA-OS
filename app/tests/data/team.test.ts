@@ -5,7 +5,7 @@ import { emptyDb } from '@/data/empty';
 import { publicRemote, setPublicRemote } from '@/data/publicRemote';
 import { buildSeed } from '@/data/seed';
 import { Store } from '@/data/store';
-import { arabicReason } from '@/data/team';
+import { arabicReason, signUpReason } from '@/data/team';
 
 const NOW = new Date('2026-12-27T10:00:00Z'); const db = buildSeed(NOW); const acc = (id: string) => db.accounts.find((a) => a.id === id)!;
 const base = createRequest({ kind: 'publish', title: 'خبر', subject: { type: 'content', id: 'c1' }, requestedBy: 'u_cw', now: NOW });
@@ -40,6 +40,11 @@ describe('the shared version starts empty and leaves nothing behind', () => {
     expect(e.passwords).toEqual({}); expect(e.site.banners).toEqual([]); expect(e.designThemes).toHaveLength(1); expect(JSON.stringify(e)).not.toMatch(/demo\.invalid|تجريبي/);
   });
   it('reset drops the session and the data', () => { const s = new Store({ db, gateway: { load: async () => ({}), save: async () => undefined } }); s.setSession({ userId: 'u_mh', pending2fa: null }); s.reset(emptyDb(NOW)); expect(s.me).toBeNull(); expect(s.db.content).toEqual([]); });
+  it('a sign-up stopped by the server settings does not blame the applicant', () => {
+    expect(signUpReason({ code: 'email_address_not_authorized', message: 'Email address "x@y.z" cannot be used as it is not authorized' })).toContain('غير متاح الآن');
+    expect(signUpReason({ code: 'over_email_send_rate_limit', message: 'email rate limit exceeded' })).toContain('بعد ساعة');
+    expect(signUpReason({ code: 'email_address_invalid', message: 'Email address "x" is invalid' })).toContain('البريد'); expect(signUpReason({ message: 'Password should be at least 10 characters' })).toContain('كلمة المرور');
+  });
   it('server refusals are explained in Arabic and never shown raw', () => { expect(arabicReason('the account is outside your unit')).toContain('خارج أمانتك'); expect(arabicReason('relation "x" broke')).toBe('تعذر تنفيذ الإجراء على الخادم'); });
 });
 
