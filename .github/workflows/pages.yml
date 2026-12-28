@@ -1,6 +1,9 @@
 name: Deploy Preview (Pages)
-# Publishes the PREVIEW build (synthetic data only, no production connection) under /preview/,
-# next to the placeholder site at the Pages root. The STABLE app is NEVER built or deployed here.
+# Publishes, next to the placeholder site at the Pages root:
+#  - /preview/  the PREVIEW build (synthetic data only, no database connection);
+#  - /amanati/  the shared trial build, only when app/live.config.json on develop names a database.
+#    That file holds the project address and the publishable key, both public by design. No secret is used here.
+# The production database is never contacted: build:live refuses its project.
 #
 # Security model
 #  - build job: read-only token (contents + checks:read). Runs the untrusted build; can NOT publish.
@@ -11,8 +14,11 @@ name: Deploy Preview (Pages)
 # Triggers
 #  - workflow_run: after CI completes on `develop` (deploys exactly the tested commit).
 #    GitHub only fires workflow_run for workflow files on the DEFAULT branch (main).
+#  - schedule: refreshes the search-engine pages of /amanati/; does nothing while there is no database.
 #  - workflow_dispatch: manual; optional `ref` (branch/SHA), still subject to the checks above.
 on:
+  schedule:
+    - cron: '23 1,13 * * *'
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -37,6 +43,7 @@ jobs:
       checks: read
     outputs:
       sha: ${{ steps.verify.outputs.sha }}
+      live: ${{ steps.live.outputs.live }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,11 +93,23 @@ jobs:
         run: |
           npm ci
           npm run build:preview
+      - name: Build the shared version (skipped while it has no database)
+        id: live
+        working-directory: app
+        run: |
+          live=false
+          if [ -f live.config.json ]; then
+            npm run build:live
+            [ -f dist-live/index.html ] && live=true
+          fi
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+          [ "$live" = "false" ] || bash ../scripts/check-deploy-bundle.sh dist-live
       - name: Assemble site
         run: |
           mkdir -p _site/preview
           cp -r site/. _site/
           cp -r app/dist/. _site/preview/
+          if [ -d app/dist-live ]; then mkdir -p _site/amanati && cp -r app/dist-live/. _site/amanati/; fi
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -98,6 +117,7 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'schedule' || needs.build.outputs.live == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -113,6 +133,7 @@ jobs:
 
   smoke:
     needs: [build, deploy]
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -135,6 +156,13 @@ jobs:
           for f in sw.js manifest.webmanifest brand/logo.jpg; do
             c=$(curl -s -o /dev/null -w '%{http_code}' "${URL}${f}"); echo "$f -> $c"; test "$c" = "200"
           done
+      - name: HTTP smoke test of the shared version
+        if: needs.build.outputs.live == 'true'
+        env:
+          URL: ${{ needs.deploy.outputs.page_url }}amanati/
+        run: |
+          curl -fsS "$URL" | grep -q 'rel="canonical"'
+          for f in sitemap.xml unit/hawamdiya/ unit/abu_nomros/ brand/emblem.jpg; do curl -fsS -o /dev/null "${URL}${f}"; done
       - uses: actions/setup-node@v4
         with:
           node-version: 22
