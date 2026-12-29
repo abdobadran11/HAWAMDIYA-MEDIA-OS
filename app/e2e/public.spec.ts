@@ -10,7 +10,7 @@ test.describe('الموقع العام', () => {
   });
 
   test('التنقل بين الصفحات العامة', async ({ page }) => {
-    for (const [path, heading] of [['about', /عن المنظومة/], ['news', /الأخبار/], ['events', /الفعاليات/], ['gallery', /الصور/], ['videos', /الفيديو/], ['podcast', /صوت الأمانات/], ['org', /الهيكل/], ['directory', /دليل/], ['calendar', /التقويم/], ['stats', /إحصائيات|الإحصائيات/]] as const) {
+    for (const [path, heading] of [['about', /عن المنظومة/], ['privacy', /سياسة الخصوصية/], ['news', /الأخبار/], ['events', /الفعاليات/], ['gallery', /الصور/], ['videos', /الفيديو/], ['podcast', /صوت الأمانات/], ['org', /الهيكل/], ['directory', /دليل/], ['calendar', /التقويم/], ['stats', /إحصائيات|الإحصائيات/]] as const) {
       await page.goto(`/#/${path}`);
       await expect(page.getByRole('heading', { level: 1 }).first()).toContainText(heading);
     }

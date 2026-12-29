@@ -1,5 +1,6 @@
 import { CONTENT_TYPE_LABELS } from '../../src/core/content';
 import type { ContentType } from '../../src/core/types';
+import { PRIVACY_INTRO, PRIVACY_SECTIONS } from '../../src/core/privacy';
 import { UNITS, unitName } from '../../src/core/units';
 
 export interface LiveData { content: Record<string, unknown>[]; units: Record<string, unknown>[]; episodes: Record<string, unknown>[] }
@@ -36,6 +37,7 @@ export function livePages(data: LiveData, { siteUrl, mediaBase }: LiveSite): Liv
   return [
     page({ path: '', heading: NAME, title: `أمانتا الحوامدية وأبو النمرس | ${PARTY}`, description: SITE_DESCRIPTION, links: [...unitLinks, ...LISTS, ...items.slice(0, 20).map(link)], data: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: NAME, url: siteUrl, inLanguage: 'ar', publisher: organization }] }),
     page({ path: 'about/', heading: 'عن المنظومة', description: SITE_DESCRIPTION, links: unitLinks, data: [crumbs(['عن المنظومة', 'about/'])] }),
+    page({ path: 'privacy/', heading: 'سياسة الخصوصية', description: PRIVACY_INTRO, body: [PRIVACY_INTRO, ...PRIVACY_SECTIONS.flatMap((s) => [s.title, ...s.points])], data: [crumbs(['سياسة الخصوصية', 'privacy/'])] }),
     page({ path: 'podcast/', heading: 'بودكاست صوت الأمانات', description: 'بودكاست صوت الأمانات: حوارات للتعريف بدور الأمانات وخططها لخدمة الأهالي.', links: data.episodes.map((e) => ({ path: `podcast/${text(e.id)}/`, label: text(e.title) })), data: [crumbs(['صوت الأمانات', 'podcast/'])] }),
     ...UNITS.map((u) => {
       const row = data.units.find((x) => x.id === u.id) ?? {}; const about = text(row.about); const path = `unit/${u.id}/`;

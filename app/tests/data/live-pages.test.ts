@@ -20,5 +20,6 @@ describe('search-engine pages', () => {
     const blocks = [...dom.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent!)); expect(blocks.map((b) => b['@type'])).toEqual(['NewsArticle', 'BreadcrumbList']); expect(blocks[0].headline).toContain('خبر');
     expect(dom.querySelector('b')).toBeNull(); expect(dom.querySelectorAll('#root p')).toHaveLength(2); expect(dom.querySelector('meta[name=google-site-verification]')).not.toBeNull();
   });
+  it('the privacy page can be read without running the app', () => { const html = renderPage(shell, find('privacy/'), site.siteUrl); expect(html).toContain('<h1>سياسة الخصوصية</h1>'); expect(html).toContain('الدخول بحساب Google'); });
   it('the sitemap lists them all with dates', () => { const xml = sitemap(pages, site.siteUrl); expect(xml.match(/<url>/g)).toHaveLength(pages.length); expect(xml).toContain('<loc>https://example.org/app/news/n1/</loc><lastmod>2026-12-20</lastmod>'); });
 });

@@ -32,7 +32,7 @@
 
 | الطريقة | الإعداد | ملاحظة |
 |---|---|---|
-| Google (الأسهل) | من [Google Cloud](https://console.cloud.google.com/auth/clients) أنشئ client من نوع **Web application**، وضع في **Authorized redirect URIs** الرابط `https://xxxx.supabase.co/auth/v1/callback`، واضغط **Publish app** من صفحة **Audience**. ثم انقل Client ID وSecret إلى Supabase | مجاني |
+| Google (الأسهل) | من [Google Cloud](https://console.cloud.google.com/auth/clients) أنشئ client من نوع **Web application**، وضع في **Authorized redirect URIs** الرابط `https://xxxx.supabase.co/auth/v1/callback`، وفي صفحة **Branding** ضع رابط الموقع، ورابط الخصوصية (رابط الموقع وبعده `privacy/`)، والنطاق `اسم-الحساب.github.io`، ثم اضغط **Publish app** من صفحة **Audience**. ثم انقل Client ID وSecret إلى Supabase | مجاني |
 | رقم الموبايل | فعّل **Phone** وأوقف **Enable phone confirmations** | بلا رسائل ولا تكلفة. الرقم غير مؤكد: اتصل بصاحبه قبل الاعتماد |
 | البريد | اضبط **Authentication ← SMTP** ببريد خاص بكم | بدون SMTP لا تصل رسالة التأكيد إلا لأعضاء حساب Supabase |
 

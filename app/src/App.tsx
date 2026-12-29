@@ -8,7 +8,7 @@ import { AppProvider, useApp } from '@/app/context';
 import { useWorkUnit } from '@/app/units';
 import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
 import { AcceptInvite, Login, NotFound } from '@/pages/Auth';
-import { About, CalendarPublic, ContentDetail, DirectoryPublic, Documents, Events, Gallery, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
+import { About, Privacy, CalendarPublic, ContentDetail, DirectoryPublic, Documents, Events, Gallery, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
 import { Home } from '@/pages/public/Home';
 import { UnitPublic } from '@/pages/public/Unit';
 import Approvals from '@/pages/app/Approvals';
@@ -67,6 +67,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
           <Route element={<PublicLayout />}>
             <Route index element={<Home />} />
             <Route path="about" element={<About />} />
+            <Route path="privacy" element={<Privacy />} />
             <Route path="unit/:id" element={<UnitPublic />} />
             <Route path="news" element={<News />} />
             <Route path="news/:id" element={<ContentDetail />} />
