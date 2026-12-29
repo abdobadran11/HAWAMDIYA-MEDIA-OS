@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { KeyRound, MailCheck, UserPlus } from 'lucide-react';
 import { useApp } from '@/app/context';
+import { useHome } from '@/app/units';
 import { UNITS } from '@/core/units';
 import type { SignInResult } from '@/data/stable';
 import type { Team } from '@/data/team';
@@ -11,20 +12,20 @@ type View = 'login' | 'signup' | 'reset' | 'mfa' | 'unit';
 const WAITING = 'استلمنا طلبك. تراجعه الإدارة، ولن تستطيع الدخول قبل اعتماده.';
 /** Sign-in portal of the shared version: real accounts, checked by the server. */
 export function TeamLogin({ team, initial = 'login' }: { team: Team; initial?: View }) {
-  const { me, runAsync } = useApp(); const nav = useNavigate();
+  const { me, runAsync } = useApp(); const home = useHome();
   const [view, setView] = useState<View>(initial); const [busy, setBusy] = useState(false); const [note, setNote] = useState('');
   const [f, setF] = useState({ name: '', login: '', password: '', unit: '' }); const [code, setCode] = useState('');
   const [mfa, setMfa] = useState<{ userId: string; factorId: string; qr?: string; secret?: string } | null>(null);
   const proceed = async (r: SignInResult) => {
     if (!r.ok && r.needsUnit) { setView('unit'); return; }
     if (!r.ok) throw new Error(r.error);
-    if (!r.needsMfa) { nav('/app'); return; }
+    if (!r.needsMfa) return;
     if (r.needsEnroll) { const e = await team.enroll(); setMfa({ userId: r.userId!, ...e }); } else setMfa({ userId: r.userId!, factorId: r.factorId! });
     setView('mfa');
   };
   useEffect(() => { const r = team.arrival; team.arrival = null; if (r) void proceed(r).catch((e: Error) => setNote(e.message)); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (team.recovering) return <Shell><NewPassword team={team} done={() => { setView('login'); setNote('تغيّرت كلمة المرور. سجّل الدخول بها.'); }} /></Shell>;
-  if (me) return <Navigate to="/app" replace />;
+  if (me) return <Navigate to={home} replace />;
   const go = (fn: () => Promise<unknown>) => async (e: React.FormEvent) => { e.preventDefault(); if (busy) return; setBusy(true); setNote(''); await runAsync(fn); setBusy(false); };
   const show = (v: View) => () => { setView(v); setNote(''); };
   const login = (label: string, type: string) => <Field label={label}>{(id) => <Input id={id} type={type} autoComplete="username" dir="ltr" required value={f.login} onChange={(e) => setF({ ...f, login: e.target.value })} />}</Field>;
@@ -64,7 +65,7 @@ export function TeamLogin({ team, initial = 'login' }: { team: Team; initial?: V
         <h1 className="text-2xl font-black gold-text">اختر أمانتك</h1><p className="text-sm leading-7">خطوة أخيرة قبل إرسال طلبك إلى الإدارة.</p>{unit}
         <Button type="submit" className="w-full" disabled={busy}>إرسال الطلب</Button>
       </form>}
-      {view === 'mfa' && mfa && <form className="space-y-3" onSubmit={go(async () => { const r = await team.verify(mfa.userId, mfa.factorId, code); if (!r.ok) { setCode(''); throw new Error(r.error); } nav('/app'); })}>
+      {view === 'mfa' && mfa && <form className="space-y-3" onSubmit={go(async () => { const r = await team.verify(mfa.userId, mfa.factorId, code); if (!r.ok) { setCode(''); throw new Error(r.error); } })}>
         <h1 className="text-2xl font-black gold-text">التحقق بخطوتين</h1>
         {mfa.qr ? <><p className="text-sm leading-7">حسابات القيادة تتطلب تطبيق مصادقة. امسح الرمز بتطبيق مثل Google Authenticator، ثم اكتب الرقم الظاهر.</p>
           <img src={mfa.qr} alt="رمز إضافة الحساب إلى تطبيق المصادقة" width={180} height={180} className="bg-white rounded-lg p-2 mx-auto" />
@@ -77,9 +78,9 @@ export function TeamLogin({ team, initial = 'login' }: { team: Team; initial?: V
 }
 /** Where an invitation link lands. Signing in with the invited address opens the account; the link alone reveals and grants nothing. */
 export function TeamInvite({ team }: { team: Team }) {
-  const { me, runAsync } = useApp(); const { id = '' } = useParams(); const valid = /^[0-9a-f-]{36}$/.test(id);
+  const { me, runAsync } = useApp(); const home = useHome(); const { id = '' } = useParams(); const valid = /^[0-9a-f-]{36}$/.test(id);
   useEffect(() => { if (valid && !me) team.holdInvite(id); }, [id, me, team, valid]);
-  if (me) return <Navigate to="/app" replace />;
+  if (me) return <Navigate to={home} replace />;
   return <Shell>{valid ? <div className="space-y-3">
     <h1 className="text-2xl font-black gold-text">دعوة للانضمام إلى الفريق</h1>
     <p className="text-sm leading-7">ادخل بنفس البريد الذي دُعيت به، وسيُفتح حسابك بدوره مباشرة.</p>
