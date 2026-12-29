@@ -62,7 +62,7 @@ const PUBLIC_NAV = [
   { to: '/news', label: 'الأخبار' }, { to: '/events', label: 'الفعاليات' }, { to: '/podcast', label: 'صوت الأمانات' }, { to: '/gallery', label: 'الصور' }, { to: '/videos', label: 'الفيديو' },
 ];
 const FOOTER_NAV = [
-  { to: '/about', label: 'عن المنظومة' }, { to: '/documents', label: 'المستندات' }, { to: '/calendar', label: 'التقويم' }, { to: '/org', label: 'الهيكل التنظيمي', demo: true }, { to: '/directory', label: 'دليل الأمانات', demo: true }, { to: '/stats', label: 'إحصائيات' }, { to: '/login', label: 'بوابة الفريق' },
+  { to: '/about', label: 'عن المنظومة' }, { to: '/privacy', label: 'سياسة الخصوصية' }, { to: '/documents', label: 'المستندات' }, { to: '/calendar', label: 'التقويم' }, { to: '/org', label: 'الهيكل التنظيمي', demo: true }, { to: '/directory', label: 'دليل الأمانات', demo: true }, { to: '/stats', label: 'إحصائيات' }, { to: '/login', label: 'بوابة الفريق' },
 ];
 
 const SITE_TITLE = 'أمانتا الحوامدية وأبو النمرس | حزب حماة الوطن';

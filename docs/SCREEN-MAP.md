@@ -6,21 +6,22 @@
 | المسار | الشاشة | الملف | الصلاحية | وحدات المنطق (core) التي تعتمد عليها |
 |---|---|---|---|---|
 | `/` | Home | `src/pages/public/Home` | — | `media`، `site`، `units` |
-| `/about` | About | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/about` | About | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/privacy` | Privacy | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
 | `/unit/:id` | UnitPublic | `src/pages/public/Unit` | — | `media`، `types`، `unitPages`، `units` |
-| `/news` | News | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/news/:id` | ContentDetail | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/events` | Events | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/events/:id` | ContentDetail | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/gallery` | Gallery | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/videos` | Videos | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/documents` | Documents | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/podcast` | PodcastPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/podcast/:id` | PodcastEpisodePublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/org` | OrgPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/directory` | DirectoryPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/calendar` | CalendarPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
-| `/stats` | StatsPublic | `src/pages/public/pages` | — | `content`، `types`، `units` |
+| `/news` | News | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/news/:id` | ContentDetail | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/events` | Events | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/events/:id` | ContentDetail | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/gallery` | Gallery | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/videos` | Videos | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/documents` | Documents | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/podcast` | PodcastPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/podcast/:id` | PodcastEpisodePublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/org` | OrgPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/directory` | DirectoryPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/calendar` | CalendarPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/stats` | StatsPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
 | `/login` | Login | `src/pages/Auth` | — | `invitations`، `roles` |
 | `/signup` | SignupPage | `—` | — | — |
 | `/invite/:id` | AcceptInvite | `src/pages/Auth` | — | `invitations`، `roles` |

@@ -7,7 +7,7 @@ import { test, expect, loginAs } from './fixtures';
  * Runs with `prefers-reduced-motion: reduce` so that colours are measured in their final state rather than mid-transition
  * (a supported user setting, honoured by the app), then waits for the page state to settle (see `settle`). No fixed delays.
  */
-const PUBLIC = ['/', '/#/about', '/#/news', '/#/news/ct_8', '/#/news/ct_9', '/#/documents', '/#/videos', '/#/events', '/#/podcast', '/#/login', '/#/invite/inv_1', '/#/invite/inv_none'];
+const PUBLIC = ['/', '/#/about', '/#/privacy', '/#/news', '/#/news/ct_8', '/#/news/ct_9', '/#/documents', '/#/videos', '/#/events', '/#/podcast', '/#/login', '/#/invite/inv_1', '/#/invite/inv_none'];
 const APP = ['/#/app', '/#/app/tasks', '/#/app/approvals', '/#/app/calendar', '/#/app/podcast', '/#/app/finance', '/#/app/kb', '/#/app/reports', '/#/app/admin', '/#/app/site', '/#/app/cms', '/#/app/developer', '/#/app/legal', '/#/app/design'];
 
 /**

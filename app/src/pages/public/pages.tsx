@@ -11,6 +11,7 @@ import { MediaEmbed } from '@/ui/Embed';
 import { num } from '@/ui/format';
 import { publicCalendar, publicContent, publicEpisodes, publicFacets, publicKb, publicStats, publicUnit } from '@/data/selectors';
 import { CONTENT_CATEGORY_LABELS } from '@/core/content';
+import { PRIVACY_INTRO, PRIVACY_SECTIONS, PRIVACY_UPDATED } from '@/core/privacy';
 import { UNITS } from '@/core/units';
 import type { ContentType } from '@/core/types';
 import { ContentCard, Demo, EpisodeCard, EventCard, Grid, Shelf, useUnitFilter, Wrap } from './cards';
@@ -25,6 +26,18 @@ export function About() {
       <Card><p className="leading-8">منظومة إعلامية واحدة لأمانتي الحوامدية وأبو النمرس بحزب حماة الوطن. تنشر أخبار الأمانتين وفعالياتهما وصورهما، وبودكاست «صوت الأمانات» الذي يعرّف بدور الأمانات وخططها لخدمة الأهالي.</p></Card>
       <div className="mt-4 grid gap-4 md:grid-cols-2">{UNITS.map((u) => { const page = publicUnit(db, u.id); return (
         <Card key={u.id}><h2 className="card-title">{u.name}</h2><p className="my-2 line-clamp-4 whitespace-pre-line text-sm leading-7 text-muted">{page.about}</p><div className="flex flex-wrap gap-3"><Link className="link text-sm" to={`/unit/${u.id}`}>صفحة الأمانة</Link><Socials page={page} /></div></Card>); })}</div>
+    </Wrap>
+  );
+}
+
+export function Privacy() {
+  return (
+    <Wrap>
+      <PageHeader title="سياسة الخصوصية" subtitle={`آخر تحديث: ${PRIVACY_UPDATED}`} />
+      <Card className="space-y-6">
+        <p className="leading-8">{PRIVACY_INTRO}</p>
+        {PRIVACY_SECTIONS.map((s) => <section key={s.title}><h2 className="card-title mb-2">{s.title}</h2><ul className="list-disc space-y-1 ps-5 text-sm leading-7">{s.points.map((p) => <li key={p}>{p}</li>)}</ul></section>)}
+      </Card>
     </Wrap>
   );
 }
