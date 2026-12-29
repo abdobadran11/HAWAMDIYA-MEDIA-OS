@@ -70,7 +70,7 @@ export function renderPage(shell: string, page: LivePage, siteUrl: string, verif
   const body = `<main><h1>${e(page.heading)}</h1>${page.body.map((p) => `<p>${e(p)}</p>`).join('')}${links && `<ul>${links}</ul>`}</main>`;
   return shell
     .replace(/<meta name="description"[^>]*>\s*/, '').replace(/<title>[^<]*<\/title>/, () => `<title>${e(page.title)}</title>\n    ${head}`)
-    .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
+    .replace('<div id="root">', () => `<noscript><style>.boot{display:none}</style>${body}</noscript>\n    <div id="root">`);
 }
 
 export const sitemap = (pages: LivePage[], siteUrl: string) => `<?xml version="1.0" encoding="UTF-8"?>

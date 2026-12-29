@@ -13,7 +13,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status">
+        <img src="%BASE_URL%brand/emblem.jpg" alt="" width="96" height="96" />
+        <p>جارٍ فتح الموقع…</p>
+        <button type="button" class="btn btn-ghost" onclick="location.reload()">إعادة المحاولة</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

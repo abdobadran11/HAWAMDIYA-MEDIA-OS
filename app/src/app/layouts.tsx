@@ -164,7 +164,7 @@ export function AppLayout() {
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => { if (me) act.notifications.scan(); }, [me, act]);
-  if (!me) return <Navigate to="/login" replace />;
+  if (!me) return team?.starting ? <p role="status" className="min-h-screen grid place-items-center text-muted">جارٍ فتح حسابك…</p> : <Navigate to="/login" replace />;
   const unread = db.notifications.filter((n) => n.userId === me.id && !n.read).length;
   const allowed = (p?: NavItem['perm']) => !p || (Array.isArray(p) ? p.some(can) : can(p));
 
