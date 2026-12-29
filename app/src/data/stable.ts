@@ -42,7 +42,7 @@ export function mapAccounts(users: Record<string, unknown>[], roleRows: Record<s
       roles: status === 'active' ? byUser.get(id) ?? [] : [], status, twoFactor: false,
       skills: Array.isArray(u.skills) ? (u.skills as unknown[]).map(String) : [], createdAt: String(u.created_at ?? ''),
       statusReason: u.status_reason ? String(u.status_reason) : undefined, requestedUnit: u.requested_unit ? String(u.requested_unit) : undefined,
-      units: unitRows.filter((m) => String(m.user_id) === id).map((m) => String(m.unit_id)),
+      units: unitRows.filter((m) => String(m.user_id) === id).map((m) => String(m.unit_id)), isOwner: u.is_owner === true,
     } as Account;
   });
 }

@@ -24,8 +24,8 @@ describe('function grants', () => {
   it('visitors can run exactly two functions', async () => { expect(await callable('anon')).toEqual(['approval_is_approved', 'record_analytics']); });
   it('members cannot call internal helpers', async () => {
     const list = await callable('authenticated');
-    for (const f of ['approval_stage_state', 'design_themes_guard', 'expenses_require_approval', 'log_audit', 'bootstrap_first_admin', 'user_has_permission']) expect(list).not.toContain(f);
-    for (const f of ['request_approval', 'decide_approval', 'resubmit_approval', 'void_approval_on_change', 'approval_status', 'can_see_approval', 'approve_account', 'system_overview']) expect(list).toContain(f);
+    for (const f of ['approval_stage_state', 'design_themes_guard', 'expenses_require_approval', 'log_audit', 'bootstrap_first_admin', 'user_has_permission', 'owner_guard', 'place_ownership', 'set_site_owner']) expect(list).not.toContain(f);
+    for (const f of ['request_approval', 'decide_approval', 'resubmit_approval', 'void_approval_on_change', 'approval_status', 'can_see_approval', 'approve_account', 'system_overview', 'transfer_ownership']) expect(list).toContain(f);
   });
   it('a visitor who knows a request id cannot drop its approval; its owner can', async () => {
     const id = await approved(); const before = await version(id);

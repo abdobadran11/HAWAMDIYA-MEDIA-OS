@@ -7,7 +7,7 @@ import { isLeadershipRole, ROLE_KEYS, ROLE_LABELS, type RoleKey } from '@/core/r
 import { UNITS, unitName } from '@/core/units';
 import type { Team, TeamInvite } from '@/data/team';
 import { fmtDate } from '@/ui/format';
-import { Badge, Button, Card, Empty, Field, Input, PageHeader, Select, STATUS_TONE } from '@/ui/kit';
+import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, STATUS_TONE } from '@/ui/kit';
 
 const ST = { pending: 'بانتظار الاعتماد', active: 'نشط', suspended: 'موقوف', banned: 'محظور', rejected: 'مرفوض' } as const;
 
@@ -21,7 +21,7 @@ export function Members({ team }: { team: Team }) {
     <section aria-label="طلبات التسجيل"><h2 className="font-black mb-2">طلبات التسجيل ({waiting.length})</h2>
       {waiting.length ? <div className="grid md:grid-cols-2 gap-3">{waiting.map((a) => <Applicant key={a.id} a={a} team={team} />)}</div> : <Card><Empty title="لا توجد طلبات" /></Card>}</section>
     <section aria-label="الأعضاء" className="mt-6"><h2 className="font-black mb-2">الأعضاء ({rest.length})</h2>
-      <div className="grid md:grid-cols-2 gap-3">{rest.map((a) => <Member key={a.id} a={a} team={team} editable={a.id !== me?.id && can('accounts.manage')} />)}</div></section>
+      <div className="grid md:grid-cols-2 gap-3">{rest.map((a) => <Member key={a.id} a={a} team={team} editable={a.id !== me?.id && !a.isOwner && can('accounts.manage')} canHandOver={!!me?.isOwner && a.id !== me.id} />)}</div></section>
   </>;
 }
 
@@ -66,15 +66,21 @@ function Applicant({ a, team }: { a: Account; team: Team }) {
   </Card>;
 }
 
-function Member({ a, team, editable }: { a: Account; team: Team; editable: boolean }) {
-  const { runAsync } = useApp(); const [edit, setEdit] = useState(false); const [roles, setRoles] = useState(a.roles); const [units, setUnits] = useState(a.units ?? []);
+function Member({ a, team, editable, canHandOver }: { a: Account; team: Team; editable: boolean; canHandOver: boolean }) {
+  const { runAsync } = useApp(); const [edit, setEdit] = useState(false); const [roles, setRoles] = useState(a.roles); const [units, setUnits] = useState(a.units ?? []); const [handOver, setHandOver] = useState(false);
+  const ready = a.status === 'active' && a.roles.includes('media_head') && a.units?.length === UNITS.length;
   const save = async () => { if (await runAsync(async () => { if (units.join() !== (a.units ?? []).join()) await team.setUnits(a.id, units); if (roles.join() !== a.roles.join()) await team.setRoles(a.id, roles); }, 'حُفظت الصلاحيات')) setEdit(false); };
-  return <Card><div className="flex justify-between gap-2"><h3 className="font-bold">{a.name}</h3><Badge tone={STATUS_TONE[a.status]}>{ST[a.status]}</Badge></div>
+  return <Card><div className="flex justify-between gap-2"><h3 className="font-bold">{a.name}</h3><span className="flex gap-1">{a.isOwner && <Badge tone="gold">مالك الموقع</Badge>}<Badge tone={STATUS_TONE[a.status]}>{ST[a.status]}</Badge></span></div>
     <p className="text-sm text-muted">{a.roles.map((r) => ROLE_LABELS[r]).join('، ') || 'بلا دور'} — {a.units?.length === UNITS.length ? 'إدارة مركزية (الأمانتان)' : a.units?.map(unitName).join('، ') || 'بلا أمانة'}</p>
     {editable && !edit && <div className="flex gap-2 mt-2 flex-wrap">
       {a.status === 'active' && <><Button variant="ghost" onClick={() => { setRoles(a.roles); setUnits(a.units ?? []); setEdit(true); }}>تعديل الصلاحيات</Button><Button variant="ghost" onClick={() => void runAsync(() => team.setStatus(a.id, 'suspended'), 'أُوقف الحساب')}>إيقاف</Button></>}
       {a.status === 'suspended' && <Button variant="ghost" onClick={() => void runAsync(() => team.setStatus(a.id, 'active'), 'أُعيد تفعيل الحساب')}>إعادة التفعيل</Button>}
-      {a.status === 'rejected' && <Button variant="ghost" onClick={() => void runAsync(() => team.reopen(a.id), 'أُعيد فتح الطلب')}>إعادة فتح الطلب</Button>}</div>}
+      {a.status === 'rejected' && <Button variant="ghost" onClick={() => void runAsync(() => team.reopen(a.id), 'أُعيد فتح الطلب')}>إعادة فتح الطلب</Button>}
+      {canHandOver && ready && <Button variant="ghost" onClick={() => setHandOver(true)}>نقل ملكية الموقع إليه</Button>}</div>}
+    <Modal open={handOver} onClose={() => setHandOver(false)} title={`نقل ملكية الموقع إلى ${a.name}`}>
+      <p>يصبح هذا الحساب مالك الموقع، ولا يستطيع أحد إيقافه. يبقى حسابك مديرًا دون حماية، ولا يمكنك التراجع: المالك الجديد وحده يستطيع نقلها.</p>
+      <div className="flex gap-2 mt-4"><Button onClick={() => void runAsync(async () => { await team.transferOwnership(a.id); setHandOver(false); }, 'انتقلت ملكية الموقع')}>تأكيد النقل</Button><Button variant="ghost" onClick={() => setHandOver(false)}>إلغاء</Button></div>
+    </Modal>
     {edit && <div className="space-y-2 mt-2"><RolePicker value={roles} onChange={setRoles} />
       <fieldset><legend className="label">الأمانات (الاثنتان = إدارة مركزية)</legend>{UNITS.map((u) => <label key={u.id} className="text-sm flex gap-2"><input type="checkbox" checked={units.includes(u.id)} onChange={(e) => setUnits(e.target.checked ? [...units, u.id] : units.filter((x) => x !== u.id))} />{u.name}</label>)}</fieldset>
       <div className="flex gap-2"><Button onClick={() => void save()}>حفظ</Button><Button variant="ghost" onClick={() => setEdit(false)}>إلغاء</Button></div></div>}

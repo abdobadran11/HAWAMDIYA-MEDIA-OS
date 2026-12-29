@@ -113,6 +113,7 @@ export function PublicLayout() {
         <p className="font-bold text-ink">حزب حماة الوطن — أمانتا الحوامدية وأبو النمرس</p>
         <p className="mt-1">« معاً نحميه .. معاً نبنيه »</p>
         <nav aria-label="روابط إضافية" className="mt-4 flex flex-wrap items-center justify-center gap-4">{FOOTER_NAV.filter((n) => mode === 'preview' || !n.demo).map((n) => <Link key={n.to} className="link" to={n.to}>{n.label}</Link>)}</nav>
+        <p className="mt-6 text-xs">فكرة وتطوير: عبدالرحمن إبراهيم بدران، أمين الإعلام</p>
       </footer>
     </div>
   );

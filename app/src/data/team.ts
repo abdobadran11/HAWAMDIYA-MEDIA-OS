@@ -31,6 +31,7 @@ const REASONS: [RegExp, string][] = [
   [/own (roles|status|units)|yourself/i, 'لا يجوز تعديل حسابك بنفسك'], [/not awaiting review/i, 'راجع شخص آخر هذا الطلب بالفعل'], [/at least one role/i, 'اختر دورًا واحدًا على الأقل'],
   [/account with this e-mail already/i, 'لهذا البريد حساب بالفعل'], [/open invitation already/i, 'توجد دعوة مفتوحة لهذا البريد'], [/invalid e-mail/i, 'البريد الإلكتروني غير صحيح'],
   [/carries permissions you do not hold|leadership roles/i, 'لا تستطيع منح هذا الدور'], [/invitation (is )?not (available|open)/i, 'الدعوة غير متاحة'], [/backup not found/i, 'النسخة لم تعد موجودة'], [/reason of 3-300/i, 'اكتب السبب'],
+  [/owner account is protected/i, 'هذا حساب مالك الموقع، ولا يعدّله غيره'], [/only the owner/i, 'نقل الملكية لمالك الموقع وحده'], [/active manager of both/i, 'المالك الجديد يجب أن يكون أمين إعلام نشطًا على الأمانتين'],
   [/too many roles/i, 'اختر 5 أدوار على الأكثر'], [/rate limit|too many requests/i, 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة'], [/fetch|network/i, 'تعذر الاتصال بالخادم'],
 ];
 export const arabicReason = (m: string): string => REASONS.find(([re]) => re.test(m))?.[1] ?? 'تعذر تنفيذ الإجراء على الخادم';
@@ -139,6 +140,7 @@ export class Team {
   reopen(id: string) { return this.change('reopen_account', { target: id }); }
   setStatus(id: string, status: AccountStatus) { return this.change('admin_set_status', { target: id, new_status: status }); }
   setRoles(id: string, roles: RoleKey[]) { return this.change('admin_set_roles', { target: id, new_roles: roles }); }
+  transferOwnership(id: string) { return this.change('transfer_ownership', { target: id }); }
   setUnits(id: string, units: string[]) { return this.change('admin_set_units', { target: id, new_units: units }); }
 
   /** What everyone may see; works signed out. */

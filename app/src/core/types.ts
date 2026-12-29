@@ -19,6 +19,7 @@ export interface Account {
   createdAt: ISODate;
   units?: string[];         // secretariats the person belongs to (both = central management); shared backend only
   requestedUnit?: string;   // what an applicant asked for; grants nothing
+  isOwner?: boolean;        // owns the site: the database refuses to let anyone else change this account
 }
 
 /* ───────── approvals ───────── */

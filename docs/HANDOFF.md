@@ -2,16 +2,17 @@
 
 Update "Current state" at the end of every working session. History is in `CHANGELOG.md`, `TEST-REPORT.md` and Git.
 
-## Current state (2026-12-29, batch 31)
+## Current state (2026-12-29, batch 32)
 - Product: one public site for two secretariats, a dashboard for each (`/app/unit`), a developer dashboard (`/app/control`), four switchable Three.js intros. The shared build starts empty.
 - Preview (synthetic data): `/preview/`. Shared trial (real database): `/amanati/`. Both are built from `develop` by `pages.yml` on `main` after CI passes; the shared one with `npm run build:live`.
-- Shared database: Supabase project `hcpgepqaiqjwpnuzthqa`, migrations 0001-0017 applied. Production `cjpdmewpzzjtogxyibro` is untouched and stays read-only.
+- Shared database: Supabase project `hcpgepqaiqjwpnuzthqa`, migrations 0001-0018 applied. Production `cjpdmewpzzjtogxyibro` is untouched and stays read-only.
 - Working on the hosted project: e-mail sign-up, the first administrator, Google sign-in with a real account. Phone sign-in is off because Supabase asks for a paid SMS provider.
 - Waiting: a second administrator, because nobody may approve what they wrote; SMTP (`BLOCKERS.md` B11).
 - Backups: the server keeps them (table `backups`, migration 0017), one a day when a manager opens the app. Uploaded files are not in them.
 - Not tested on the hosted project: a second person's registration, approval or invitation, file uploads, a restore.
 - Google answers the site directly when `googleClientId` is in `app/live.config.json`; without it, through the server. The `/amanati/` address must stay in the Google client's redirect URIs.
 - The repository moved from the owner's account to the organization `humatalwatan` on 2026-12-29. Live address: `https://humatalwatan.github.io/HAWAMDIYA-MEDIA-OS/`. The old Pages address is dead; do not use it.
+- Site owner: one account (`users.is_owner`, migration 0018) that nobody else can suspend or change. Handing the whole project over: `OWNERSHIP-TRANSFER-AR.md`.
 - Independent copy for another team: `bash scripts/handover.sh OUTPUT_DIR` (sources in `handover/`). To test it: `SCHEMA_FILE=OUTPUT_DIR/amanati-site/database/1-install.sql bash scripts/local-supabase/up.sh`.
 - Next code work: `ROADMAP.md`.
 
