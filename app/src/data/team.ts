@@ -48,6 +48,8 @@ export class Team {
   readonly gateway: TeamGateway; readonly store: Store; readonly act: Actions;
   /** true after opening a password-recovery link: the only thing offered is choosing a new password */
   recovering = false;
+  /** True until the session kept by the browser is known: a slow server must not look like being signed out. */
+  starting = true;
   /** outcome of a return from Google, until the login screen shows it */
   arrival: SignInResult | null = null;
   /** ways to sign in besides an e-mail address, as switched on at the server */
@@ -230,14 +232,30 @@ export class Team {
   private home() { return typeof location === 'undefined' ? undefined : `${location.origin}${location.pathname}`; }
 }
 
+/** Milliseconds before the site opens without the server's answer, before a read is given up, and before signing in is considered finished. */
+const OPEN_AFTER = 4_000, READ_LIMIT = 15_000, START_LIMIT = 30_000;
+const wait = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
+/** A read that never answers must not hold the page; the next refresh tries again. Writes and uploads are never cut short. */
+export const fetchWithLimit: typeof fetch = (input, init) => {
+  if ((init?.method ?? 'GET').toUpperCase() !== 'GET') return fetch(input, init);
+  const stop = new AbortController(); const timer = setTimeout(() => stop.abort(), READ_LIMIT);
+  init?.signal?.addEventListener('abort', () => stop.abort());
+  return fetch(input, { ...init, signal: stop.signal }).finally(() => clearTimeout(timer));
+};
+
 export async function startTeam(url: string, key: string, googleClientId = ''): Promise<Team> {
   const google = takeGoogleAnswer();
-  const sb = createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'hmos.team.auth' } });
+  const sb = createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'hmos.team.auth' }, global: { fetch: fetchWithLimit } });
   const team = new Team(sb, googleClientId);
   setAnalyticsClient(sb as unknown as RpcClient);
   setMediaBase(`${url}/storage/v1/object/public/${BUCKET}/`);
   sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { team.recovering = true; team.store.touch(); } });
-  try { await sb.auth.initialize(); await Promise.all([team.finishGoogle(google).then((back) => (back ? null : team.restore())), team.loadPublic(), team.loadMethods(url, key).catch(() => undefined)]); } catch { /* offline: the site still opens, signed out */ }
+  const settled = (async () => {
+    try { await sb.auth.initialize(); await Promise.all([team.finishGoogle(google).then((back) => (back ? null : team.restore())), team.loadPublic(), team.loadMethods(url, key).catch(() => undefined)]); } catch { /* offline: the site still opens, signed out */ }
+  })();
+  void Promise.race([settled, wait(START_LIMIT)]).then(() => { team.starting = false; team.store.touch(); });
+  // a slow server delays the data, not the site; coming back from Google needs the answer first
+  await Promise.race([settled, wait(google ? START_LIMIT : OPEN_AFTER)]);
   const pull = () => { if (document.visibilityState === 'visible') void team.pull().catch(() => undefined); };
   setInterval(pull, 20_000); document.addEventListener('visibilitychange', pull);
   return team;
