@@ -17,6 +17,7 @@ export interface Invitation {
 export const BASE_ROLES: readonly RoleKey[] = ['trainee', 'member'];
 export const INVITE_DEFAULT_DAYS = 7;
 export const INVITE_MAX_DAYS = 30;
+export const INVITE_MAX_ROLES = 5;
 export const INVITE_STATUS_LABELS: Record<InviteStatus, string> = {
   pending: 'بانتظار القبول', awaiting_review: 'بانتظار تأكيد القيادة', accepted: 'مقبولة', declined: 'مرفوضة من المدعو', revoked: 'ملغاة', expired: 'منتهية',
 };
@@ -37,7 +38,7 @@ export function validateInvite(
   if (!Number.isInteger(input.days) || input.days < 1 || input.days > INVITE_MAX_DAYS) return `مدة الدعوة من 1 إلى ${INVITE_MAX_DAYS} يومًا`;
   if (email === inviter.email.toLowerCase()) return 'لا يمكنك دعوة نفسك';
   if ((input.orgTitle ?? '').length > 80) return 'المسمى الإداري أطول من المسموح';
-  if (input.roles.length > 5) return 'عدد الأدوار أكبر من المسموح';
+  if (input.roles.length > INVITE_MAX_ROLES) return 'عدد الأدوار أكبر من المسموح';
   for (const r of input.roles) {
     if (!ROLE_KEYS.includes(r)) return 'دور غير معروف';
     if (isLeadershipRole(r)) return 'الأدوار القيادية لا تُمنح بالدعوة';

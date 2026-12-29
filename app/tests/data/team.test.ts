@@ -45,7 +45,7 @@ describe('the shared version starts empty and leaves nothing behind', () => {
     expect(signUpReason({ code: 'over_email_send_rate_limit', message: 'email rate limit exceeded' })).toContain('بعد ساعة');
     expect(signUpReason({ code: 'email_address_invalid', message: 'Email address "x" is invalid' })).toContain('البريد'); expect(signUpReason({ message: 'Password should be at least 10 characters' })).toContain('كلمة المرور');
   });
-  it('server refusals are explained in Arabic and never shown raw', () => { expect(arabicReason('the account is outside your unit')).toContain('خارج أمانتك'); expect(arabicReason('relation "x" broke')).toBe('تعذر تنفيذ الإجراء على الخادم'); });
+  it('server refusals are explained in Arabic and never shown raw', () => { expect(arabicReason('the account is outside your unit')).toContain('خارج أمانتك'); expect(arabicReason('too many roles')).toBe('اختر 5 أدوار على الأكثر'); expect(arabicReason('Request rate limit reached')).toContain('محاولات كثيرة'); expect(arabicReason('relation "x" broke')).toBe('تعذر تنفيذ الإجراء على الخادم'); });
 });
 
 describe('public rows', () => {

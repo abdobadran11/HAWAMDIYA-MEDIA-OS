@@ -2,7 +2,7 @@
 
 Update "Current state" at the end of every working session. History is in `CHANGELOG.md`, `TEST-REPORT.md` and Git.
 
-## Current state (2026-12-29, batch 30)
+## Current state (2026-12-29, batch 31)
 - Product: one public site for two secretariats, a dashboard for each (`/app/unit`), a developer dashboard (`/app/control`), four switchable Three.js intros. The shared build starts empty.
 - Preview (synthetic data): `/preview/`. Shared trial (real database): `/amanati/`. Both are built from `develop` by `pages.yml` on `main` after CI passes; the shared one with `npm run build:live`.
 - Shared database: Supabase project `hcpgepqaiqjwpnuzthqa`, migrations 0001-0017 applied. Production `cjpdmewpzzjtogxyibro` is untouched and stays read-only.

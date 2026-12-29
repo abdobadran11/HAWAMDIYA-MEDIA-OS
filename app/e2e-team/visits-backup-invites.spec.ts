@@ -19,7 +19,8 @@ test('the manager invites by link, saves and restores a copy, and sees real visi
 
   await test.step('an invitation gives a link that stays in the list until used', async () => {
     await owner.goto('/#/app/admin'); await owner.getByRole('button', { name: 'دعوة عضو' }).click(); const box = owner.getByRole('region', { name: 'دعوة عضو' });
-    await box.getByLabel('بريد العضو').fill(mail('guest')); await box.getByLabel('أمانة العضو').selectOption('abu_nomros'); await box.getByRole('button', { name: 'إنشاء الرابط' }).click();
+    await box.getByLabel('بريد العضو').fill(mail('guest')); await box.getByLabel('أمانة العضو').selectOption('abu_nomros');
+    const extra = ['مقدم البودكاست', 'الباحث', 'المصور', 'المونتير']; for (const r of extra) await box.getByLabel(r).check(); await expect(box.getByLabel('المصمم')).toBeDisabled(); for (const r of extra) await box.getByLabel(r).uncheck(); await expect(box.getByLabel('المصمم')).toBeEnabled(); await box.getByRole('button', { name: 'إنشاء الرابط' }).click();
     const field = box.getByLabel(`رابط دعوة ${mail('guest')}`); await expect(field).toHaveValue(/#\/invite\/[0-9a-f-]{36}$/); link = await field.inputValue(); await accessible(owner);
   });
   await test.step('someone else cannot use it; the invited person enters at once with the role', async () => {

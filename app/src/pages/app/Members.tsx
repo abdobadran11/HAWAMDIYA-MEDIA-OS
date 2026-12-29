@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Copy, Send, UserPlus } from 'lucide-react';
 import { useApp } from '@/app/context';
+import { INVITE_MAX_ROLES } from '@/core/invitations';
 import type { Account } from '@/core/types';
 import { isLeadershipRole, ROLE_KEYS, ROLE_LABELS, type RoleKey } from '@/core/roles';
 import { UNITS, unitName } from '@/core/units';
@@ -36,7 +37,7 @@ function Invites({ team }: { team: Team }) {
     {open && <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); void runAsync(async () => { await team.invite(email, unit, roles); setEmail(''); setOpen(false); await reload(); }, 'الدعوة جاهزة. أرسل الرابط لصاحبها.'); }}>
       <div className="grid gap-3 sm:grid-cols-2"><Field label="بريد العضو" hint="البريد الذي سيدخل به، مثل حساب Gmail.">{(id) => <Input id={id} type="email" dir="ltr" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
         <Field label="أمانة العضو">{(id) => <Select id={id} value={unit} onChange={(e) => setUnit(e.target.value)}>{mine.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select>}</Field></div>
-      <RolePicker value={roles} onChange={setRoles} />
+      <RolePicker value={roles} onChange={setRoles} max={INVITE_MAX_ROLES} />
       {roles.includes('media_head') && <p className="text-sm text-gold-300">هذا الدور يدير الحسابات، لذلك ستعتمد صاحبه مرة أخيرة من «طلبات التسجيل» بعد دخوله.</p>}
       <div className="flex gap-2"><Button type="submit">إنشاء الرابط</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button></div></form>}
     {list.length > 0 && <ul aria-label="دعوات لم تُستخدم" className="mt-3 space-y-3">{list.map((i) => <li key={i.id} className="rounded-xl border border-gold/20 p-3">
@@ -48,8 +49,8 @@ function Invites({ team }: { team: Team }) {
   </Card></section>;
 }
 
-const RolePicker = ({ value, onChange }: { value: RoleKey[]; onChange: (r: RoleKey[]) => void }) => { const { can } = useApp(); return <fieldset><legend className="label">الأدوار</legend><div className="grid grid-cols-2 gap-1 max-h-40 overflow-auto" tabIndex={0} role="region" aria-label="قائمة الأدوار">
-  {ROLE_KEYS.filter((r) => can('roles.grant_leadership') || !isLeadershipRole(r)).map((r) => <label key={r} className="text-sm flex gap-2"><input type="checkbox" checked={value.includes(r)} onChange={(e) => onChange(e.target.checked ? [...value, r] : value.filter((x) => x !== r))} />{ROLE_LABELS[r]}</label>)}</div></fieldset>; };
+const RolePicker = ({ value, onChange, max }: { value: RoleKey[]; onChange: (r: RoleKey[]) => void; max?: number }) => { const { can } = useApp(); const full = max !== undefined && value.length >= max; return <fieldset><legend className="label">الأدوار</legend>{max && <p className="text-xs text-muted mb-1">دور واحد يكفي غالبًا، والحد الأقصى {max}.</p>}<div className="grid grid-cols-2 gap-1 max-h-40 overflow-auto" tabIndex={0} role="region" aria-label="قائمة الأدوار">
+  {ROLE_KEYS.filter((r) => can('roles.grant_leadership') || !isLeadershipRole(r)).map((r) => <label key={r} className="text-sm flex gap-2"><input type="checkbox" checked={value.includes(r)} disabled={full && !value.includes(r)} onChange={(e) => onChange(e.target.checked ? [...value, r] : value.filter((x) => x !== r))} />{ROLE_LABELS[r]}</label>)}</div></fieldset>; };
 
 function Applicant({ a, team }: { a: Account; team: Team }) {
   const { me, runAsync, can } = useApp(); const mine = UNITS.filter((u) => me?.units?.includes(u.id));

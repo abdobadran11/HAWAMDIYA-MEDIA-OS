@@ -31,7 +31,7 @@ const REASONS: [RegExp, string][] = [
   [/own (roles|status|units)|yourself/i, 'لا يجوز تعديل حسابك بنفسك'], [/not awaiting review/i, 'راجع شخص آخر هذا الطلب بالفعل'], [/at least one role/i, 'اختر دورًا واحدًا على الأقل'],
   [/account with this e-mail already/i, 'لهذا البريد حساب بالفعل'], [/open invitation already/i, 'توجد دعوة مفتوحة لهذا البريد'], [/invalid e-mail/i, 'البريد الإلكتروني غير صحيح'],
   [/carries permissions you do not hold|leadership roles/i, 'لا تستطيع منح هذا الدور'], [/invitation (is )?not (available|open)/i, 'الدعوة غير متاحة'], [/backup not found/i, 'النسخة لم تعد موجودة'], [/reason of 3-300/i, 'اكتب السبب'],
-  [/rate limit|too many/i, 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة'], [/fetch|network/i, 'تعذر الاتصال بالخادم'],
+  [/too many roles/i, 'اختر 5 أدوار على الأكثر'], [/rate limit|too many requests/i, 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة'], [/fetch|network/i, 'تعذر الاتصال بالخادم'],
 ];
 export const arabicReason = (m: string): string => REASONS.find(([re]) => re.test(m))?.[1] ?? 'تعذر تنفيذ الإجراء على الخادم';
 /** A refusal caused by the e-mail settings of the server is not the applicant's mistake, and must not read like one. */
