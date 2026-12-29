@@ -24,6 +24,13 @@ export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&
 const shorten = (s: string) => { const flat = s.replace(/\s+/g, ' ').trim(); return flat.length <= DESCRIPTION_LENGTH ? flat : `${flat.slice(0, DESCRIPTION_LENGTH - 1).replace(/\s\S*$/, '')}…`; };
 const contentPath = (c: Record<string, unknown>) => `${c.type === 'event' ? 'events' : 'news'}/${text(c.id)}/`;
 
+/** On github.io the address follows the repository's owner, so moving the repository needs no edit here. A domain of our own is used as written. */
+export function siteAddress(configured: string, repository = ''): string {
+  const url = new URL(configured); const owner = repository.split('/')[0];
+  if (owner && url.hostname.endsWith('.github.io')) url.hostname = `${owner.toLowerCase()}.github.io`;
+  return url.href;
+}
+
 export function livePages(data: LiveData, { siteUrl, mediaBase }: LiveSite): LivePage[] {
   const url = (path: string) => new URL(path, siteUrl).href;
   const image = (src: unknown) => { const s = text(src); return s.startsWith('media/') ? mediaBase + s.slice('media/'.length) : url(s || 'brand/emblem.jpg'); };

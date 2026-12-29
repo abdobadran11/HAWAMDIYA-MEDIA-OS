@@ -1,14 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { livePages, renderPage, sitemap, type LiveData } from './pages';
+import { livePages, renderPage, siteAddress, sitemap, type LiveData } from './pages';
 
 const OUT = 'dist-live';
 const VIEWS = { content: 'public_content', units: 'public_units', episodes: 'public_podcast' } as const;
 
 interface LiveConfig { siteUrl: string; supabaseUrl: string; publishableKey: string; googleSiteVerification?: string; /** the sign-in client at Google: its page then names this site instead of the database server */ googleClientId?: string; /** projects this site must never use */ blockedProjects?: string[] }
 const file = JSON.parse(readFileSync('live.config.json', 'utf8')) as LiveConfig;
-const config = { ...file, siteUrl: process.env.LIVE_SITE_URL ?? file.siteUrl, supabaseUrl: process.env.LIVE_SUPABASE_URL ?? file.supabaseUrl, publishableKey: process.env.LIVE_PUBLISHABLE_KEY ?? file.publishableKey };
+const config = { ...file, siteUrl: process.env.LIVE_SITE_URL ?? (file.siteUrl && siteAddress(file.siteUrl, process.env.GITHUB_REPOSITORY)), supabaseUrl: process.env.LIVE_SUPABASE_URL ?? file.supabaseUrl, publishableKey: process.env.LIVE_PUBLISHABLE_KEY ?? file.publishableKey };
 
 async function rows(view: string): Promise<Record<string, unknown>[]> {
   const response = await fetch(`${config.supabaseUrl}/rest/v1/${view}?select=*&limit=1000`, { headers: { apikey: config.publishableKey, authorization: `Bearer ${config.publishableKey}` } });

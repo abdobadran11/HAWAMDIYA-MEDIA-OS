@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { livePages, renderPage, sitemap } from '../../scripts/live/pages';
+import { livePages, renderPage, siteAddress, sitemap } from '../../scripts/live/pages';
 
 const site = { siteUrl: 'https://example.org/app/', mediaBase: 'https://files.example/' };
 const shell = '<html><head><meta name="description" content="x" /><title>x</title></head><body><div id="root"></div></body></html>';
@@ -21,5 +21,9 @@ describe('search-engine pages', () => {
     expect(dom.querySelector('b')).toBeNull(); expect(dom.querySelectorAll('noscript p')).toHaveLength(2); expect(dom.querySelector('#root')!.textContent).toBe(''); expect(dom.querySelector('meta[name=google-site-verification]')).not.toBeNull();
   });
   it('the privacy page can be read without running the app', () => { const html = renderPage(shell, find('privacy/'), site.siteUrl); expect(html).toContain('<h1>سياسة الخصوصية</h1>'); expect(html).toContain('الدخول بحساب Google'); });
+  it('the address follows the repository to another owner, but never replaces a domain of our own', () => {
+    expect(siteAddress('https://old.github.io/repo/amanati/', 'New-Org/repo')).toBe('https://new-org.github.io/repo/amanati/'); expect(siteAddress('https://old.github.io/repo/amanati/')).toBe('https://old.github.io/repo/amanati/');
+    expect(siteAddress('https://news.example/', 'New-Org/repo')).toBe('https://news.example/');
+  });
   it('the sitemap lists them all with dates', () => { const xml = sitemap(pages, site.siteUrl); expect(xml.match(/<url>/g)).toHaveLength(pages.length); expect(xml).toContain('<loc>https://example.org/app/news/n1/</loc><lastmod>2026-12-20</lastmod>'); });
 });

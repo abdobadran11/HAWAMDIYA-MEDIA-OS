@@ -2,7 +2,7 @@
 
 Update "Current state" at the end of every working session. History is in `CHANGELOG.md`, `TEST-REPORT.md` and Git.
 
-## Current state (2026-12-29, batch 29)
+## Current state (2026-12-29, batch 30)
 - Product: one public site for two secretariats, a dashboard for each (`/app/unit`), a developer dashboard (`/app/control`), four switchable Three.js intros. The shared build starts empty.
 - Preview (synthetic data): `/preview/`. Shared trial (real database): `/amanati/`. Both are built from `develop` by `pages.yml` on `main` after CI passes; the shared one with `npm run build:live`.
 - Shared database: Supabase project `hcpgepqaiqjwpnuzthqa`, migrations 0001-0017 applied. Production `cjpdmewpzzjtogxyibro` is untouched and stays read-only.
@@ -11,6 +11,7 @@ Update "Current state" at the end of every working session. History is in `CHANG
 - Backups: the server keeps them (table `backups`, migration 0017), one a day when a manager opens the app. Uploaded files are not in them.
 - Not tested on the hosted project: a second person's registration, approval or invitation, file uploads, a restore.
 - Google answers the site directly when `googleClientId` is in `app/live.config.json`; without it, through the server. The `/amanati/` address must stay in the Google client's redirect URIs.
+- The owner asked to move the repository to a GitHub organization (`DEPLOYMENT.md`); the owner chose `humatalwatan`; waiting for the new address in Google and Supabase, then the transfer.
 - Independent copy for another team: `bash scripts/handover.sh OUTPUT_DIR` (sources in `handover/`). To test it: `SCHEMA_FILE=OUTPUT_DIR/amanati-site/database/1-install.sql bash scripts/local-supabase/up.sh`.
 - Next code work: `ROADMAP.md`.
 

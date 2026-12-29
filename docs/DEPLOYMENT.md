@@ -26,3 +26,14 @@
 4. بعد تسجيل المالك: `select public.bootstrap_first_admin('<uuid>')`.
 
 استعادة كلمة المرور بالبريد تحتاج SMTP خاصًا.
+
+## نقل المستودع إلى منظمة على GitHub
+رابط Pages يتغير ولا يُحوَّل من القديم. البيانات والحسابات في Supabase لا تتأثر. الترتيب يمنع توقف الدخول:
+1. **قبل النقل**، أضف العنوان الجديد `https://humatalwatan.github.io/HAWAMDIYA-MEDIA-OS/amanati/` دون حذف القديم:
+   - Google Cloud ← Clients: العنوان كاملًا في Authorized redirect URIs، و`https://humatalwatan.github.io` في Authorized JavaScript origins.
+   - Supabase ← Authentication ← URL Configuration: في Redirect URLs مع `**` في آخره.
+2. انقل المستودع بالاسم نفسه: Settings ← General ← Transfer ownership.
+3. ثبّت تطبيق Claude على المنظمة، وراجع في المستودع: Settings ← Pages (المصدر GitHub Actions)، وبيئة `github-pages` (تسمح بـ`main` و`develop`)، وحماية الفرعين.
+4. شغّل Actions ← Deploy Preview (Pages). العنوان الجديد يُؤخذ من اسم المالك وحده.
+5. اختبر الدخول بـGoogle، ثم غيّر Site URL في Supabase، وروابط الصفحة الرئيسية والخصوصية في Google Branding، والروابط في الوثائق و`live.config.json`.
+6. يُعاد تسجيل الدخول وتثبيت التطبيق على الهواتف. روابط الدعوة القديمة لا تفتح.
