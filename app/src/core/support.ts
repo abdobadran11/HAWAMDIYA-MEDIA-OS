@@ -46,10 +46,10 @@ export interface Ticket {
 }
 
 export const ticketCode = (n: number) => `HMOS-T-${String(n).padStart(4, '0')}`;
-export const MIN_REASON = 3;
-export const REOPEN_WINDOW_DAYS = 14;
-export const MAX_TITLE = 120;
-export const MAX_BODY = 4000;
+const MIN_REASON = 3;
+const REOPEN_WINDOW_DAYS = 14;
+const MAX_TITLE = 120;
+const MAX_BODY = 4000;
 
 /** The product areas a ticket can point at; kept to the functions that actually exist in Preview. */
 export const AREAS = ['account', 'permissions', 'plans_tasks', 'content', 'events_podcast', 'design', 'updates', 'other'] as const;

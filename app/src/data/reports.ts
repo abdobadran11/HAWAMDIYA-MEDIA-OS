@@ -20,7 +20,7 @@ export type ReportKind = keyof typeof REPORT_KINDS;
 const NEEDS: Partial<Record<ReportKind, Parameters<typeof can>[1]>> = { expenses: 'finance.view', budget: 'finance.view', decisions: 'decisions.view', gear: 'gear.view', podcast: 'podcast.view', plans: 'plans.view', meetings: 'calendar.view', events: 'calendar.view' };
 export const allowedReports = (me: Account | null): ReportKind[] => (!me || !can(me, 'reports.view') ? [] : (Object.keys(REPORT_KINDS) as ReportKind[]).filter((k) => !NEEDS[k] || can(me, NEEDS[k]!)));
 
-export function periodRange(p: ReportPeriod, now = new Date()): { from: Date; to: Date } {
+function periodRange(p: ReportPeriod, now = new Date()): { from: Date; to: Date } {
   const to = new Date(now); const from = new Date(now);
   if (p === 'daily') from.setHours(0, 0, 0, 0); else if (p === 'weekly') from.setDate(from.getDate() - 7); else if (p === 'monthly') from.setMonth(from.getMonth() - 1); else from.setFullYear(from.getFullYear() - 1);
   return { from, to };

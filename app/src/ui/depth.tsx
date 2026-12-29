@@ -11,7 +11,7 @@ const KEY = 'hmos.fx3d';
 const listeners = new Set<() => void>();
 const readChoice = (): 'on' | 'off' | null => { try { const v = localStorage.getItem(KEY); return v === 'on' || v === 'off' ? v : null; } catch { return null; } };
 let choice = readChoice();
-export function setEffectsChoice(c: 'on' | 'off') { choice = c; try { localStorage.setItem(KEY, c); } catch { /* storage unavailable: the choice lasts for this visit */ } listeners.forEach((l) => l()); }
+function setEffectsChoice(c: 'on' | 'off') { choice = c; try { localStorage.setItem(KEY, c); } catch { /* storage unavailable: the choice lasts for this visit */ } listeners.forEach((l) => l()); }
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 const mql = (q: string) => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(q) : null);
@@ -21,7 +21,7 @@ function useMedia(q: string): boolean {
   return m;
 }
 /** true when decorative 3D motion may run */
-export function useEffects3d(): boolean {
+function useEffects3d(): boolean {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const c = useSyncExternalStore(subscribe, () => choice, () => null);
   return effectsEnabled(reduced, c);

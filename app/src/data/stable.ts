@@ -8,7 +8,6 @@ import type { Store } from './store';
  * Stable backend boot (Supabase Auth + guarded tables). DISABLED BY DEFAULT: the Stable build ships with login off
  * until the owner approves the migrations and security tests (docs/MIGRATIONS.md). Nothing here runs in Preview.
  */
-export const STABLE_BACKEND_ENABLED = import.meta.env.VITE_STABLE_BACKEND === 'enabled';
 
 type Err = { message: string } | null;
 /** The slice of supabase-js used for identity (fakeable in tests). */
@@ -92,7 +91,7 @@ export async function openSession(client: AuthClient, store: Store, gateway: Dat
   return { ok: true, needsMfa: false };
 }
 
-export async function completeSignIn(store: Store, gateway: DataGateway, accounts: Account[], myId: string) {
+async function completeSignIn(store: Store, gateway: DataGateway, accounts: Account[], myId: string) {
   store.hydrate(await gateway.load());
   store.commitAccounts(accounts);
   store.setSession({ userId: myId, pending2fa: null });

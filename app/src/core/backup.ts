@@ -158,7 +158,7 @@ export const LOG_KIND_LABELS: Record<BackupLogKind, string> = {
   create: 'إنشاء نسخة محلية', export: 'تصدير إلى ملف', verify: 'فحص سلامة', inspect: 'فحص ملف مستورد', restore: 'استعادة', undo_restore: 'تراجع عن استعادة', delete: 'حذف نسخة محلية',
 };
 export interface BackupLogEntry { id: ID; at: ISODate; actorId: ID; kind: BackupLogKind; ok: boolean; detail: string; reason?: string; backupId?: ID; checksum?: string }
-export const MIN_REASON = 3;
+const MIN_REASON = 3;
 export const validReason = (r: string) => r.trim().length >= MIN_REASON;
 
 export type Freshness = 'none' | 'fresh' | 'stale';

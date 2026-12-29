@@ -3,7 +3,7 @@ import { can } from './roles';
 
 export const GEAR_STATUS: Record<GearItem['condition'], string> = { ready: 'جاهزة', in_use: 'قيد الاستخدام', maintenance: 'صيانة', faulty: 'عطل', retired: 'مستبعدة' };
 
-export function reservationConflict(g: GearItem, from: string, to: string): boolean {
+function reservationConflict(g: GearItem, from: string, to: string): boolean {
   return g.reservations.some((r) => r.status === 'active' && new Date(from) < new Date(r.to) && new Date(r.from) < new Date(to));
 }
 export function reserve(g: GearItem, actor: Account, from: string, to: string, link?: { type: string; id: string }): GearItem {

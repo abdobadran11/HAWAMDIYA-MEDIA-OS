@@ -68,7 +68,7 @@ export const DEFAULT_IDENTITY: Identity = {
 /* ───────── colour maths (WCAG 2.x) ───────── */
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const isHex = (v: unknown): v is string => typeof v === 'string' && HEX.test(v);
-export function rgbOf(hex: string): [number, number, number] {
+function rgbOf(hex: string): [number, number, number] {
   if (!isHex(hex)) throw new Error('لون غير صالح');
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 }
@@ -158,7 +158,6 @@ export function validateTheme(tokens: unknown, identity: unknown): Validation {
 export const shapeErrors = (tokens: unknown, identity: unknown): Issue[] => validateShape(tokens, identity);
 
 export const sameTokens = (a: DesignTokens, b: DesignTokens): boolean => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
-export const sameIdentity = (a: Identity, b: Identity): boolean => JSON.stringify(a, Object.keys(a).sort()) === JSON.stringify(b, Object.keys(b).sort());
 /** Colours compare case-insensitively. */
 export function canonical(t: DesignTokens): DesignTokens {
   const up = (c: ThemeColors) => Object.fromEntries(COLOR_KEYS.map((k) => [k, c[k].toUpperCase()])) as ThemeColors;

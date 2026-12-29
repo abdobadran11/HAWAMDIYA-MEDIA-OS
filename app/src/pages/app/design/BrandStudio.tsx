@@ -9,6 +9,7 @@ import {
   type DesignStatus, type DesignTheme, type DesignTokens, type Identity, type ThemeColors,
 } from '@/core/design';
 import { Gallery, IdentityPreview } from './Gallery';
+import { ModeSwitch, type Mode } from './ModeSwitch';
 
 const STATUS: Record<DesignStatus, string> = { draft: 'مسودة', in_review: 'قيد الاعتماد', approved: 'معتمدة', retired: 'مسحوبة' };
 const TONE: Record<DesignStatus, 'gray' | 'amber' | 'green' | 'red'> = { draft: 'gray', in_review: 'amber', approved: 'green', retired: 'red' };
@@ -31,7 +32,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
 export function BrandStudio() {
   const { db, me, act, run, can } = useApp();
   const [form, setForm] = useState<Form | null>(null);
-  const [mode, setMode] = useState<'dark' | 'light'>('dark');
+  const [mode, setMode] = useState<Mode>('dark');
   const [reason, setReason] = useState('');
   const [restoreReason, setRestoreReason] = useState('');
   const [json, setJson] = useState('');
@@ -153,7 +154,7 @@ export function BrandStudio() {
             </Card>
             <Card>
               <div className="flex items-center justify-between gap-2 mb-2"><h2 className="font-black">معاينة مباشرة (لا تؤثر على الموقع)</h2>
-                <div role="group" aria-label="وضع المعاينة" className="flex gap-1"><Button variant={mode === 'dark' ? 'gold' : 'ghost'} aria-pressed={mode === 'dark'} onClick={() => setMode('dark')}>داكن</Button><Button variant={mode === 'light' ? 'gold' : 'ghost'} aria-pressed={mode === 'light'} onClick={() => setMode('light')}>فاتح</Button></div></div>
+                <ModeSwitch label="وضع المعاينة" value={mode} onChange={setMode} /></div>
               {shapeErrors(form.tokens, form.identity).length === 0
                 ? <ThemeScope tokens={form.tokens} mode={mode} label="معاينة المسودة"><IdentityPreview identity={form.identity} /><Gallery /></ThemeScope>
                 : <p className="text-sm text-muted">صحّح القيم غير الصالحة لتظهر المعاينة.</p>}

@@ -23,8 +23,8 @@ const write = (k: string, v: unknown, s: Storage = localStorage) => { try { s.se
 let state: PwaState = { phase: 'idle', published: null, history: parseHistory(read<unknown>(HIST_KEY, [])), postponed: read<string | null>(POSTPONE_KEY, null, sessionStorage), supported: typeof navigator !== 'undefined' && 'serviceWorker' in navigator };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<PwaState>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()); };
-export const getPwaState = () => state;
-export const subscribePwa = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+const getPwaState = () => state;
+const subscribePwa = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const usePwa = () => useSyncExternalStore(subscribePwa, getPwaState, getPwaState);
 
 function pushHistory(item: UpdateHistoryItem) {
@@ -35,7 +35,6 @@ function pushHistory(item: UpdateHistoryItem) {
 
 /* ── unsaved input protection ── */
 let dirty = false;
-export const hasUnsavedInput = () => dirty;
 function trackDirty() {
   document.addEventListener('input', (e) => {
     const t = e.target as HTMLElement | null;
@@ -53,7 +52,7 @@ let updateSW: ((reload?: boolean) => Promise<void>) | null = null;
 let registration: ServiceWorkerRegistration | undefined;
 let downloadTimer: ReturnType<typeof setTimeout> | undefined;
 
-export async function fetchPublishedVersion(): Promise<VersionInfo | null> {
+async function fetchPublishedVersion(): Promise<VersionInfo | null> {
   const res = await fetch(new URL(`version.json?t=${Date.now()}`, document.baseURI), { cache: 'no-store' });
   if (!res.ok) throw new Error(`version.json: HTTP ${res.status}`);
   return parseVersionInfo(await res.json());

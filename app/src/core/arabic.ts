@@ -18,7 +18,7 @@ export function normalizeArabic(input: string): string {
     .toLowerCase();
 }
 
-export function tokenize(input: string): string[] {
+function tokenize(input: string): string[] {
   return normalizeArabic(input)
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
@@ -40,7 +40,7 @@ export interface Searchable {
 }
 
 /** Score: title hit 5, tag hit 3, body hit 1; every query term must match somewhere (AND). */
-export function scoreMatch(doc: Searchable, query: string): number {
+function scoreMatch(doc: Searchable, query: string): number {
   const terms = tokenize(query).map(stem).filter(Boolean);
   if (!terms.length) return 0;
   const title = tokenize(doc.title).map(stem);

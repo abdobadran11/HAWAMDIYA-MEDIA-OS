@@ -20,7 +20,7 @@
 | `/podcast/:id` | PodcastEpisodePublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
 | `/org` | OrgPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
 | `/directory` | DirectoryPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
-| `/calendar` | CalendarPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
+| `/calendar` | CalendarPublic | `src/pages/public/CalendarPublic` | — | — |
 | `/stats` | StatsPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
 | `/login` | Login | `src/pages/Auth` | — | `invitations`، `roles` |
 | `/signup` | SignupPage | `—` | — | — |

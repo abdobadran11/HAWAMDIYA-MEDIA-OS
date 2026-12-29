@@ -8,7 +8,7 @@ export type DemoType = 'release' | 'distribution' | 'access' | 'incident' | 'rev
 export interface DemoEntry { seq: number; ts: string; type: DemoType; subject: string; data: Record<string, unknown>; amends?: number; prev: string; hash: string }
 export const GENESIS = '0'.repeat(64);
 
-export function canonicalize(value: unknown): string {
+function canonicalize(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalize).join(',')}]`;
   if (value && typeof value === 'object') {
     const o = value as Record<string, unknown>;
@@ -16,11 +16,11 @@ export function canonicalize(value: unknown): string {
   }
   return JSON.stringify(value);
 }
-export async function sha256Hex(text: string): Promise<string> {
+async function sha256Hex(text: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-export const entryHash = (e: Omit<DemoEntry, 'hash'>): Promise<string> => sha256Hex(canonicalize(e));
+const entryHash = (e: Omit<DemoEntry, 'hash'>): Promise<string> => sha256Hex(canonicalize(e));
 
 const SEED: { type: DemoType; subject: string; data: Record<string, unknown>; amends?: number }[] = [
   { type: 'release', subject: 'demo-project@2.1.0', data: { buildId: 'demo-b1', signed: false, note: 'synthetic' } },

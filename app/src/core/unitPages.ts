@@ -8,7 +8,6 @@ export interface UnitPage extends Partial<Record<SocialNetwork, string>> { id: U
 
 export const emptyUnitPage = (id: UnitId): UnitPage => ({ id, unit: id, about: '', secretary: '', phone: '', email: '', address: '' });
 export const unitPageOf = (pages: UnitPage[], id: UnitId): UnitPage => ({ ...emptyUnitPage(id), ...pages.find((p) => p.id === id) });
-export const isPageEmpty = (p: UnitPage) => Object.entries(p).every(([k, v]) => k === 'id' || k === 'unit' || !v);
 
 export function validateUnitPage(p: UnitPage): string | null {
   if (!UNITS.some((u) => u.id === p.id) || p.unit !== p.id) return 'أمانة غير معروفة';

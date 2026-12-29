@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '@/app/context';
-import { Badge, Button, Card, DemoNotice, Empty, Field, Input, Modal, PageHeader, Select, STATUS_TONE, Tabs, Textarea } from '@/ui/kit';
+import { Badge, Button, Card, DemoNotice, Empty, Field, Input, Modal, PageHeader, Select, Tabs, Textarea } from '@/ui/kit';
 import { BannerCarousel, Ticker } from '@/pages/public/HomeParts';
 import { COLLECTOR_PROVIDES } from '@/core/analytics';
 import { COUNTER_LABELS, COUNTER_SOURCE, SECTION_LABELS, toPublicBanner, type Banner, type BannerKind } from '@/core/site';
@@ -123,4 +123,3 @@ function BannerForm({ initial, onClose }: { initial: Partial<Banner>; onClose: (
     </Modal>
   );
 }
-export { STATUS_TONE };

@@ -22,7 +22,7 @@ export interface LegalDoc {
 }
 export interface Consent { id: ID; userId: ID; docId: ID; version: number; kind: 'accepted' | 'withdrawn'; at: ISODate }
 
-export const MAX_BODY = 20_000;
+const MAX_BODY = 20_000;
 export function validateLegal(d: Pick<LegalDoc, 'title' | 'summary' | 'body'>): string | null {
   if (!d.title.trim()) return 'عنوان الوثيقة مطلوب';
   if (d.title.length > 160 || d.summary.length > 400) return 'النص أطول من المسموح';

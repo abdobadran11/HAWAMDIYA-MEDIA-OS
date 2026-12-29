@@ -30,12 +30,12 @@ const YT_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'yo
 const DRIVE_HOSTS = new Set(['drive.google.com']);
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 
-export const KIND_LABELS: Record<LinkKind, string> = {
+const KIND_LABELS: Record<LinkKind, string> = {
   facebook_video: 'فيديو فيسبوك', facebook_reel: 'ريل فيسبوك', facebook_post: 'منشور فيسبوك', facebook_page: 'صفحة فيسبوك',
   youtube_video: 'فيديو يوتيوب', youtube_short: 'يوتيوب شورتس', google_drive_file: 'ملف Google Drive', google_drive_folder: 'مجلد Google Drive',
   google_doc: 'مستند Google Docs', google_sheet: 'جدول Google Sheets', google_slides: 'عرض Google Slides', external_link: 'رابط خارجي',
 };
-export const EXTERNAL_LABELS: Record<ExternalType, string> = { image: 'صورة خارجية', video: 'فيديو خارجي', document: 'مستند خارجي', other: 'رابط خارجي' };
+const EXTERNAL_LABELS: Record<ExternalType, string> = { image: 'صورة خارجية', video: 'فيديو خارجي', document: 'مستند خارجي', other: 'رابط خارجي' };
 const EXT: Record<string, ExternalType> = {
   jpg: 'image', jpeg: 'image', png: 'image', gif: 'image', webp: 'image', avif: 'image',
   mp4: 'video', webm: 'video', mov: 'video', m4v: 'video',
