@@ -1,6 +1,6 @@
 # دليل استخدام النسخة المشتركة
 
-> الرابط: https://abdobadran11.github.io/HAWAMDIYA-MEDIA-OS/amanati/ (نسخة تجريبية مشتركة، تبدأ فارغة).
+> الرابط: https://humatalwatan.github.io/HAWAMDIYA-MEDIA-OS/amanati/ (نسخة تجريبية مشتركة، تبدأ فارغة).
 
 | الصفحة | نهاية الرابط |
 |---|---|

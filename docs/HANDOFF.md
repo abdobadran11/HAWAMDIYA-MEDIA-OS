@@ -11,7 +11,7 @@ Update "Current state" at the end of every working session. History is in `CHANG
 - Backups: the server keeps them (table `backups`, migration 0017), one a day when a manager opens the app. Uploaded files are not in them.
 - Not tested on the hosted project: a second person's registration, approval or invitation, file uploads, a restore.
 - Google answers the site directly when `googleClientId` is in `app/live.config.json`; without it, through the server. The `/amanati/` address must stay in the Google client's redirect URIs.
-- The owner asked to move the repository to a GitHub organization (`DEPLOYMENT.md`); the owner chose `humatalwatan`; waiting for the new address in Google and Supabase, then the transfer.
+- The repository moved from the owner's account to the organization `humatalwatan` on 2026-12-29. Live address: `https://humatalwatan.github.io/HAWAMDIYA-MEDIA-OS/`. The old Pages address is dead; do not use it.
 - Independent copy for another team: `bash scripts/handover.sh OUTPUT_DIR` (sources in `handover/`). To test it: `SCHEMA_FILE=OUTPUT_DIR/amanati-site/database/1-install.sql bash scripts/local-supabase/up.sh`.
 - Next code work: `ROADMAP.md`.
 

@@ -3,8 +3,8 @@
 | البيئة | المسار | الحالة |
 |---|---|---|
 | الموقع القديم/الصفحة الحالية | جذر GitHub Pages (`site/`) | يبقى كما هو |
-| **Preview** | https://abdobadran11.github.io/HAWAMDIYA-MEDIA-OS/preview/ | منشور (2026-12-17). يُنشر بـ `.github/workflows/pages.yml` («Deploy Preview (Pages)»): يدويًا من Actions (Run workflow، المُدخل `ref` افتراضيًا `develop`)، وتلقائيًا بعد نجاح CI على `develop` **بعد دمج PR #9 في main**. يتبع النشر job اختبار دخان (HTTP + Playwright: تنقل، دخول تجريبي، دخول خاطئ) على الرابط المنشور |
-| **المشتركة** | https://abdobadran11.github.io/HAWAMDIYA-MEDIA-OS/amanati/ | نسخة تجريبية مشتركة على مشروع Supabase `hcpgepqaiqjwpnuzthqa`. تُبنى بـ `npm run build:live` من `develop` |
+| **Preview** | https://humatalwatan.github.io/HAWAMDIYA-MEDIA-OS/preview/ | منشور (2026-12-17). يُنشر بـ `.github/workflows/pages.yml` («Deploy Preview (Pages)»): يدويًا من Actions (Run workflow، المُدخل `ref` افتراضيًا `develop`)، وتلقائيًا بعد نجاح CI على `develop` **بعد دمج PR #9 في main**. يتبع النشر job اختبار دخان (HTTP + Playwright: تنقل، دخول تجريبي، دخول خاطئ) على الرابط المنشور |
+| **المشتركة** | https://humatalwatan.github.io/HAWAMDIYA-MEDIA-OS/amanati/ | نسخة تجريبية مشتركة على مشروع Supabase `hcpgepqaiqjwpnuzthqa`. تُبنى بـ `npm run build:live` من `develop` |
 | **Stable** | — | **غير منشورة** حتى اعتماد المالك |
 
 ## نسخة مستقلة لفريق آخر
@@ -27,13 +27,10 @@
 
 استعادة كلمة المرور بالبريد تحتاج SMTP خاصًا.
 
-## نقل المستودع إلى منظمة على GitHub
-رابط Pages يتغير ولا يُحوَّل من القديم. البيانات والحسابات في Supabase لا تتأثر. الترتيب يمنع توقف الدخول:
-1. **قبل النقل**، أضف العنوان الجديد `https://humatalwatan.github.io/HAWAMDIYA-MEDIA-OS/amanati/` دون حذف القديم:
-   - Google Cloud ← Clients: العنوان كاملًا في Authorized redirect URIs، و`https://humatalwatan.github.io` في Authorized JavaScript origins.
-   - Supabase ← Authentication ← URL Configuration: في Redirect URLs مع `**` في آخره.
-2. انقل المستودع بالاسم نفسه: Settings ← General ← Transfer ownership.
-3. ثبّت تطبيق Claude على المنظمة، وراجع في المستودع: Settings ← Pages (المصدر GitHub Actions)، وبيئة `github-pages` (تسمح بـ`main` و`develop`)، وحماية الفرعين.
-4. شغّل Actions ← Deploy Preview (Pages). العنوان الجديد يُؤخذ من اسم المالك وحده.
-5. اختبر الدخول بـGoogle، ثم غيّر Site URL في Supabase، وروابط الصفحة الرئيسية والخصوصية في Google Branding، والروابط في الوثائق و`live.config.json`.
-6. يُعاد تسجيل الدخول وتثبيت التطبيق على الهواتف. روابط الدعوة القديمة لا تفتح.
+## نقل المستودع
+نُقل إلى المنظمة `humatalwatan` في 2026-12-29. رابط Pages القديم لا يُحوَّل إلى الجديد. البيانات والحسابات في Supabase لا تتأثر. لأي نقل لاحق:
+1. **قبل النقل**، أضف العنوان الجديد دون حذف القديم: في Google Cloud ← Clients (العنوان كاملًا حتى `/amanati/` في Authorized redirect URIs، والنطاق في Authorized JavaScript origins)، وفي Supabase ← Authentication ← URL Configuration ← Redirect URLs ومعه `**`.
+2. Settings ← Transfer ownership، بالاسم نفسه، ثم أضف المستودع إلى تطبيق Claude في الحساب الجديد.
+3. Actions ← Deploy Preview (Pages) ← Run workflow. العنوان الجديد يُؤخذ من اسم المالك.
+4. اختبر الدخول بـGoogle، ثم غيّر Site URL في Supabase، وروابط Google Branding، والروابط في الوثائق و`live.config.json`.
+5. يُعاد تسجيل الدخول وتثبيت التطبيق على الهواتف. روابط الدعوة القديمة لا تفتح.

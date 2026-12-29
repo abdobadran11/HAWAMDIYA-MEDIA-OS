@@ -23,6 +23,6 @@ printf '{\n  "siteUrl": "",\n  "supabaseUrl": "",\n  "publishableKey": "",\n  "g
   const fs = require("fs"); const p = JSON.parse(fs.readFileSync("package.json", "utf8")); p.version = "1.0.0";
   for (const k of ["ip", "docs:permissions", "docs:screens", "test:e2e", "test:e2e:team", "test:real", "test:unit", "test:rls"]) delete p.scripts[k];
   p.scripts.test = "vitest run --hookTimeout 30000"; fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");')
-if grep -rnIE 'abdobadran11|cjpdmewpzzjtogxyibro|hcpgepqaiqjwpnuzthqa|sb_(publishable|secret)_[A-Za-z0-9]{10}|HAWAMDIYA-MEDIA-OS|claude\.ai' "$KIT"; then echo "the copy still names this project"; exit 1; fi
+if grep -rnIE 'abdobadran11|humatalwatan|cjpdmewpzzjtogxyibro|hcpgepqaiqjwpnuzthqa|sb_(publishable|secret)_[A-Za-z0-9]{10}|HAWAMDIYA-MEDIA-OS|claude\.ai' "$KIT"; then echo "the copy still names this project"; exit 1; fi
 (cd "$OUT" && rm -f amanati-site.zip && zip -qr amanati-site.zip amanati-site)
 echo "ready: $OUT/amanati-site.zip ($(du -h "$OUT/amanati-site.zip" | cut -f1), $(find "$KIT" -type f | wc -l) files)"
