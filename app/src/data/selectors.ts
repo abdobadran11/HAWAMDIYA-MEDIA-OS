@@ -7,6 +7,7 @@ import { APP_MODE } from './store';
 import { publicRemote } from './publicRemote';
 import { publicIdentityOf, resolveActive } from '@/core/design';
 import type { ParsedLink } from '@/core/links';
+import { counterFromRow } from '@/core/analytics';
 import { introFrom, type IntroConfig, defaultSiteConfig, bannerLive, COUNTER_LABELS, COUNTER_SOURCE, toPublicBanner, type CounterKey, type HomeSectionId, type PublicBanner } from '@/core/site';
 import { unitPageOf, type UnitPage } from '@/core/unitPages';
 import { unitOf, type UnitId } from '@/core/units';
@@ -73,17 +74,22 @@ export function publicStats(db: DB, now = new Date()) {
 
 export interface PublicCounter { key: CounterKey; label: string; value: number; synthetic: boolean }
 export interface PublicSite { sections: HomeSectionId[]; banners: PublicBanner[]; ticker: PublicBanner[]; counters: PublicCounter[]; autoplay: boolean }
+/** Counters of the shared version: the chosen ones that are really counted, never a made-up figure. */
+export function publicCounterValues(published: Partial<Record<CounterKey, number>>): PublicCounter[] {
+  const r = publicRemote();
+  return (r?.site?.counters ?? []).flatMap((key) => { const value = counterFromRow(key, r!.counters) ?? published[key]; return value === undefined ? [] : [{ key, label: COUNTER_LABELS[key], value, synthetic: false }]; });
+}
 /** Home-page configuration the visitor may see: visible sections in order, approved+live banners, and counters that are real or explicitly synthetic (Preview only). */
 export function publicSite(db: DB, now = new Date()): PublicSite {
-  if (APP_MODE === 'stable') {
-    const r = publicRemote(); const banners = r?.banners ?? [];
-    return { sections: r?.site?.sections ?? defaultSiteConfig('').sections.filter((s) => s.visible).map((s) => s.id), banners: banners.filter((b) => b.kind !== 'ticker'), ticker: banners.filter((b) => b.kind === 'ticker'), counters: [], autoplay: r?.site?.autoplay ?? true };
-  }
-  const live = db.site.banners.filter((b) => bannerLive(b, now));
   const real: Partial<Record<CounterKey, number>> = {
     news: publicContent(db, ['news', 'announcement', 'article', 'press_release'], now).length, events: publicCalendar(db).filter((e) => new Date(e.startAt) >= now).length, episodes: publicEpisodes(db).length,
   };
-  // Preview-only synthetic figures: fixed, clearly flagged. Stable shows only collector-backed counters once a privacy-preserving collector exists.
+  if (APP_MODE === 'stable') {
+    const r = publicRemote(); const banners = r?.banners ?? [];
+    return { sections: r?.site?.sections ?? defaultSiteConfig('').sections.filter((s) => s.visible).map((s) => s.id), banners: banners.filter((b) => b.kind !== 'ticker'), ticker: banners.filter((b) => b.kind === 'ticker'), counters: publicCounterValues(real), autoplay: r?.site?.autoplay ?? true };
+  }
+  const live = db.site.banners.filter((b) => bannerLive(b, now));
+  // Preview-only synthetic figures: fixed and clearly flagged.
   const demo: Partial<Record<CounterKey, number>> = { visits: 12480, visitors: 3150, members: 30, online: 7, views: 40210 };
   return {
     sections: db.site.sections.filter((s) => s.visible).map((s) => s.id),

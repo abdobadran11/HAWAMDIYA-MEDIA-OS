@@ -101,4 +101,22 @@ describe.skipIf(!present)('real Supabase: sign-up, approval, shared data, the bo
   it('the system overview answers central management only', async () => {
     expect((await people.headB.c.rpc('system_overview')).error).toBeTruthy(); expect((await device().rpc('system_overview')).error).toBeTruthy();
   });
+  it('a deleted item comes back from a backup kept by the server, and only managers can reach the copies', async () => {
+    const a = people.admin.c, w = people.writer.c; await w.auth.signInWithPassword({ email: mail('writer'), password: PW }); const d = doc('kept'); expect((await w.from('app_docs').insert(d)).error).toBeNull();
+    const b = await a.rpc('create_backup', { p_note: '' }); expect(b.error).toBeNull(); expect((await w.rpc('create_backup', { p_note: '' })).error).toBeTruthy(); expect((await w.from('backups').select('id')).data).toEqual([]);
+    expect((await a.from('app_docs').delete().eq('id', d.id)).error).toBeNull(); expect((await w.from('app_docs').select('id').eq('id', d.id)).data).toEqual([]);
+    const r = await a.rpc('restore_backup', { p_id: b.data, p_reason: 'حُذف بالخطأ', p_changed: false }); expect(r.error).toBeNull(); expect(r.data).toMatchObject({ restored: 1, skipped: 0 });
+    expect((await w.from('app_docs').select('owner_id').eq('id', d.id)).data).toEqual([{ owner_id: people.writer.id }]);
+    expect((await a.rpc('backup_file', { p_id: b.data })).data.docs.some((x: { id: string }) => x.id === d.id)).toBe(true); expect((await a.from('backups').select('docs')).error).toBeTruthy(); expect((await a.rpc('daily_backup')).data).toBeNull();
+  });
+  it('visits are counted for the public and reported to those who may read reports', async () => {
+    const v = device(); const before = Number((await v.from('public_counters').select('visits').single()).data!.visits); expect((await v.rpc('record_analytics', { p_metric: 'visits', p_subject: '' })).error).toBeNull();
+    expect(Number((await v.from('public_counters').select('visits').single()).data!.visits)).toBe(before + 1); const today = new Date().toISOString().slice(0, 10);
+    expect((await v.rpc('analytics_summary', { p_from: today, p_to: today })).error).toBeTruthy(); expect((await people.admin.c.rpc('analytics_summary', { p_from: today, p_to: today })).data).toEqual([{ day: today, metric: 'visits', subject: '', views: before + 1 }]);
+  });
+  it('an invitation opens the account of the invited address with its role and unit', async () => {
+    const i = await people.admin.c.rpc('invite_member', { p_email: mail('guest'), p_roles: ['content_writer'], p_unit: 'abu_nomros' }); expect(i.error).toBeNull(); await signUp('guest'); await signUp('stranger');
+    expect((await people.stranger.c.rpc('accept_invitation', { p_id: i.data })).error).toBeTruthy(); expect((await people.guest.c.rpc('accept_invitation', { p_id: i.data })).data).toBe('active');
+    expect((await people.guest.c.from('unit_members').select('unit_id').eq('user_id', people.guest.id)).data).toEqual([{ unit_id: 'abu_nomros' }]); expect((await people.guest.c.from('app_docs').insert(doc('guest', { unit: 'abu_nomros' }))).error).toBeNull();
+  });
 });

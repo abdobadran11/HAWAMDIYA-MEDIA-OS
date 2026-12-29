@@ -49,7 +49,7 @@ export function mapAccounts(users: Record<string, unknown>[], roleRows: Record<s
 
 export type SignInResult = { ok: true; needsMfa: boolean; /** leadership without an authenticator yet: must add one now */ needsEnroll?: boolean; factorId?: string; userId?: string } | { ok: false; error: string; /** a waiting applicant who has not named a unit; the session is kept for that one step */ needsUnit?: boolean };
 
-interface OpenOptions { enroll?: boolean; askUnit?: boolean }
+interface OpenOptions { enroll?: boolean; askUnit?: boolean; /** runs first with the new session; its answer is what someone without an active account is told */ before?: () => Promise<string | undefined> }
 
 export async function signInStable(client: AuthClient, store: Store, gateway: DataGateway, login: string, password: string, opts: OpenOptions = {}): Promise<SignInResult> {
   const contact = parseContact(login);
@@ -69,9 +69,11 @@ const statusMessage = (a?: Account) => (a?.status === 'pending' ? 'حسابك ق
 
 /** Everything after the password (or a restored session): account state, second factor for leadership, then data. */
 export async function openSession(client: AuthClient, store: Store, gateway: DataGateway, user: { id: string; email: string }, opts: OpenOptions = {}): Promise<SignInResult> {
+  const news = await opts.before?.();
   const accounts = await loadAccounts(client, user.id, user.email);
   if (!accounts) { await client.auth.signOut(); return { ok: false, error: 'تعذر تحميل بيانات الحساب' }; }
   const me = accounts.find((a) => a.id === user.id);
+  if (news && me?.status !== 'active') { await client.auth.signOut(); return { ok: false, error: news }; }
   if (opts.askUnit && me?.status === 'pending' && !me.requestedUnit) return { ok: false, error: '', needsUnit: true };
   if (!me || me.status !== 'active') { await client.auth.signOut(); return { ok: false, error: statusMessage(me) }; }
 

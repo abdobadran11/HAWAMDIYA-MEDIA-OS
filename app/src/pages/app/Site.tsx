@@ -28,7 +28,7 @@ export default function Site() {
     <>
       <PageHeader title="الصفحة الرئيسية والبنرات" subtitle="الافتتاحية وترتيب الأقسام والبنرات." />
       {mode === 'preview' && <DemoNotice>التغييرات هنا تُحفظ على هذا الجهاز فقط.</DemoNotice>}
-      <Tabs tabs={[{ id: 'intro', label: 'الافتتاحية' }, { id: 'banners', label: 'البنرات', count: cfg.banners.length }, { id: 'sections', label: 'أقسام الرئيسية' }, ...(mode === 'preview' ? [{ id: 'counters' as const, label: 'العدادات' }] : [])]} value={tab} onChange={setTab} />
+      <Tabs tabs={[{ id: 'intro', label: 'الافتتاحية' }, { id: 'banners', label: 'البنرات', count: cfg.banners.length }, { id: 'sections', label: 'أقسام الرئيسية' }, { id: 'counters', label: 'العدادات' }]} value={tab} onChange={setTab} />
 
       {tab === 'intro' && <IntroSettings key={cfg.version} canManage={canManage} />}
       {tab === 'sections' && (
@@ -48,12 +48,14 @@ export default function Site() {
 
       {tab === 'counters' && (
         <Card>
-          <ul className="space-y-2">{cfg.counters.map((c) => (
+          <ul className="space-y-2">{cfg.counters.filter((c) => mode === 'preview' || COLLECTOR_PROVIDES[c.key]).map((c) => (
             <li key={c.key} className="glass p-3 flex items-center justify-between gap-2">
-              <span>{COUNTER_LABELS[c.key]} <Badge tone={COUNTER_SOURCE[c.key] === 'content' ? 'green' : COLLECTOR_PROVIDES[c.key] ? 'gold' : 'gray'}>{COUNTER_SOURCE[c.key] === 'content' ? 'من المحتوى المنشور فعليًا' : COLLECTOR_PROVIDES[c.key] ? 'عدّاد مجمّع بلا معرّفات (النسخة الرسمية) — رقم تجريبي هنا' : 'لن يكون حقيقيًا: يتطلب تعريف الزائر أو تتبّع حضوره — رقم تجريبي هنا فقط'}</Badge></span>
+              <span>{COUNTER_LABELS[c.key]} {mode === 'preview' && <Badge tone={COUNTER_SOURCE[c.key] === 'content' ? 'green' : COLLECTOR_PROVIDES[c.key] ? 'gold' : 'gray'}>{COUNTER_SOURCE[c.key] === 'content' ? 'من المحتوى المنشور فعليًا' : COLLECTOR_PROVIDES[c.key] ? 'عدّاد مجمّع بلا معرّفات (النسخة الرسمية) — رقم تجريبي هنا' : 'لن يكون حقيقيًا: يتطلب تعريف الزائر أو تتبّع حضوره — رقم تجريبي هنا فقط'}</Badge>}</span>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!canManage} checked={c.visible} onChange={(e) => run(() => act.site.setCounter(c.key, e.target.checked))} /> إظهار</label>
             </li>))}</ul>
-          <p className="text-xs text-muted mt-3">لا تُعرض أعداد مختلقة على أنها حقيقية: أعداد الزيارات والزوار في Preview صناعية ثابتة، وفي النسخة الرسمية تأتي الزيارات والمشاهدات والأعضاء من عدّاد مجمّع يومي بلا بصمات ولا معرّفات (migration 0011، غير مطبّقة). «الزوار الفريدون» و«المتصلون الآن» لن تكون حقيقية لأنها تتطلب تعريف الزائر.</p>
+          <p className="text-xs text-muted mt-3">{mode === 'preview'
+            ? 'أعداد الزيارات والزوار هنا صناعية ثابتة. في النسخة المشتركة تأتي الزيارات والمشاهدات والأعضاء من عدّاد حقيقي لا يتعرف على الزائر، ولا يُعرض «الزوار الفريدون» و«المتصلون الآن» لأنهما يتطلبان تعريفه.'
+            : 'تظهر العدادات للزوار عندما يكون قسم «العدادات العامة» ظاهرًا في «أقسام الرئيسية».'}</p>
         </Card>
       )}
 

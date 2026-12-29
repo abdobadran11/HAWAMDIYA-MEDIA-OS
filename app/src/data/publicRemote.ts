@@ -1,7 +1,8 @@
+import type { PublicCountersRow } from '@/core/analytics';
 import type { CalItem, ContentItem } from '@/core/types';
 import type { PublicContent } from '@/core/content';
 import type { ParsedLink } from '@/core/links';
-import { introFrom, type IntroConfig, HOME_SECTIONS, type HomeSectionId, type PublicBanner } from '@/core/site';
+import { introFrom, type IntroConfig, COUNTER_LABELS, HOME_SECTIONS, type CounterKey, type HomeSectionId, type PublicBanner } from '@/core/site';
 import { emptyUnitPage, type UnitPage } from '@/core/unitPages';
 import { isUnit } from '@/core/units';
 
@@ -12,10 +13,11 @@ export interface PublicRemote {
   episodes: RemoteEpisode[];
   units: UnitPage[];
   banners: PublicBanner[];
-  site: { sections: HomeSectionId[]; autoplay: boolean; intro: IntroConfig } | null;
+  site: { sections: HomeSectionId[]; counters: CounterKey[]; autoplay: boolean; intro: IntroConfig } | null;
+  counters: PublicCountersRow | null;
 }
 type Row = Record<string, unknown>;
-export type PublicRows = Record<'content' | 'calendar' | 'episodes' | 'units' | 'banners' | 'site', Row[]>;
+export type PublicRows = Record<'content' | 'calendar' | 'episodes' | 'units' | 'banners' | 'site', Row[]> & { counters?: Row[] };
 
 let remote: PublicRemote | null = null;
 export const publicRemote = () => remote;
@@ -41,6 +43,7 @@ export function setPublicRemote(rows: PublicRows | null) {
       id: text(r.id), kind: r.kind as PublicBanner['kind'], title: text(r.title), text: text(r.text), image: optional(r.image), embedUrl: optional(r.embed_url), sourceUrl: optional(r.source_url),
       linkTo: r.link_id ? `${LINKS[text(r.link_type)] ?? '/news/'}${text(r.link_id)}` : undefined, durationMs: Number(r.duration_ms), transition: r.transition as PublicBanner['transition'], showOn: r.show_on as PublicBanner['showOn'],
     })),
-    site: site ? { sections: list<string>(site.sections).filter((s): s is HomeSectionId => (HOME_SECTIONS as readonly string[]).includes(s)), autoplay: site.autoplay === true, intro: introFrom(site.intro) } : null,
+    site: site ? { sections: list<string>(site.sections).filter((s): s is HomeSectionId => (HOME_SECTIONS as readonly string[]).includes(s)), counters: list<string>(site.counters).filter((k): k is CounterKey => k in COUNTER_LABELS), autoplay: site.autoplay === true, intro: introFrom(site.intro) } : null,
+    counters: (rows.counters?.[0] as unknown as PublicCountersRow) ?? null,
   };
 }
