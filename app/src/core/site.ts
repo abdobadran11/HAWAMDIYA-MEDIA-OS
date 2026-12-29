@@ -26,7 +26,7 @@ export interface IntroConfig { scene: SceneId | 'off'; title: string; subtitle: 
 export const INTRO_LIMITS = { title: 80, subtitle: 120 } as const;
 export const DEFAULT_INTRO: IntroConfig = { scene: 'rings', title: 'منظومة الإدارة الإعلامية المتكاملة', subtitle: 'أمانتا الحوامدية وأبو النمرس، حزب حماة الوطن' };
 
-export const isScene = (x: unknown): x is SceneId => INTRO_SCENES.some((s) => s.id === x);
+const isScene = (x: unknown): x is SceneId => INTRO_SCENES.some((s) => s.id === x);
 export function introFrom(raw: unknown): IntroConfig {
   const r = (raw ?? {}) as Partial<Record<keyof IntroConfig, unknown>>;
   const text = (v: unknown, fallback: string) => (typeof v === 'string' && v.trim() ? v : fallback);

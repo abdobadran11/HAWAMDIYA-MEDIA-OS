@@ -37,9 +37,8 @@
 | tslib | 2.8.1 | 0BSD | Copyright (c) Microsoft Corporation. |
 | workbox-core | 7.4.1 | MIT | Copyright 2018 Google LLC |
 | workbox-window | 7.4.1 | MIT | Copyright 2018 Google LLC |
-| zod | 4.6.7 | MIT | Copyright (c) 2025 Colin McDonnell |
 
-الإجمالي: 33 حزمة. غير المتساهلة/تحتاج انتباهًا: gsap (Standard 'no charge' license: https://gsap.com/standard-license.).
+الإجمالي: 32 حزمة. غير المتساهلة/تحتاج انتباهًا: gsap (Standard 'no charge' license: https://gsap.com/standard-license.).
 
 ## أصول وخطوط ليست مكتبات npm
 | الأصل | المصدر | الترخيص/الوضع | ملاحظة |

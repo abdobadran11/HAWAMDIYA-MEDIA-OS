@@ -1,10 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, FileText, Image as ImageIcon, ListTree, Mic, Network, Newspaper, PlayCircle } from 'lucide-react';
-import FullCalendar from '@fullcalendar/react';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import listPlugin from '@fullcalendar/list';
-import arLocale from '@fullcalendar/core/locales/ar';
 import { useApp } from '@/app/context';
 import { Badge, Card, Empty, PageHeader } from '@/ui/kit';
 import { MediaEmbed } from '@/ui/Embed';
@@ -131,17 +127,6 @@ export function DirectoryPublic() {
       <PageHeader title="دليل الأمانات" />
       {items.length ? <div className="grid md:grid-cols-2 gap-4">{items.map((i) => <Card key={i.id}><h2 className="font-bold">{i.title}</h2><p className="text-sm mt-2 whitespace-pre-line">{i.body}</p></Card>)}</div>
         : <Card><Empty icon={<ListTree />} title="لم يُعتمد دليل الأمانات للنشر العام بعد" /></Card>}
-    </Wrap>
-  );
-}
-
-export function CalendarPublic() {
-  const { db } = useApp();
-  const events = useMemo(() => publicCalendar(db).map((e) => ({ id: e.id, title: e.title, start: e.startAt, end: e.endAt })), [db]);
-  return (
-    <Wrap>
-      <PageHeader title="التقويم العام" subtitle="الفعاليات والمواعيد العامة المعتمدة فقط." />
-      <Card><FullCalendar plugins={[dayGridPlugin, listPlugin]} locale={arLocale} direction="rtl" initialView="dayGridMonth" events={events} height="auto" headerToolbar={{ start: 'title', end: 'dayGridMonth,listMonth prev,next' }} /></Card>
     </Wrap>
   );
 }

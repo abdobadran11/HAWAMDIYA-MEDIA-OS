@@ -1,7 +1,7 @@
 /** CSV (UTF-8 BOM so Excel opens Arabic correctly) and Excel-compatible SpreadsheetML export. */
 const needsQuote = /[",\r\n;]/;
 /** Neutralise spreadsheet formula injection: cells starting with = + - @ are prefixed with an apostrophe. */
-export function safeCell(v: unknown): string {
+function safeCell(v: unknown): string {
   let s = v == null ? '' : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return s;

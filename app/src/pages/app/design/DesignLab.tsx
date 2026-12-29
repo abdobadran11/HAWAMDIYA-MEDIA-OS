@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useApp } from '@/app/context';
-import { Badge, Button, Card, Field, Select } from '@/ui/kit';
+import { Badge, Card, Field, Select } from '@/ui/kit';
 import { ThemeScope } from '@/ui/ThemeScope';
 import { MIN_CONTRAST, contrastReport, nameOf, shapeErrors, type DesignTheme } from '@/core/design';
 import { Gallery, IdentityPreview } from './Gallery';
+import { ModeSwitch, type Mode } from './ModeSwitch';
 
 const DEVICES = [{ id: 'phone', label: 'هاتف (375)', w: 375 }, { id: 'tablet', label: 'لوحي (768)', w: 768 }, { id: 'desktop', label: 'حاسوب (كامل)', w: '100%' as number | string }] as const;
 type Device = (typeof DEVICES)[number]['id'];
@@ -14,7 +15,7 @@ type Screen = (typeof SCREENS)[number]['id'];
 export function DesignLab() {
   const { db } = useApp();
   const usable = db.designThemes.filter((t) => shapeErrors(t.tokens, t.identity).length === 0);
-  const [a, setA] = useState(db.designState.activeId); const [b, setB] = useState(''); const [mode, setMode] = useState<'dark' | 'light'>('dark');
+  const [a, setA] = useState(db.designState.activeId); const [b, setB] = useState(''); const [mode, setMode] = useState<Mode>('dark');
   const [device, setDevice] = useState<Device>('desktop'); const [screen, setScreen] = useState<Screen>('components');
   const ta = usable.find((t) => t.id === a) ?? usable[0]; const tb = usable.find((t) => t.id === b);
   const w = DEVICES.find((d) => d.id === device)!.w;
@@ -34,7 +35,7 @@ export function DesignLab() {
           <Field label="الشاشة">{(i) => <Select id={i} value={screen} onChange={(e) => setScreen(e.target.value as Screen)}>{SCREENS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>}</Field>
           <Field label="الجهاز">{(i) => <Select id={i} value={device} onChange={(e) => setDevice(e.target.value as Device)}>{DEVICES.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</Select>}</Field>
         </div>
-        <div role="group" aria-label="الوضع" className="mt-3 flex gap-1"><Button variant={mode === 'dark' ? 'gold' : 'ghost'} aria-pressed={mode === 'dark'} onClick={() => setMode('dark')}>داكن</Button><Button variant={mode === 'light' ? 'gold' : 'ghost'} aria-pressed={mode === 'light'} onClick={() => setMode('light')}>فاتح</Button></div>
+        <ModeSwitch label="الوضع" value={mode} onChange={setMode} className="mt-3" />
       </Card>
       <div className={`grid gap-4 ${tb ? 'xl:grid-cols-2' : ''}`}>
         <div className="min-w-0"><h2 className="font-black mb-2 text-sm">{nameOf(ta)}</h2>{view(ta)}</div>

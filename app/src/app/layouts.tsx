@@ -1,5 +1,5 @@
 import { UNITS } from '@/core/units';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { Bell, BookOpen, Palette, Calendar, CheckSquare, ClipboardList, Download, Gavel, LayoutDashboard, LogIn, Play, LogOut, Mail, Menu, Mic, Moon, Package, Search, Settings, Sun, Users, Wallet, X, Archive, BarChart3, Newspaper, ShieldCheck, UserCircle, WifiOff, Landmark, Code2, Gauge, LifeBuoy, DatabaseBackup } from 'lucide-react';
@@ -11,7 +11,7 @@ import { trackNavigation } from '@/data/analyticsClient';
 import { publicIdentity } from '@/data/selectors';
 import { Effects3dToggle } from '@/ui/depth';
 
-export function usePageTransition() {
+function usePageTransition() {
   const ref = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   useEffect(() => {
@@ -107,7 +107,7 @@ export function PublicLayout() {
           </nav>
         )}
       </header>
-      <main id="main" ref={ref} className="flex-1"><Outlet /></main>
+      <main id="main" ref={ref} className="flex-1"><Suspense fallback={<div className="p-8 text-center text-muted" role="status">جارٍ التحميل…</div>}><Outlet /></Suspense></main>
       <footer className="mt-16 border-t border-gold/20 py-8 text-center text-sm text-muted">
         <img src="brand/emblem.jpg" alt="" width={56} height={56} className="rounded-full mx-auto mb-3 ring-2 ring-gold/40" />
         <p className="font-bold text-ink">حزب حماة الوطن — أمانتا الحوامدية وأبو النمرس</p>

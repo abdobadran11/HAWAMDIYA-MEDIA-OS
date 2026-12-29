@@ -17,11 +17,11 @@ export const CONTENT_CATEGORY_LABELS: Record<ContentCategory, string> = {
   general: 'عام', events: 'فعاليات', initiatives: 'مبادرات', podcast: 'صوت الأمانات', services: 'خدمات', national: 'مناسبات وطنية', training: 'تدريب',
 };
 /** Types that carry video: a link is required so the public page is never an empty shell. */
-export const NEEDS_VIDEO_LINK: ContentType[] = ['video', 'reel'];
+const NEEDS_VIDEO_LINK: ContentType[] = ['video', 'reel'];
 /** Types where "breaking" makes sense. */
 export const BREAKING_TYPES: ContentType[] = ['news', 'announcement', 'press_release'];
 export const MAX_PINNED = 3;
-export const LIMITS = { title: 160, summary: 400, body: 20000, tags: 8, tagLen: 30, media: 10, images: 30, files: 10 } as const;
+const LIMITS = { title: 160, summary: 400, body: 20000, tags: 8, tagLen: 30, media: 10, images: 30, files: 10 } as const;
 
 const HTML_LIKE = /<[a-z!/][^>]*>|javascript:|data:text\/html/i;
 

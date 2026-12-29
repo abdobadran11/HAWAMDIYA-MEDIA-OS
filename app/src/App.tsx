@@ -8,7 +8,7 @@ import { AppProvider, useApp } from '@/app/context';
 import { useWorkUnit } from '@/app/units';
 import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
 import { AcceptInvite, Login, NotFound } from '@/pages/Auth';
-import { About, Privacy, CalendarPublic, ContentDetail, DirectoryPublic, Documents, Events, Gallery, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
+import { About, Privacy, ContentDetail, DirectoryPublic, Documents, Events, Gallery, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
 import { Home } from '@/pages/public/Home';
 import { UnitPublic } from '@/pages/public/Unit';
 import Approvals from '@/pages/app/Approvals';
@@ -18,6 +18,7 @@ import SearchPage from '@/pages/app/Search';
 import Profile from '@/pages/app/Profile';
 import Site from '@/pages/app/Site';
 import Updates from '@/pages/app/Updates';
+import Demo from '@/pages/app/Demo';
 const Developer = lazy(() => import('@/pages/app/Developer'));
 const Legal = lazy(() => import('@/pages/app/Legal'));
 const Support = lazy(() => import('@/pages/app/Support'));
@@ -25,9 +26,9 @@ const Backup = lazy(() => import('@/pages/app/Backup'));
 const Help = lazy(() => import('@/pages/app/Help'));
 const Status = lazy(() => import('@/pages/app/Status'));
 const Design = lazy(() => import('@/pages/app/Design'));
-import Demo from '@/pages/app/Demo';
 
 // Heavy modules (calendar, charts, long forms) are split out of the first load.
+const CalendarPublic = lazy(() => import('@/pages/public/CalendarPublic'));
 const Dashboard = lazy(() => import('@/pages/app/Dashboard'));
 const Tasks = lazy(() => import('@/pages/app/Tasks'));
 const Plans = lazy(() => import('@/pages/app/Plans'));

@@ -43,7 +43,7 @@ export const STEPS: Record<number, Step> = {
   },
 };
 
-export const STORAGE_PREFIX = 'hmos.preview.db';
+const STORAGE_PREFIX = 'hmos.preview.db';
 export const storageKey = (v = DB_VERSION) => `${STORAGE_PREFIX}.v${v}`;
 export const BACKUP_KEY = `${STORAGE_PREFIX}.backup`;
 export const CORRUPT_KEY = `${STORAGE_PREFIX}.corrupt`;

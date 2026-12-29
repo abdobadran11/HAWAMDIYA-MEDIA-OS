@@ -10,7 +10,7 @@
 | القواعد النقية | `app/src/core/design.ts` | الرموز، التحقق، التباين (WCAG)، الترجمة إلى متغيّرات CSS، `resolveActive` |
 | التطبيق على الصفحة | `app/src/ui/designApply.ts` | وسم `<style id="hm-design-vars">` يحوي متغيّرات فقط |
 | المعاينة المعزولة | `app/src/ui/ThemeScope.tsx` | نفس المتغيّرات على حاوية واحدة (لا تمس الصفحة) |
-| الإجراءات والصلاحيات | `app/src/data/actions.ts` (`act.design`) | حفظ، مراجعة جديدة، رفع، اعتماد، تفعيل، استعادة، سحب — كلها بـ `require(permission)` |
+| الإجراءات والصلاحيات | `app/src/data/actions/design.ts` (`act.design`) | حفظ، مراجعة جديدة، رفع، اعتماد، تفعيل، استعادة، سحب — كلها بـ `require(permission)` |
 | الشاشات | `app/src/pages/app/Design.tsx` + `design/*` | نظام التصميم · استوديو الهوية · مختبر التصميم |
 | الأنماط | `app/src/index.css`, `tailwind.config.js` | تقرأ المتغيّرات؛ القيم الاحتياطية = الشكل الأصلي (فلا تغيير بصري افتراضيًا) |
 

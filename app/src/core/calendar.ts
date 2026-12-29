@@ -57,10 +57,6 @@ export function recordAttendance(it: CalItem, actor: Account, userId: string, at
   return { ...it, attendees: it.attendees.map((a) => (a.userId === userId ? { ...a, attended } : a)) };
 }
 
-export function overlaps(a: CalItem, b: CalItem): boolean {
-  return new Date(a.startAt) < new Date(b.endAt) && new Date(b.startAt) < new Date(a.endAt);
-}
-
 export function upcoming(items: CalItem[], now = new Date(), days = 14): CalItem[] {
   const end = now.getTime() + days * 864e5;
   return items.filter((i) => i.status !== 'cancelled' && new Date(i.startAt).getTime() >= now.getTime() && new Date(i.startAt).getTime() <= end)

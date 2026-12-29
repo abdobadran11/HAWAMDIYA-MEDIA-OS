@@ -1,5 +1,4 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Account } from '@/core/types';
 import { contactLabel, parseContact } from '@/core/contact';
 import type { RoleKey, AccountStatus } from '@/core/roles';
 import { isUnit, SHARED_UNIT } from '@/core/units';
@@ -12,7 +11,7 @@ import { loadAccounts, openSession, signInStable, verifyMfaStable, type AuthClie
 import { Store } from './store';
 import { TeamGateway } from './teamGateway';
 
-export const MIN_PASSWORD = 10;
+const MIN_PASSWORD = 10;
 const BUCKET = 'site-media';
 const GOOGLE_TRIP = 'hmos.google';
 const GOOGLE_UNFINISHED: SignInResult = { ok: false, error: 'لم يكتمل الدخول بحساب Google. حاول مرة أخرى.' };
@@ -160,7 +159,6 @@ export class Team {
   }
   private home() { return typeof location === 'undefined' ? undefined : `${location.origin}${location.pathname}`; }
 }
-export type { Account };
 
 export async function startTeam(url: string, key: string, googleClientId = ''): Promise<Team> {
   const google = takeGoogleAnswer();
