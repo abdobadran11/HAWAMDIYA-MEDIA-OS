@@ -1,6 +1,19 @@
 {
  "notes": [
   {
+   "batch": "26",
+   "date": "2026-12-29",
+   "title": "صفحة Google تعرض عنوان الموقع",
+   "areas": [
+    "security"
+   ],
+   "highlights": [
+    "عند الدخول بحساب Google يظهر عنوان الموقع بدل عنوان قاعدة البيانات."
+   ],
+   "migrations": [],
+   "ownerDecisions": []
+  },
+  {
    "batch": "25",
    "date": "2026-12-29",
    "title": "صفحة سياسة الخصوصية",

@@ -9,7 +9,7 @@ if (import.meta.env.BASE_URL.startsWith('/') && deepPath.replace('index.html', '
 
 const root = createRoot(document.getElementById('root')!);
 if (import.meta.env.VITE_STABLE_BACKEND === 'enabled') {
-  void import('./data/team').then(({ startTeam }) => startTeam(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY))
+  void import('./data/team').then(({ startTeam }) => startTeam(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, import.meta.env.VITE_GOOGLE_CLIENT_ID))
     .then((team) => root.render(<StrictMode><App instance={{ store: team.store, act: team.act, team }} /></StrictMode>));
 } else root.render(<StrictMode><App /></StrictMode>);
 registerPwa();

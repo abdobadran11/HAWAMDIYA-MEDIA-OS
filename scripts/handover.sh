@@ -18,7 +18,7 @@ sed '/^> الرابط:/,+1d' "$ROOT/docs/USER-GUIDE-AR.md" > "$KIT/docs/USER-GUI
   for f in "$ROOT"/supabase/migrations/*.sql; do echo; cat "$f"; done
   echo 'commit;'
 } > "$KIT/database/1-install.sql"
-printf '{\n  "siteUrl": "",\n  "supabaseUrl": "",\n  "publishableKey": "",\n  "googleSiteVerification": "",\n  "blockedProjects": []\n}\n' > "$KIT/app/live.config.json"
+printf '{\n  "siteUrl": "",\n  "supabaseUrl": "",\n  "publishableKey": "",\n  "googleSiteVerification": "",\n  "googleClientId": "",\n  "blockedProjects": []\n}\n' > "$KIT/app/live.config.json"
 (cd "$KIT/app" && node -e '
   const fs = require("fs"); const p = JSON.parse(fs.readFileSync("package.json", "utf8")); p.version = "1.0.0";
   for (const k of ["ip", "docs:permissions", "docs:screens", "test:e2e", "test:e2e:team", "test:real", "test:unit", "test:rls"]) delete p.scripts[k];

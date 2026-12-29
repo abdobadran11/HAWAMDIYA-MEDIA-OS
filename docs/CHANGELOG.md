@@ -1,5 +1,10 @@
 # سجل التغييرات (CHANGELOG)
 
+## الدفعة 26: صفحة Google تعرض عنوان الموقع
+- `data/googleReturn.ts`: الرجوع من Google إلى الموقع مباشرة برمز موقّع (`id_token`) يتحقق منه Supabase، مع `state` و`nonce` لمرة واحدة. فتعرض Google عنوان الموقع بدل عنوان `supabase.co`.
+- يعمل فقط إذا وُجد `googleClientId` في `live.config.json` (قيمة عامة). بدونه يبقى المسار القديم عبر الخادم.
+- يتطلب إضافة رابط `/amanati/` إلى Authorized redirect URIs في Google **قبل** النشر.
+
 ## الدفعة 25: صفحة سياسة الخصوصية
 - `/privacy` في الموقع ومحركات البحث. النص في `core/privacy.ts` ويصف السلوك الفعلي؛ يُعدَّل مع أي تغيير فيه. لم يراجعه مختص قانوني.
 - Google لا يسمح بنشر تطبيق الدخول دون رابط للصفحة الرئيسية ورابط للخصوصية (`DEPLOYMENT.md` و`handover/README.md`).
