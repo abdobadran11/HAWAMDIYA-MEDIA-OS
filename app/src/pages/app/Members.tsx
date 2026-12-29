@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Copy, Send, UserPlus } from 'lucide-react';
 import { useApp } from '@/app/context';
 import type { Account } from '@/core/types';
 import { isLeadershipRole, ROLE_KEYS, ROLE_LABELS, type RoleKey } from '@/core/roles';
 import { UNITS, unitName } from '@/core/units';
-import type { Team } from '@/data/team';
+import type { Team, TeamInvite } from '@/data/team';
+import { fmtDate } from '@/ui/format';
 import { Badge, Button, Card, Empty, Field, Input, PageHeader, Select, STATUS_TONE } from '@/ui/kit';
 
 const ST = { pending: 'بانتظار الاعتماد', active: 'نشط', suspended: 'موقوف', banned: 'محظور', rejected: 'مرفوض' } as const;
@@ -14,11 +16,36 @@ export function Members({ team }: { team: Team }) {
   const waiting = db.accounts.filter((a) => a.status === 'pending'); const rest = db.accounts.filter((a) => a.status !== 'pending');
   return <>
     <PageHeader title="الأعضاء والصلاحيات" subtitle="اعتماد طلبات التسجيل، وتحديد الأمانة والدور، وإيقاف الحسابات." />
+    {can('accounts.manage') && <Invites team={team} />}
     <section aria-label="طلبات التسجيل"><h2 className="font-black mb-2">طلبات التسجيل ({waiting.length})</h2>
       {waiting.length ? <div className="grid md:grid-cols-2 gap-3">{waiting.map((a) => <Applicant key={a.id} a={a} team={team} />)}</div> : <Card><Empty title="لا توجد طلبات" /></Card>}</section>
     <section aria-label="الأعضاء" className="mt-6"><h2 className="font-black mb-2">الأعضاء ({rest.length})</h2>
       <div className="grid md:grid-cols-2 gap-3">{rest.map((a) => <Member key={a.id} a={a} team={team} editable={a.id !== me?.id && can('accounts.manage')} />)}</div></section>
   </>;
+}
+
+function Invites({ team }: { team: Team }) {
+  const { me, runAsync, toast } = useApp(); const mine = UNITS.filter((u) => me?.units?.includes(u.id));
+  const [list, setList] = useState<TeamInvite[]>([]); const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(''); const [unit, setUnit] = useState<string>(mine[0]?.id ?? ''); const [roles, setRoles] = useState<RoleKey[]>(['content_writer']);
+  const reload = useCallback(() => team.invites().then(setList, () => undefined), [team]);
+  useEffect(() => { void reload(); }, [reload]);
+  const copy = (id: string) => void navigator.clipboard.writeText(team.inviteLink(id)).then(() => toast('نُسخ الرابط'), () => toast('انسخ الرابط من المربع', 'err'));
+  return <section aria-label="دعوة عضو" className="mb-6"><Card>
+    <div className="flex items-center justify-between gap-2"><h2 className="font-black">دعوة برابط</h2>{!open && <Button onClick={() => setOpen(true)}><UserPlus size={16} /> دعوة عضو</Button>}</div>
+    {open && <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); void runAsync(async () => { await team.invite(email, unit, roles); setEmail(''); setOpen(false); await reload(); }, 'الدعوة جاهزة. أرسل الرابط لصاحبها.'); }}>
+      <div className="grid gap-3 sm:grid-cols-2"><Field label="بريد العضو" hint="البريد الذي سيدخل به، مثل حساب Gmail.">{(id) => <Input id={id} type="email" dir="ltr" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
+        <Field label="أمانة العضو">{(id) => <Select id={id} value={unit} onChange={(e) => setUnit(e.target.value)}>{mine.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select>}</Field></div>
+      <RolePicker value={roles} onChange={setRoles} />
+      {roles.includes('media_head') && <p className="text-sm text-gold-300">هذا الدور يدير الحسابات، لذلك ستعتمد صاحبه مرة أخيرة من «طلبات التسجيل» بعد دخوله.</p>}
+      <div className="flex gap-2"><Button type="submit">إنشاء الرابط</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button></div></form>}
+    {list.length > 0 && <ul aria-label="دعوات لم تُستخدم" className="mt-3 space-y-3">{list.map((i) => <li key={i.id} className="rounded-xl border border-gold/20 p-3">
+      <p className="text-sm"><b dir="ltr">{i.email}</b> — {i.roles.map((r) => ROLE_LABELS[r]).join('، ')}، {unitName(i.unit)}. صالحة حتى {fmtDate(i.expiresAt)}.</p>
+      <input readOnly dir="ltr" aria-label={`رابط دعوة ${i.email}`} className="input mt-2 text-xs" value={team.inviteLink(i.id)} onFocus={(e) => e.target.select()} />
+      <div className="mt-2 flex flex-wrap gap-2"><Button variant="ghost" onClick={() => copy(i.id)}><Copy size={15} /> نسخ</Button>
+        <a className="btn btn-ghost" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`دعوة للانضمام إلى فريق الإعلام. ادخل ببريدك ${i.email} من الرابط: ${team.inviteLink(i.id)}`)}`}><Send size={15} /> واتساب</a>
+        <Button variant="ghost" onClick={() => void runAsync(async () => { await team.cancelInvite(i.id); await reload(); }, 'أُلغيت الدعوة')}>إلغاء الدعوة</Button></div></li>)}</ul>}
+  </Card></section>;
 }
 
 const RolePicker = ({ value, onChange }: { value: RoleKey[]; onChange: (r: RoleKey[]) => void }) => { const { can } = useApp(); return <fieldset><legend className="label">الأدوار</legend><div className="grid grid-cols-2 gap-1 max-h-40 overflow-auto" tabIndex={0} role="region" aria-label="قائمة الأدوار">

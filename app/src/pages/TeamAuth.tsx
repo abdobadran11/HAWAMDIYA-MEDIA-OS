@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { KeyRound, UserPlus } from 'lucide-react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { KeyRound, MailCheck, UserPlus } from 'lucide-react';
 import { useApp } from '@/app/context';
 import { UNITS } from '@/core/units';
 import type { SignInResult } from '@/data/stable';
@@ -74,6 +74,18 @@ export function TeamLogin({ team, initial = 'login' }: { team: Team; initial?: V
       </form>}
     </Shell>
   );
+}
+/** Where an invitation link lands. Signing in with the invited address opens the account; the link alone reveals and grants nothing. */
+export function TeamInvite({ team }: { team: Team }) {
+  const { me, runAsync } = useApp(); const { id = '' } = useParams(); const valid = /^[0-9a-f-]{36}$/.test(id);
+  useEffect(() => { if (valid && !me) team.holdInvite(id); }, [id, me, team, valid]);
+  if (me) return <Navigate to="/app" replace />;
+  return <Shell>{valid ? <div className="space-y-3">
+    <h1 className="text-2xl font-black gold-text">دعوة للانضمام إلى الفريق</h1>
+    <p className="text-sm leading-7">ادخل بنفس البريد الذي دُعيت به، وسيُفتح حسابك بدوره مباشرة.</p>
+    {team.methods.google && <Button type="button" className="w-full" onClick={() => void runAsync(() => team.signInWithGoogle())}><GoogleMark /> المتابعة بحساب Google</Button>}
+    <Link className="btn btn-ghost w-full" to="/login"><MailCheck size={16} /> الدخول بالبريد وكلمة المرور</Link>
+  </div> : <><h1 className="text-xl font-black gold-text mb-2">الرابط غير صحيح</h1><p className="text-sm">اطلب رابطًا جديدًا ممن دعاك.</p></>}</Shell>;
 }
 const Shell = ({ children }: { children: React.ReactNode }) => <div className="max-w-md mx-auto px-4 py-10"><Card><img src="brand/emblem.jpg" alt="" width={72} height={72} className="rounded-full ring-2 ring-gold/60 mb-3" />{children}<p className="text-xs text-muted mt-4">للأعضاء المصرّح لهم فقط.</p></Card></div>;
 

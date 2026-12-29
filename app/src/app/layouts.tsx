@@ -154,7 +154,7 @@ const MORE_NAV: NavItem[] = [
 const SHORT_MENU = 3;
 
 /** Screens whose data is not on the shared backend yet: hidden there, so nobody enters work that only their browser would keep. */
-const NOT_SHARED = ['/app/decisions', '/app/design', '/app/legal', '/app/support', '/app/help', '/app/status', '/app/backup', '/app/developer', '/app/demo'];
+const NOT_SHARED = ['/app/decisions', '/app/design', '/app/legal', '/app/support', '/app/help', '/app/status', '/app/developer', '/app/demo'];
 
 export function AppLayout() {
   const { me, db, can, act, run, mode, team, runAsync } = useApp(); const work = useWorkUnit();

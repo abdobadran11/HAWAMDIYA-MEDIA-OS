@@ -24,7 +24,7 @@
 | `/stats` | StatsPublic | `src/pages/public/pages` | — | `content`، `privacy`، `types`، `units` |
 | `/login` | Login | `src/pages/Auth` | — | `invitations`، `roles` |
 | `/signup` | SignupPage | `—` | — | — |
-| `/invite/:id` | AcceptInvite | `src/pages/Auth` | — | `invitations`، `roles` |
+| `/invite/:id` | InvitePage | `—` | — | — |
 
 ## شاشات التطبيق (تتطلب تسجيل دخول)
 | المسار | الشاشة | الملف | الصلاحية | وحدات المنطق (core) التي تعتمد عليها |
@@ -39,7 +39,7 @@
 | `/app/updates` | Updates | `src/pages/app/Updates` | حساب نشط | `releases`، `updates` |
 | `/app/legal` | Legal | `src/pages/app/Legal` | `legal.view` | `legal` |
 | `/app/support` | Support | `src/pages/app/Support` | `support.view` | `roles`، `support`، `types` |
-| `/app/backup` | Backup | `src/pages/app/Backup` | `backup.view` | `backup` |
+| `/app/backup` | BackupPage | `—` | `backup.view` | — |
 | `/app/help` | Help | `src/pages/app/Help` | `support.view` | `help` |
 | `/app/status` | Status | `src/pages/app/Status` | `support.view` | `backup`، `status` |
 | `/app/design` | Design | `src/pages/app/Design` | `design.view` | `design` |

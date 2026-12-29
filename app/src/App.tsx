@@ -1,4 +1,4 @@
-import { RecoveryRedirect, TeamLogin } from '@/pages/TeamAuth';
+import { RecoveryRedirect, TeamInvite, TeamLogin } from '@/pages/TeamAuth';
 import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
@@ -23,6 +23,7 @@ const Developer = lazy(() => import('@/pages/app/Developer'));
 const Legal = lazy(() => import('@/pages/app/Legal'));
 const Support = lazy(() => import('@/pages/app/Support'));
 const Backup = lazy(() => import('@/pages/app/Backup'));
+const TeamBackup = lazy(() => import('@/pages/app/TeamBackup'));
 const Help = lazy(() => import('@/pages/app/Help'));
 const Status = lazy(() => import('@/pages/app/Status'));
 const Design = lazy(() => import('@/pages/app/Design'));
@@ -51,6 +52,8 @@ const TeamProfile = lazy(() => import('@/pages/app/Members').then((m) => ({ defa
 // the shared version keeps people on the server; Preview keeps its synthetic screens
 const AdminPage = () => { const { team } = useApp(); return team ? <Members team={team} /> : <Admin />; };
 const ProfilePage = () => { const { team } = useApp(); return team ? <Suspense fallback={null}><TeamProfile team={team} /></Suspense> : <Profile />; };
+const BackupPage = () => { const { team } = useApp(); return team ? <TeamBackup team={team} /> : <Backup />; };
+const InvitePage = () => { const { team } = useApp(); return team ? <TeamInvite team={team} /> : <AcceptInvite />; };
 const Landing = () => { const { team, can } = useApp(); const { central } = useWorkUnit(); return team ? <Navigate to={central && can('developer.view') ? '/app/control' : '/app/unit'} replace /> : <Dashboard />; };
 const SignupPage = () => { const { team } = useApp(); return team ? <TeamLogin team={team} initial="signup" /> : <Navigate to="/login" replace />; };
 const Loading = () => <div className="p-8 text-center text-muted" role="status">جارٍ التحميل…</div>;
@@ -85,7 +88,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
             <Route path="stats" element={<StatsPublic />} />
             <Route path="login" element={<Login />} />
             <Route path="signup" element={<SignupPage />} />
-            <Route path="invite/:id" element={<AcceptInvite />} />
+            <Route path="invite/:id" element={<InvitePage />} />
           </Route>
           <Route path="app" element={<AppLayout />}>
             <Route index element={<G><Landing /></G>} />
@@ -98,7 +101,7 @@ export default function App({ instance }: { instance?: React.ComponentProps<type
           <Route path="updates" element={<Updates />} />
             <Route path="legal" element={<G perm="legal.view"><Legal /></G>} />
             <Route path="support" element={<G perm="support.view"><Support /></G>} />
-            <Route path="backup" element={<G perm="backup.view"><Backup /></G>} />
+            <Route path="backup" element={<G perm="backup.view"><BackupPage /></G>} />
             <Route path="help" element={<G perm="support.view"><Help /></G>} />
             <Route path="status" element={<G perm="support.view"><Status /></G>} />
             <Route path="design" element={<G perm="design.view"><Design /></G>} />
