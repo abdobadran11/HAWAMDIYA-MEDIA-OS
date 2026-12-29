@@ -5,6 +5,7 @@ import type { RoleKey, AccountStatus } from '@/core/roles';
 import { isUnit, SHARED_UNIT } from '@/core/units';
 import { makeActions, type Actions } from './actions';
 import { emptyDb } from './empty';
+import { googleAddress, takeGoogleAnswer, type GoogleAnswer } from './googleReturn';
 import { setPublicRemote, type PublicRows } from './publicRemote';
 import { planUpload, setMediaBase, type UploadKind } from '@/core/media';
 import { loadAccounts, openSession, signInStable, verifyMfaStable, type AuthClient, type SignInResult } from './stable';
@@ -14,6 +15,7 @@ import { TeamGateway } from './teamGateway';
 export const MIN_PASSWORD = 10;
 const BUCKET = 'site-media';
 const GOOGLE_TRIP = 'hmos.google';
+const GOOGLE_UNFINISHED: SignInResult = { ok: false, error: 'لم يكتمل الدخول بحساب Google. حاول مرة أخرى.' };
 export interface UnitOverview { members: number; pending: number; drafts: number; review: number; published: number; events: number; lastActivity: string | null }
 export interface Overview { units: Record<string, UnitOverview>; databaseBytes: number; files: number; storageBytes: number }
 /** Database messages are English and technical; people get the reason in Arabic. */
@@ -42,7 +44,7 @@ export class Team {
   /** ways to sign in besides an e-mail address, as switched on at the server */
   methods = { google: false, phone: false };
   private auth: AuthClient;
-  constructor(readonly sb: SupabaseClient) {
+  constructor(readonly sb: SupabaseClient, private googleClientId = '') {
     this.gateway = new TeamGateway(sb); this.store = new Store({ gateway: this.gateway, db: emptyDb(new Date()) }); this.act = makeActions(this.store);
     this.auth = sb as unknown as AuthClient;
   }
@@ -60,17 +62,23 @@ export class Team {
     await this.sb.auth.signOut();
   }
   signIn(login: string, password: string) { return this.settle(signInStable(this.auth, this.store, this.gateway, login, password, { enroll: true, askUnit: true })); }
-  /** Leaves the page for Google and comes back to the site root; `finishGoogle` picks up from there. */
+  /** Leaves the page for Google and comes back to the site root; `finishGoogle` picks up from there. Without a client ID the trip goes through the server. */
   async signInWithGoogle() {
+    if (this.googleClientId) { location.assign(await googleAddress(this.googleClientId, this.home()!)); return; }
     sessionStorage.setItem(GOOGLE_TRIP, '1');
     const r = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: this.home(), queryParams: { prompt: 'select_account' } } });
     if (r.error) { sessionStorage.removeItem(GOOGLE_TRIP); throw new Error('تعذر فتح صفحة Google. حاول مرة أخرى'); }
   }
   /** After the return from Google: the outcome waits for the login screen. */
-  async finishGoogle() {
+  async finishGoogle(answer: GoogleAnswer | { token: null } | null = null) {
+    if (answer) {
+      const accepted = answer.token !== null && !(await this.sb.auth.signInWithIdToken({ provider: 'google', token: answer.token, nonce: answer.nonce })).error;
+      this.arrival = (accepted ? await this.restore().catch(() => null) : null) ?? GOOGLE_UNFINISHED;
+      return true;
+    }
     if (!sessionStorage.getItem(GOOGLE_TRIP)) return false;
     sessionStorage.removeItem(GOOGLE_TRIP);
-    this.arrival = await this.restore().catch(() => null) ?? { ok: false, error: 'لم يكتمل الدخول بحساب Google. حاول مرة أخرى.' };
+    this.arrival = await this.restore().catch(() => null) ?? GOOGLE_UNFINISHED;
     if (location.search) history.replaceState(null, '', location.pathname + location.hash);
     return true;
   }
@@ -154,12 +162,13 @@ export class Team {
 }
 export type { Account };
 
-export async function startTeam(url: string, key: string): Promise<Team> {
+export async function startTeam(url: string, key: string, googleClientId = ''): Promise<Team> {
+  const google = takeGoogleAnswer();
   const sb = createClient(url, key, { auth: { flowType: 'pkce', storageKey: 'hmos.team.auth' } });
-  const team = new Team(sb);
+  const team = new Team(sb, googleClientId);
   setMediaBase(`${url}/storage/v1/object/public/${BUCKET}/`);
   sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { team.recovering = true; team.store.touch(); } });
-  try { await sb.auth.initialize(); await Promise.all([team.finishGoogle().then((back) => (back ? null : team.restore())), team.loadPublic(), team.loadMethods(url, key).catch(() => undefined)]); } catch { /* offline: the site still opens, signed out */ }
+  try { await sb.auth.initialize(); await Promise.all([team.finishGoogle(google).then((back) => (back ? null : team.restore())), team.loadPublic(), team.loadMethods(url, key).catch(() => undefined)]); } catch { /* offline: the site still opens, signed out */ }
   const pull = () => { if (document.visibilityState === 'visible') void team.pull().catch(() => undefined); };
   setInterval(pull, 20_000); document.addEventListener('visibilitychange', pull);
   return team;

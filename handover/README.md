@@ -36,6 +36,8 @@
 | رقم الموبايل | فعّل **Phone** وأوقف **Enable phone confirmations** | بلا رسائل ولا تكلفة. الرقم غير مؤكد: اتصل بصاحبه قبل الاعتماد |
 | البريد | اضبط **Authentication ← SMTP** ببريد خاص بكم | بدون SMTP لا تصل رسالة التأكيد إلا لأعضاء حساب Supabase |
 
+**اختياري:** صفحة Google تعرض عنوانًا آخره `supabase.co`. لعرض عنوان موقعكم بدلًا منه، أضف رابط الموقع (بالشرطة الأخيرة) إلى **Authorized redirect URIs** بجانب الرابط الأول، ثم ضع Client ID في `googleClientId` داخل `app/live.config.json`. الـSecret لا يوضع هناك.
+
 ## 4. أول مدير
 1. سجّل حسابك من الموقع قبل إرسال الرابط لأي شخص.
 2. في **SQL Editor** شغّل الملف `database/2-first-admin.sql`. يظهر اسمك وحالته `active`.

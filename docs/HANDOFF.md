@@ -2,7 +2,7 @@
 
 Update this file at the end of every working session.
 
-## Current state (2026-12-28, batch 25): read this first
+## Current state (2026-12-28, batch 26): read this first
 - Product: one public site for two secretariats, a dashboard for each (`/app/unit`), a developer dashboard (`/app/control`), four switchable Three.js intros. The shared build starts empty.
 - Preview (synthetic data): `/preview/`. Shared trial (real database): `/amanati/`, built from `develop` by `pages.yml` on `main` with `npm run build:live`.
 - Shared database: Supabase project `hcpgepqaiqjwpnuzthqa`, migrations 0001-0016 applied, schema matched the tested local stack. Production `cjpdmewpzzjtogxyibro` is untouched and stays read-only.
