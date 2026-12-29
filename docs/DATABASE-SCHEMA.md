@@ -20,6 +20,7 @@
 | `…0015_function_grants` | الزائر ينفّذ دالتين فقط: `record_analytics` و`approval_is_approved` |
 | `…0016_login_methods` | `request_unit()` لاختيار الأمانة مرة واحدة، ورقم الموبايل للمراجع |
 | `…0017_backups_and_invite_links` | جدول `backups` (بلا قراءة مباشرة للمحتوى)، `create_backup` و`daily_backup` و`backup_file` و`backup_changes` و`restore_backup`، و`invite_member()` |
+| `…0018_site_owner` | `users.is_owner` لحساب واحد، ومنع تعديله على `users` و`user_roles` و`unit_members`، و`transfer_ownership()` للمالك، و`set_site_owner()` من SQL Editor |
 
 ## حدود طبقة `app_docs`
 - قاعدة البيانات تضمن **من** يقرأ ويكتب ما، وبوابات النشر والصرف. أما **آلات الحالة** (انتقالات المهام، مراحل الحلقة، …) فتنفّذها محركات TypeScript المختبرة (`app/src/core`)؛ فمستخدم يملك صلاحية الكتابة على مجموعة يستطيع نظريًا كتابة حالة غير منطقية عبر API مباشر. تشديد ذلك بـ triggers لكل مجموعة مؤجل (انظر `ROADMAP.md`).

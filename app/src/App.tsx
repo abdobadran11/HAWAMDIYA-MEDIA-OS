@@ -5,7 +5,7 @@ import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { UpdateBanner } from '@/ui/UpdateBanner';
 import { DataNotice } from '@/ui/DataNotice';
 import { AppProvider, useApp } from '@/app/context';
-import { useWorkUnit } from '@/app/units';
+import { useHome } from '@/app/units';
 import { AppLayout, Guard, PublicLayout } from '@/app/layouts';
 import { AcceptInvite, Login, NotFound } from '@/pages/Auth';
 import { About, Privacy, ContentDetail, DirectoryPublic, Documents, Events, Gallery, News, OrgPublic, PodcastEpisodePublic, PodcastPublic, StatsPublic, Videos } from '@/pages/public/pages';
@@ -54,7 +54,7 @@ const AdminPage = () => { const { team } = useApp(); return team ? <Members team
 const ProfilePage = () => { const { team } = useApp(); return team ? <Suspense fallback={null}><TeamProfile team={team} /></Suspense> : <Profile />; };
 const BackupPage = () => { const { team } = useApp(); return team ? <TeamBackup team={team} /> : <Backup />; };
 const InvitePage = () => { const { team } = useApp(); return team ? <TeamInvite team={team} /> : <AcceptInvite />; };
-const Landing = () => { const { team, can } = useApp(); const { central } = useWorkUnit(); return team ? <Navigate to={central && can('developer.view') ? '/app/control' : '/app/unit'} replace /> : <Dashboard />; };
+const Landing = () => { const { team } = useApp(); const home = useHome(); return team ? <Navigate to={home} replace /> : <Dashboard />; };
 const SignupPage = () => { const { team } = useApp(); return team ? <TeamLogin team={team} initial="signup" /> : <Navigate to="/login" replace />; };
 const Loading = () => <div className="p-8 text-center text-muted" role="status">جارٍ التحميل…</div>;
 const G = ({ perm, children }: { perm?: Parameters<typeof Guard>[0]['perm']; children: React.ReactNode }) => <Guard perm={perm}><Suspense fallback={<Loading />}>{children}</Suspense></Guard>;

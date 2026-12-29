@@ -19,3 +19,6 @@ export function useWorkUnit() {
     set(unit: string) { if (team) team.setWorkUnit(unit); else { demoUnit = unit; listeners.forEach((l) => l()); } },
   };
 }
+
+/** Where a signed-in person starts. Sign-in goes there in one step: a second redirect could land on top of a page opened meanwhile. */
+export function useHome() { const { can } = useApp(); const { central } = useWorkUnit(); return central && can('developer.view') ? '/app/control' : '/app/unit'; }

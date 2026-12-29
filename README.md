@@ -32,7 +32,8 @@ npx playwright test    # E2E (سطح المكتب + الهاتف)
 ## ابدأ من هنا
 1. [docs/HANDOFF.md](docs/HANDOFF.md) — نقطة الاستكمال الدقيقة.
 2. [docs/PROGRESS.md](docs/PROGRESS.md) · [docs/BLOCKERS.md](docs/BLOCKERS.md) · [docs/ROADMAP.md](docs/ROADMAP.md)
-3. [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) — قواعد العمل للوكلاء.
+3. [docs/OWNERSHIP-TRANSFER-AR.md](docs/OWNERSHIP-TRANSFER-AR.md) — نقل ملكية الموقع إلى شخص آخر.
+4. [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) — قواعد العمل للوكلاء.
 
 ## قواعد لا تُكسر
 لا أسرار في المستودع · لا مستندات داخلية أو PDF في المستودع العام · لا تعديل على قاعدة الإنتاج دون اعتماد المالك · لا دمج في `main` دون اعتماد · لا تجاوز لحماية الفروع · لا قسم شكاوى في V2 (جدول `complaints` وبياناته محفوظة).
